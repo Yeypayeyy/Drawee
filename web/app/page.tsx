@@ -3,12 +3,15 @@ import Link from "next/link";
 import { Nav } from "@/components/Nav";
 import { Resolve } from "@/components/Resolve";
 import { Attacks } from "@/components/Attacks";
+import { Story } from "@/components/Story";
 import { CONTRACT_ID, REPO_URL, contractUrl, short } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 
-const Section = ({ id, className = "", children }: { id?: string; className?: string; children: React.ReactNode }) => (
-  <section id={id} className={`relative flex min-h-screen items-center overflow-hidden pt-16 ${className}`}>
-    <div className="relative mx-auto w-full max-w-6xl px-10 py-16">{children}</div>
+const Section = ({ id, bg, end, children }: { id?: string; bg?: string; end?: React.ReactNode; children: React.ReactNode }) => (
+  <section id={id} className="chapter flex min-h-screen items-center overflow-hidden bg-paper pt-16">
+    {bg && <Image src={bg} alt="" fill priority={bg.includes("hero")} sizes="100vw" className="object-cover object-right" />}
+    <div className="relative mx-auto w-full max-w-6xl px-10 py-10">{children}</div>
+    {end}
   </section>
 );
 
@@ -27,10 +30,9 @@ export default function Home() {
   return (
     <>
       <Nav />
-      <main>
+      <Story>
         {/* The promise */}
-        <Section>
-          <Image src="/img/hero.png" alt="" fill priority className="object-cover object-right" />
+        <Section bg="/img/hero.png">
           <div className="relative max-w-xl">
             <h1 className="font-display text-7xl leading-[1.02] tracking-tight">Check the company, not the address.</h1>
             <p className="mt-6 text-lg text-ink-2">
@@ -179,8 +181,7 @@ export default function Home() {
         </Section>
 
         {/* Limits */}
-        <Section id="limits" className="flex-col">
-          <Image src="/img/harbour.png" alt="" fill className="object-cover" />
+        <Section id="limits" bg="/img/harbour.png" end={<Footer />}>
           <H>What it does not do.</H>
           <dl className="mt-8 max-w-xl divide-y divide-line rounded-xl bg-paper/80 px-5 backdrop-blur">
             {LIMITS.map(([t, d]) => (
@@ -202,15 +203,20 @@ export default function Home() {
             </a>
           </div>
         </Section>
-      </main>
-      <footer className="mx-auto flex max-w-6xl justify-between px-10 py-8 text-sm text-ink-2">
-        <span className="font-display text-lg text-ink">Drawee</span>
-        <span className="font-mono text-xs text-ink-3">registry {short(CONTRACT_ID, 6, 4)} · Stellar testnet</span>
-        <span className="flex gap-6">
-          <a href={REPO_URL} className="hover:text-ink">GitHub</a>
-          <a href="https://www.gleif.org/en/lei-data/gleif-api" className="hover:text-ink">GLEIF data</a>
-        </span>
-      </footer>
+      </Story>
     </>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="absolute inset-x-0 bottom-0 mx-auto flex max-w-6xl items-center justify-between px-10 py-6 text-sm text-ink-2">
+            <span className="font-display text-lg text-ink">Drawee</span>
+            <span className="font-mono text-xs text-ink-3">registry {short(CONTRACT_ID, 6, 4)} · Stellar testnet</span>
+            <span className="flex gap-6">
+              <a href={REPO_URL} className="hover:text-ink">GitHub</a>
+              <a href="https://www.gleif.org/en/lei-data/gleif-api" className="hover:text-ink">GLEIF data</a>
+            </span>
+          </footer>
   );
 }

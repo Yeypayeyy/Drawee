@@ -74,6 +74,31 @@ button:disabled {
   opacity: 0.45;
 }
 
+/* Landing story: chapters stack in one pinned stage; with reduced motion they are plain sections. */
+.story {
+  position: relative;
+}
+.story .chapter {
+  position: relative;
+}
+.story-ui {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story {
+    height: 100vh;
+    overflow: hidden;
+  }
+  .story .chapter {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 0;
+  }
+  .story-ui {
+    display: block;
+  }
+}
+
 /* Guilloche lines on the cheque paper. */
 .cheque {
   background-color: var(--color-card);
