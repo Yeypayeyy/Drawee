@@ -92,7 +92,11 @@ button:disabled {
   background: transparent;
   will-change: opacity, transform;
 }
-.story[data-mode="3d"] .poster-only {
+.story[data-mode="3d"] .poster-only,
+.story[data-mode="3d"] .html-cheque {
+  display: none;
+}
+.story:not([data-mode="3d"]) .stage > canvas {
   display: none;
 }
 
