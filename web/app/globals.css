@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #03050f;
+  --color-card: #0e1433;
+  --color-guilloche: #1e2656;
+  --color-ink: #f2f4ff;
+  --color-ink-2: #c3c9ef;
+  --color-ink-3: #8a93c4;
+  --color-line: #222a5c;
+  --color-panel: #0b0f24;
+  --color-accent: #5cf2a6;
+  --color-danger: #ff7a7a;
+  --color-warn: #fbbf24;
+  --color-primary: #8fa2ff;
+  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-plex-mono);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+button,
+[role="button"],
+summary,
+select,
+label:has(input) {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Pill buttons from the "Komponen halaman" board. */
+.btn {
+  border-radius: 999px;
+  padding: 0.6rem 1.15rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: transform 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.btn-light {
+  background: #e3e6f6;
+  color: #0b0f24;
+  box-shadow: 0 6px 18px #0006;
+}
+.btn-light:hover:not(:disabled) {
+  background: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px #0009;
+}
+.btn-light:active:not(:disabled) {
+  background: #c9cdea;
+  transform: none;
+  box-shadow: none;
+}
+.btn-dark {
+  background: #3a3d55;
+  color: var(--color-ink);
+  border: 1px solid #ffffff22;
+}
+.btn-dark:hover:not(:disabled) {
+  background: var(--color-ink);
+  color: #0b0f24;
+  transform: translateY(-2px);
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+
+/* Guilloche lines on the cheque paper. */
+.cheque {
+  background-color: var(--color-card);
+  background-image: repeating-radial-gradient(ellipse at 30% 120%, transparent 0 9px, #1e265699 9px 10px);
+}

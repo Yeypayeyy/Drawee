@@ -1,0 +1,20 @@
+import type { Metadata } from "next";
+import { Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
+import "./globals.css";
+
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const plex = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500"] });
+
+export const metadata: Metadata = {
+  title: "Drawee: check the company, not the address",
+  description: "Binds a Stellar payout address to a registered company (LEI from GLEIF). Stellar testnet.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={`${fraunces.variable} ${inter.variable} ${plex.variable} antialiased`}>
+      <body className="font-sans">{children}</body>
+    </html>
+  );
+}
