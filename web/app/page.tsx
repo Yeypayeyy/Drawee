@@ -7,9 +7,9 @@ import { Story } from "@/components/Story";
 import { CONTRACT_ID, REPO_URL, contractUrl, short } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 
-const Section = ({ id, bg, end, children }: { id?: string; bg?: string; end?: React.ReactNode; children: React.ReactNode }) => (
+const Section = ({ id, bg, dim, end, children }: { id?: string; bg?: string; dim?: boolean; end?: React.ReactNode; children: React.ReactNode }) => (
   <section id={id} className="chapter flex min-h-screen items-center overflow-hidden pt-16">
-    {bg && <Image src={bg} alt="" fill priority={bg.includes("hero")} sizes="100vw" className="poster-only object-cover object-right" />}
+    {bg && <Image src={bg} alt="" fill priority={bg.includes("hero")} sizes="100vw" className={`poster-only object-cover object-right ${dim ? "opacity-30" : ""}`} />}
     <div className="relative w-full px-16 py-10">{children}</div>
     {end}
   </section>
@@ -103,7 +103,7 @@ export default function Home() {
         </Section>
 
         {/* Rules that hold */}
-        <Section>
+        <Section bg="/story/harbour-night.webp" dim>
           <p className="text-ink-2">
             Someone asked to move {DEMO.vendor.name}&apos;s payout to {short(DEMO.attacker)}. It takes over in
           </p>
@@ -140,7 +140,7 @@ export default function Home() {
         </Section>
 
         {/* For agents */}
-        <Section>
+        <Section bg="/story/control-room.webp" dim>
           <H className="text-6xl">Agents pay the company, not a string.</H>
           <p className="mt-4 max-w-2xl text-ink-2">
             An AI agent that pays invoices should never copy an address out of an email. With Drawee it pays by LEI, and the
@@ -165,7 +165,7 @@ export default function Home() {
         </Section>
 
         {/* Try to break it: live */}
-        <Section id="break">
+        <Section id="break" bg="/story/test-bench.webp" dim>
           <div className="mb-10 max-w-xl">
             <H>
               Don&apos;t trust us.
@@ -181,7 +181,7 @@ export default function Home() {
         </Section>
 
         {/* Limits */}
-        <Section id="limits" bg="/img/harbour.jpg" end={<Footer />}>
+        <Section id="limits" bg="/story/harbour-dusk.webp" end={<Footer />}>
           <H>What it does not do.</H>
           <dl className="mt-8 max-w-xl divide-y divide-line rounded-xl bg-paper/80 px-5 backdrop-blur">
             {LIMITS.map(([t, d]) => (
