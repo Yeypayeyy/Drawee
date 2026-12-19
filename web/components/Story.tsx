@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
 import { LAND, LENGTH, LOAD_LIMIT_MS, NAMES, SKIP_TO, stepOf, textAlpha } from "@/lib/story/config";
 import type { World } from "@/lib/story/world";
-import type { Face } from "@/lib/story/cheque";
 
 type Mode = "poster" | "loading" | "3d";
 
@@ -22,6 +21,8 @@ export function Story({ children }: { children: React.ReactNode }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const lenis = useLenis();
+  const lenisRef = useRef(lenis);
+  lenisRef.current = lenis;
 
   useEffect(() => {
     const q = new URLSearchParams(location.search);
@@ -64,7 +65,15 @@ export function Story({ children }: { children: React.ReactNode }) {
             clearTimeout(limit);
             setMode("3d");
             const bab = Number(q.get("bab"));
-            if (bab >= 1 && bab <= LAND.length) requestAnimationFrame(() => scrollTo({ top: LAND[bab - 1] * innerHeight, behavior: "instant" }));
+            if (bab >= 1 && bab <= LAND.length)
+              setTimeout(() => {
+                // After React has given the story its full height. Lenis keeps its own target, so a plain
+                // scrollTo would be pulled back.
+                lenisRef.current?.resize();
+                const top = (root.current?.offsetTop ?? 0) + LAND[bab - 1] * innerHeight;
+                if (lenisRef.current) lenisRef.current.scrollTo(top, { immediate: true, force: true });
+                else scrollTo({ top, behavior: "instant" });
+              }, 100);
             tick();
           },
         });
@@ -100,16 +109,6 @@ export function Story({ children }: { children: React.ReactNode }) {
       cancelAnimationFrame(frame);
       world.current?.stop();
     };
-  }, []);
-
-  // The Resolve chapter's live lookup tells the 3D cheque what to show.
-  useEffect(() => {
-    const on = (e: Event) => {
-      const { face, payee } = (e as CustomEvent<{ face: Face; payee?: string }>).detail;
-      world.current?.guide(face, payee);
-    };
-    addEventListener("drawee:guide", on);
-    return () => removeEventListener("drawee:guide", on);
   }, []);
 
   useEffect(() => world.current?.pause(paused), [paused]);

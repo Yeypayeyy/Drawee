@@ -1,7 +1,6 @@
 // The landing as one Three.js world. The camera travels: payer's desk -> into the laptop screen -> a GLEIF map
 // on a table -> dives through the Bristol pin into the harbour at night -> a terminal tape rises into the control
 // room -> pans down to the test bench -> a receipt flies past into the harbour at dusk.
-// The cheque is the guide: the same card in every chapter, only its stamp (and side) changes.
 // Every value is a function of the scroll position s (lib/story/config.ts), so scrolling back plays it in reverse.
 import {
   AdditiveBlending,
@@ -10,7 +9,6 @@ import {
   CanvasTexture,
   Color,
   DoubleSide,
-  Group,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
@@ -25,7 +23,6 @@ import {
   WebGLRenderer,
 } from "three";
 import { LAND, MIN_FPS, smooth, travel } from "./config";
-import { chequeTexture, type Face, H as CH, W as CW } from "./cheque";
 import dots from "./worlddots.json";
 
 const FOV = 38;
@@ -51,7 +48,7 @@ const HOLD = [
 const LAPTOP_SCREEN = [0.486, 0.305];
 const SHIP = [0.74, 0.62];
 
-export type World = { scroll(s: number): void; pause(p: boolean): void; guide(face: Face, payee?: string): void; stop(): void };
+export type World = { scroll(s: number): void; pause(p: boolean): void; stop(): void };
 
 export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: string): void }): World | null {
   let renderer: WebGLRenderer;
@@ -106,21 +103,6 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     (m.material as MeshBasicMaterial).color.set("#d6d6d6"); // text sits on solid sheets, so the art only needs a light dim
     return m;
   };
-
-  // ---------- the guide: one cheque, front and back ----------
-  const front = chequeTexture();
-  const backTex = chequeTexture();
-  front.show("plain");
-  backTex.show("back");
-  const cheque = new Group();
-  const CW3 = 2.6;
-  const CH3 = (CW3 * CH) / CW;
-  const faceMat = (t: CanvasTexture) => new MeshBasicMaterial({ map: t, transparent: true });
-  const chequeFront = new Mesh(new PlaneGeometry(CW3, CH3), faceMat(front.texture));
-  const chequeBack = new Mesh(new PlaneGeometry(CW3, CH3), faceMat(backTex.texture));
-  chequeBack.rotation.y = Math.PI;
-  cheque.add(chequeFront, chequeBack);
-  scene.add(cheque);
 
   // ---------- dots: address letters -> world map -> harbour lights ----------
   const N = dots.pts.length;
@@ -293,7 +275,6 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
   // ---------- input ----------
   let s = 0;
   let paused = false;
-  let live: { face: Face; payee?: string } | null = null;
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   const onMove = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
@@ -417,70 +398,8 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
       dotMat.size = i === 3 || (i === 2 && u > 0.5) ? 0.4 : i === 2 || (i === 1 && u > 0.6) ? 0.14 : 0.09;
     }
 
-    // The guide: where the cheque is and which face it shows, per chapter.
-    placeCheque(i, u);
-
     renderer.render(scene, cam);
   });
-
-  /** Cheque pose in front of a hold pose: screen (u, v), distance d. */
-  const chequeAt = (hold: number, u: number, v: number, d: number) => screenPoint(hold, u, v, d);
-  function placeCheque(i: number, u: number) {
-    const face = (f: Face) => front.show(f);
-    cheque.visible = true;
-    cheque.scale.setScalar(1);
-    const q = cam.quaternion;
-    if (i === 0) {
-      // On the desk, in front of the laptop; it rises with the camera into the screen.
-      const rest = v3(1.4, -1.8, 5);
-      cheque.position.copy(rest);
-      cheque.rotation.set(-1.25, 0, 0.12);
-      face("plain");
-      cheque.visible = u < 0.8;
-    } else if (i === 1) {
-      // Chapter 2: swapped by the email, bottom right; then spins and lands on the map, verified.
-      const a = chequeAt(1, 0.83, 0.8, 7.5); // where the HTML cheque of chapter 2 sits
-      const b = chequeAt(2, 0.78, 0.55, 7);
-      const k = smooth(u, 0.3, 1);
-      cheque.position.copy(a).lerp(b, k);
-      cheque.quaternion.copy(q);
-      cheque.rotateY(k * Math.PI * 2);
-      cheque.rotateZ(-0.06 + Math.sin(time * 0.8) * 0.01);
-      face(k < 0.5 ? "swapped" : "verified");
-      cheque.visible = u > 0; // during the hold the HTML cheque of chapter 2 is the one on screen
-    } else if (i === 2) {
-      // Resolve: the card shows whatever the live lookup found.
-      cheque.visible = u < 0.3;
-      cheque.position.copy(chequeAt(2, 0.78, 0.55, 7));
-      cheque.quaternion.copy(q);
-      front.show(live?.face ?? "verified", live?.payee);
-    } else if (i === 3) {
-      // Rules that hold: the card turns over to its Endorsements, the change request is on its back.
-      cheque.position.copy(chequeAt(3, 0.8, 0.42, 6.5));
-      cheque.quaternion.copy(q);
-      cheque.rotateY(Math.PI * smooth(s - LAND[3], -0.4, 0) + 0.15);
-      face("pending");
-      cheque.visible = u < 0.45;
-    } else if (i === 4) {
-      // For agents: the card folds into one line of code.
-      cheque.position.copy(chequeAt(4, 0.3, 0.62, 7));
-      cheque.quaternion.copy(q);
-      const fold = smooth(s - LAND[4], -0.3, 0.15);
-      cheque.scale.set(1, 1 - fold * 0.98, 1);
-      face("verified");
-      cheque.visible = fold < 0.99 && u < 0.5;
-    } else if (i === 5) {
-      // Arrives at the Osprey ship at dusk.
-      const k = smooth(u, 0.55, 1);
-      const shipPos = screenPoint(6, SHIP[0], SHIP[1], 26);
-      cheque.position.copy(chequeAt(6, 0.5, 0.75, 4)).lerp(shipPos, k);
-      cheque.quaternion.copy(q);
-      cheque.scale.setScalar(lerp(1, 0.4, k));
-      face("verified");
-      cheque.visible = u > 0.5;
-    }
-    if (i === 6 || (i === 5 && u === 1)) cheque.visible = false;
-  }
 
   build().catch((e) => o.fail(String(e)));
 
@@ -490,9 +409,6 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     },
     pause(v) {
       paused = v;
-    },
-    guide(face, payee) {
-      live = { face, payee };
     },
     stop() {
       renderer.setAnimationLoop(null);

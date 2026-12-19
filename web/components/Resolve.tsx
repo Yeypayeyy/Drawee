@@ -32,8 +32,6 @@ export function Resolve({ pay = false }: { pay?: boolean }) {
       .then((v) => {
         if (!live) return;
         setView(v);
-        // Tell the 3D guide cheque (landing story) what this lookup found.
-        dispatchEvent(new CustomEvent("drawee:guide", { detail: { face: chequeState(v) === "unknown" ? "swapped" : chequeState(v), payee: v?.legalName ?? a } }));
       })
       .catch((e) => live && setError(String(e.message ?? e)));
     return () => {
@@ -80,9 +78,7 @@ export function Resolve({ pay = false }: { pay?: boolean }) {
         {pay && view && <PayBox view={view} />}
       </div>
       {view !== undefined && (
-        <div className="html-cheque">
-          <Cheque state={chequeState(view)} payee={view?.legalName ?? a} lei={view?.lei} />
-        </div>
+        <Cheque state={chequeState(view)} payee={view?.legalName ?? a} lei={view?.lei} />
       )}
     </div>
   );

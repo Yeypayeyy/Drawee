@@ -1,8 +1,7 @@
-import { Cheque } from "@/components/Cheque";
 import { DEMO } from "@/lib/demo";
 
 // Chapter 2: we are inside the laptop screen, close to the glass. Scroll plays the mistake step by step:
-// select the new address, Copy, the wallet slides up, Paste, the cheque comes back made out to a stranger.
+// select the new address, Copy, the wallet slides up, Paste. The wallet calls it valid.
 // Story.tsx sets --p (0..1) on the chapter from the scroll position; without it (poster version) --p is 1,
 // so the poster shows the last step.
 const r = (a: number, b: number) => `clamp(0, (var(--p, 1) - ${a}) / ${b - a}, 1)`;
@@ -73,13 +72,6 @@ export function Inbox() {
         </div>
       </div>
 
-      {/* The guide cheque, now made out to the pasted address. The 3D cheque takes over from this spot. */}
-      <div
-        className="absolute bottom-[6vh] right-[5vw] w-[24rem] rotate-[-5deg] text-ink"
-        style={{ opacity: r(0.8, 0.88), transform: `translateX(calc((1 - ${r(0.8, 0.9)}) * 40vw)) rotate(-5deg)` }}
-      >
-        <Cheque state="unknown" payee={DEMO.attacker} />
-      </div>
 
       {/* Subtitles, one per step. */}
       <div className="absolute inset-x-0 top-[9vh] flex justify-center">
