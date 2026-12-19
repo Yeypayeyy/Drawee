@@ -10,8 +10,8 @@ const LINKS = [
 
 export function Nav() {
   return (
-    <header className="fixed inset-x-0 top-0 z-50 bg-paper/70 backdrop-blur">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-10">
+    <header className="fixed inset-x-0 top-0 z-50">
+      <nav className="flex h-16 items-center justify-between px-16">
         <Link href="/" className="font-display text-xl">
           Drawee
         </Link>

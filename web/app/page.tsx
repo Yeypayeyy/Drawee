@@ -8,9 +8,9 @@ import { CONTRACT_ID, REPO_URL, contractUrl, short } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 
 const Section = ({ id, bg, end, children }: { id?: string; bg?: string; end?: React.ReactNode; children: React.ReactNode }) => (
-  <section id={id} className="chapter flex min-h-screen items-center overflow-hidden bg-paper pt-16">
-    {bg && <Image src={bg} alt="" fill priority={bg.includes("hero")} sizes="100vw" className="object-cover object-right" />}
-    <div className="relative mx-auto w-full max-w-6xl px-10 py-10">{children}</div>
+  <section id={id} className="chapter flex min-h-screen items-center overflow-hidden pt-16">
+    {bg && <Image src={bg} alt="" fill priority={bg.includes("hero")} sizes="100vw" className="poster-only object-cover object-right" />}
+    <div className="relative w-full px-16 py-10">{children}</div>
     {end}
   </section>
 );
@@ -32,7 +32,7 @@ export default function Home() {
       <Nav />
       <Story>
         {/* The promise */}
-        <Section bg="/img/hero.png">
+        <Section bg="/img/hero.jpg">
           <div className="relative max-w-xl">
             <h1 className="font-display text-7xl leading-[1.02] tracking-tight">Check the company, not the address.</h1>
             <p className="mt-6 text-lg text-ink-2">
@@ -80,7 +80,7 @@ export default function Home() {
               </p>
             </div>
           </div>
-          <div className="absolute right-10 top-16 -rotate-3 rounded-lg border border-line bg-card px-5 py-3 text-sm shadow-xl">
+          <div className="absolute right-24 top-16 -rotate-3 rounded-lg border border-line bg-card px-5 py-3 text-sm shadow-xl">
             <p className="font-semibold">Finance · {DEMO.vendor.name}</p>
             <p className="text-ink-2">Updated wallet for INV-2026-0438. Please pay the new address.</p>
           </div>
@@ -88,7 +88,7 @@ export default function Home() {
 
         {/* Resolve: live */}
         <Section id="resolve">
-          <div className="rounded-3xl border border-line bg-card/40 p-12">
+          <div className="rounded-3xl border border-line p-12">
             <H className="text-5xl">
               Paste the address.
               <br />
@@ -181,7 +181,7 @@ export default function Home() {
         </Section>
 
         {/* Limits */}
-        <Section id="limits" bg="/img/harbour.png" end={<Footer />}>
+        <Section id="limits" bg="/img/harbour.jpg" end={<Footer />}>
           <H>What it does not do.</H>
           <dl className="mt-8 max-w-xl divide-y divide-line rounded-xl bg-paper/80 px-5 backdrop-blur">
             {LIMITS.map(([t, d]) => (
@@ -210,7 +210,7 @@ export default function Home() {
 
 function Footer() {
   return (
-    <footer className="absolute inset-x-0 bottom-0 mx-auto flex max-w-6xl items-center justify-between px-10 py-6 text-sm text-ink-2">
+    <footer className="absolute inset-x-0 bottom-0 flex items-center justify-between px-16 py-6 text-sm text-ink-2">
             <span className="font-display text-lg text-ink">Drawee</span>
             <span className="font-mono text-xs text-ink-3">registry {short(CONTRACT_ID, 6, 4)} · Stellar testnet</span>
             <span className="flex gap-6">
