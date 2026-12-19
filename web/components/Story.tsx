@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
-import { LAND, LENGTH, LOAD_LIMIT_MS, NAMES, SKIP_TO, textAlpha } from "@/lib/story/config";
+import { LAND, LENGTH, LOAD_LIMIT_MS, NAMES, SKIP_TO, stepOf, textAlpha } from "@/lib/story/config";
 import type { World } from "@/lib/story/world";
 import type { Face } from "@/lib/story/cheque";
 
@@ -81,9 +81,12 @@ export function Story({ children }: { children: React.ReactNode }) {
         el.style.transform = `translate3d(0, ${(1 - a) * (s < LAND[i] ? 24 : -24)}px, 0)`;
         el.style.visibility = a < 0.01 ? "hidden" : "visible";
         el.inert = a < 0.5;
+        el.style.setProperty("--p", String(stepOf(i, s)));
       });
       const now = currentChapter();
       if (now !== shown) setActive((shown = now));
+      // Chapter 2 is a light screen: the fixed header switches to dark ink while it is up.
+      document.documentElement.toggleAttribute("data-light", textAlpha(1, s) > 0.5);
       frame = requestAnimationFrame(tick);
     };
 
@@ -138,7 +141,7 @@ export function Story({ children }: { children: React.ReactNode }) {
         {children}
         {mode === "3d" && (
           <>
-            <nav aria-label="Story chapters" className="absolute right-8 top-1/2 z-40 -translate-y-1/2">
+            <nav aria-label="Story chapters" className="story-ui absolute right-8 top-1/2 z-40 -translate-y-1/2">
               <ol className="flex flex-col items-end gap-1">
                 {NAMES.map((c, i) => (
                   <li key={c}>
@@ -154,7 +157,7 @@ export function Story({ children }: { children: React.ReactNode }) {
                 ))}
               </ol>
             </nav>
-            <div className="absolute bottom-6 inset-x-16 z-40 flex justify-between text-sm text-ink-2">
+            <div className="story-ui absolute bottom-6 inset-x-16 z-40 flex justify-between text-sm text-ink-2">
               {active < SKIP_TO ? (
                 <button onClick={() => go(SKIP_TO)} className="hover:text-ink">
                   ↓ Skip the story
