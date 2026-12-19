@@ -48,7 +48,7 @@ const HOLD = [
 ];
 
 // ponytail: hand-placed spots in the generated art (u, v from top-left). Tune here if an image changes.
-const LAPTOP_SCREEN = [0.69, 0.37];
+const LAPTOP_SCREEN = [0.486, 0.305];
 const SHIP = [0.74, 0.62];
 
 export type World = { scroll(s: number): void; pause(p: boolean): void; guide(face: Face, payee?: string): void; stop(): void };
@@ -103,7 +103,7 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     m.position.copy(p).add(look.clone().sub(p).normalize().multiplyScalar(d));
     m.lookAt(p);
     m.renderOrder = -1;
-    (m.material as MeshBasicMaterial).color.set("#a3a9c8"); // dimmed so the HTML on top keeps its contrast
+    (m.material as MeshBasicMaterial).color.set("#d6d6d6"); // text sits on solid sheets, so the art only needs a light dim
     return m;
   };
 
@@ -201,7 +201,8 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
   const laptopScreen = () => {
     if (!laptop) return v3(5.6, -1.5, -1.5);
     const g = (laptop.geometry as PlaneGeometry).parameters;
-    return laptop.position.clone().add(v3((LAPTOP_SCREEN[0] - 0.5) * g.width, (0.5 - LAPTOP_SCREEN[1]) * g.height, 0));
+    const k = laptop.scale.x;
+    return laptop.position.clone().add(v3((LAPTOP_SCREEN[0] - 0.5) * g.width * k, (0.5 - LAPTOP_SCREEN[1]) * g.height * k, 0));
   };
   const MAP = { y: -6, z: -112, w: 18 }; // map lies flat on the table under the chapter 3 camera
   const mapPoint = (i: number) => {
@@ -264,11 +265,19 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
   async function build() {
     const [roomT, lampT, laptopT] = await Promise.all(["/story/desk-room.webp", "/story/desk-lamp.webp", "/story/desk-laptop.webp"].map(load));
     layout();
-    room = backdrop(roomT, 0, 16, 1.4);
-    lamp = picture(lampT, 2.5);
-    lamp.position.set(1.7, -1.0, 2.6);
-    laptop = picture(laptopT, 6);
-    laptop.position.set(4.4, -2.2, -1);
+    room = backdrop(roomT, 0, 16, 1.1);
+    // Lamp and laptop stand where public/story/hero.webp (the poster) has them, but nearer the camera, so they
+    // look the same at rest and move apart as the camera flies in. Pixel spots are in the 1376x768 room image.
+    const rg = (room.geometry as PlaneGeometry).parameters;
+    const onDesk = (m: Mesh, px: number, py: number, pw: number, d: number) => {
+      const spot = room!.position.clone().add(v3((px / 1376 - 0.5) * rg.width, (0.5 - py / 768) * rg.height, 0));
+      m.position.copy(HOLD[0].p).lerp(spot, d / 16);
+      m.scale.setScalar(((pw / 1376) * rg.width * (d / 16)) / (m.geometry as PlaneGeometry).parameters.width);
+    };
+    lamp = picture(lampT, 1);
+    onDesk(lamp, 669.5, 525, 219, 9);
+    laptop = picture(laptopT, 1);
+    onDesk(laptop, 1020, 532, 440, 12.5);
     ready = 1;
     o.ready();
     const rest = await Promise.all(
@@ -295,7 +304,7 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
   const onResize = () => {
     layout();
     // Backdrops depend on the aspect ratio: rebuild them by reloading the scene sizes.
-    for (const [m, hold, d, margin] of [[room, 0, 16, 1.4], [harbourNight, 3, 70, 1.25], [control, 4, 30, 1.1], [bench, 5, 30, 1.1], [dusk, 6, 30, 1.1]] as const) {
+    for (const [m, hold, d, margin] of [[room, 0, 16, 1.1], [harbourNight, 3, 70, 1.25], [control, 4, 30, 1.1], [bench, 5, 30, 1.1], [dusk, 6, 30, 1.1]] as const) {
       if (!m) continue;
       const img = (m.material as MeshBasicMaterial).map!.image as { width: number; height: number };
       const h = viewH(d) * margin;
