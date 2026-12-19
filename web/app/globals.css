@@ -74,29 +74,26 @@ button:disabled {
   opacity: 0.45;
 }
 
-/* Landing story: chapters stack in one pinned stage; with reduced motion they are plain sections. */
-.story {
-  position: relative;
-}
+/* Landing story. Poster mode: chapters stack, each with its own image. 3D mode: one sticky stage, the
+   Three.js world draws the backgrounds and the chapters are overlays (opacity set by Story.tsx). */
 .story .chapter {
   position: relative;
+  background: var(--color-paper);
 }
-.story-ui {
+.story[data-mode="3d"] .stage {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: hidden;
+}
+.story[data-mode="3d"] .chapter {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  will-change: opacity, transform;
+}
+.story[data-mode="3d"] .poster-only {
   display: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .story {
-    height: 100vh;
-    overflow: hidden;
-  }
-  .story .chapter {
-    position: absolute;
-    inset: 0;
-    transform-origin: 50% 0;
-  }
-  .story-ui {
-    display: block;
-  }
 }
 
 /* Guilloche lines on the cheque paper. */
