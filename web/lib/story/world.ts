@@ -4,6 +4,7 @@
 // Every value is a function of the scroll position s (lib/story/config.ts), so scrolling back plays it in reverse.
 import {
   AdditiveBlending,
+  NormalBlending,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
@@ -123,6 +124,11 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
   const cloud = new Points(geo, dotMat);
   cloud.frustumCulled = false;
   scene.add(cloud);
+  // The Bristol pin on the map: where Osprey Shipping is registered, and where the camera dives in chapter 3 -> 4.
+  const pin = new Mesh(new PlaneGeometry(0.5, 0.5), new MeshBasicMaterial({ map: dotTex, color: "#e0715a", transparent: true, depthWrite: false }));
+  pin.rotation.x = -Math.PI / 2;
+  scene.add(pin);
+  const PAPER = new Color("#fff4dc"), NIGHT = new Color("#03050f"), clear = new Color();
 
   // ---------- near objects that hide the swaps (camera space) ----------
   const veil = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: "#fff4dc", transparent: true, depthTest: false }));
@@ -187,8 +193,10 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     return laptop.position.clone().add(v3((LAPTOP_SCREEN[0] - 0.5) * g.width * k, (0.5 - LAPTOP_SCREEN[1]) * g.height * k, 0));
   };
   const MAP = { y: -6, z: -112, w: 18 }; // map lies flat on the table under the chapter 3 camera
+  // The bottom row of the map data is Antarctica as one straight line: its dots land on other land instead.
+  const land = dots.pts.filter(([, y]) => y < 500);
   const mapPoint = (i: number) => {
-    const [x, y] = dots.pts[i];
+    const [x, y] = dots.pts[i][1] < 500 ? dots.pts[i] : land[i % land.length];
     const h = (MAP.w * 540) / 1040;
     return v3((x / 1040 - 0.5) * MAP.w + 2.5, MAP.y, MAP.z + (y / 540 - 0.5) * h);
   };
@@ -391,12 +399,26 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
         pos[k + 2] = lerp(src[k + 2], to[k + 2], tk);
       }
       geo.attributes.position.needsUpdate = true;
-      if (i === 3) dotMat.color.set("#fbbf24");
-      else dotMat.color.set(i === 1 ? "#ff7a7a" : "#8fa2ff").lerp(new Color(i === 1 ? "#8fa2ff" : "#fbbf24"), i === 1 ? smooth(u, 0.4, 0.9) : smooth(u, 0.5, 0.9));
+      // On the cream screen the dots are ink (normal blending); over the harbour they are lights (additive).
+      const lights = i === 3 || (i === 2 && u > 0.5);
+      if (dotMat.blending !== (lights ? AdditiveBlending : NormalBlending)) {
+        dotMat.blending = lights ? AdditiveBlending : NormalBlending;
+        dotMat.needsUpdate = true;
+      }
+      if (lights) dotMat.color.set("#fbbf24");
+      else dotMat.color.set(i === 1 ? "#b8321f" : "#3a4380").lerp(new Color("#3a4380"), i === 1 ? smooth(u, 0.4, 0.9) : 0);
       dotMat.opacity = i === 1 ? smooth(u, 0, 0.12) : i === 3 ? 1 - smooth(u, 0, 0.3) : 1;
       if (i === 3 || (i === 2 && u > 0.6)) dotMat.opacity *= paused ? 1 : 0.8 + 0.2 * Math.sin(time * 4);
       dotMat.size = i === 3 || (i === 2 && u > 0.5) ? 0.4 : i === 2 || (i === 1 && u > 0.6) ? 0.14 : 0.09;
     }
+
+    // Inside the laptop screen (chapters 2 and 3) the world is cream paper, until the harbour covers it.
+    const onScreen = i === 1 || (i === 2 && u < 0.9) ? 1 : i === 0 ? smooth(u, 0.7, 0.85) : 0;
+    renderer.setClearColor(clear.copy(NIGHT).lerp(PAPER, onScreen));
+    const pp = pinPoint();
+    pin.position.set(pp.x, pp.y + 0.02, pp.z);
+    pin.visible = (i === 1 && u > 0.7) || (i === 2 && u < 0.45);
+    pin.scale.setScalar((i === 1 ? smooth(u, 0.7, 1) : 1) * (paused ? 1 : 1 + 0.25 * Math.sin(time * 3)));
 
     renderer.render(scene, cam);
   });
