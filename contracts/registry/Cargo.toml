@@ -1,0 +1,16 @@
+[package]
+name = "drawee-registry"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+# No doctests: they force a native cdylib build, which the windows-gnu linker cannot produce.
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

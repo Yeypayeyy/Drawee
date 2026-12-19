@@ -1,0 +1,125 @@
+{
+  "type": "lei-records",
+  "id": "926900DD8E2DBB318852",
+  "attributes": {
+    "lei": "926900DD8E2DBB318852",
+    "entity": {
+      "legalName": {
+        "name": "PT GEDUNG KONSTRUKSI INDONESIA",
+        "language": "id"
+      },
+      "otherNames": [],
+      "transliteratedOtherNames": [],
+      "legalAddress": {
+        "language": "id",
+        "addressLines": [
+          "PIK AVENUE LEVEL 6 ,JL PANTAI INDAH KAPUK RT. 6 RW. 2",
+          "Kamal Muara, Penjaringan"
+        ],
+        "addressNumber": null,
+        "addressNumberWithinBuilding": null,
+        "mailRouting": null,
+        "city": "Jakarta Utara",
+        "region": "ID-JK",
+        "country": "ID",
+        "postalCode": "14470"
+      },
+      "headquartersAddress": {
+        "language": "id",
+        "addressLines": [
+          "PIK AVENUE LEVEL 6 ,JL PANTAI INDAH KAPUK RT. 6 RW. 2",
+          "Kamal Muara, Penjaringan"
+        ],
+        "addressNumber": null,
+        "addressNumberWithinBuilding": null,
+        "mailRouting": null,
+        "city": "Jakarta Utara",
+        "region": "ID-JK",
+        "country": "ID",
+        "postalCode": "14470"
+      },
+      "registeredAt": {
+        "id": "RA001108",
+        "other": null
+      },
+      "registeredAs": "0304240050678",
+      "jurisdiction": "ID",
+      "category": "GENERAL",
+      "legalForm": {
+        "id": "JAJS",
+        "other": null
+      },
+      "associatedEntity": {
+        "lei": null,
+        "name": null
+      },
+      "status": "ACTIVE",
+      "expiration": {
+        "date": null,
+        "reason": null
+      },
+      "successorEntity": {
+        "lei": null,
+        "name": null
+      },
+      "successorEntities": [],
+      "creationDate": "2024-04-03T00:00:00Z",
+      "subCategory": null,
+      "otherAddresses": [],
+      "eventGroups": []
+    },
+    "registration": {
+      "initialRegistrationDate": "2026-12-14T09:01:11Z",
+      "lastUpdateDate": "2026-12-15T06:08:33Z",
+      "status": "ISSUED",
+      "nextRenewalDate": "2027-12-14T09:01:11Z",
+      "managingLou": "984500ID493BDCR4B368",
+      "corroborationLevel": "PARTIALLY_CORROBORATED",
+      "validatedAt": {
+        "id": "RA001108",
+        "other": null
+      },
+      "validatedAs": "0304240050678",
+      "otherValidationAuthorities": []
+    },
+    "bic": null,
+    "mic": null,
+    "ocid": null,
+    "qcc": null,
+    "gem": null,
+    "permid": null,
+    "openSupplyHub": null,
+    "spglobal": null,
+    "conformityFlag": "CONFORMING"
+  },
+  "relationships": {
+    "managing-lou": {
+      "links": {
+        "related": "https://api.gleif.org/api/v1/lei-records/926900DD8E2DBB318852/managing-lou"
+      }
+    },
+    "lei-issuer": {
+      "links": {
+        "related": "https://api.gleif.org/api/v1/lei-records/926900DD8E2DBB318852/lei-issuer"
+      }
+    },
+    "field-modifications": {
+      "links": {
+        "related": "https://api.gleif.org/api/v1/lei-records/926900DD8E2DBB318852/field-modifications"
+      }
+    },
+    "direct-parent": {
+      "links": {
+        "reporting-exception": "https://api.gleif.org/api/v1/lei-records/926900DD8E2DBB318852/direct-parent-reporting-exception"
+      }
+    },
+    "ultimate-parent": {
+      "links": {
+        "reporting-exception": "https://api.gleif.org/api/v1/lei-records/926900DD8E2DBB318852/ultimate-parent-reporting-exception"
+      }
+    }
+  },
+  "links": {
+    "self": "https://api.gleif.org/api/v1/lei-records/926900DD8E2DBB318852"
+  }
+}

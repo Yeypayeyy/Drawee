@@ -1,0 +1,128 @@
+{
+  "type": "lei-records",
+  "id": "254900E2Z4Y5NUC2YG31",
+  "attributes": {
+    "lei": "254900E2Z4Y5NUC2YG31",
+    "entity": {
+      "legalName": {
+        "name": "PT UNIVERSAL AGRI BISNISINDO",
+        "language": "en"
+      },
+      "otherNames": [],
+      "transliteratedOtherNames": [],
+      "legalAddress": {
+        "language": "en",
+        "addressLines": [
+          "Jalan Raya Narogong KM.13,5",
+          "Desa/Kelurahan Cikiwul",
+          "Kec. Bantargebang"
+        ],
+        "addressNumber": null,
+        "addressNumberWithinBuilding": null,
+        "mailRouting": null,
+        "city": "Bekasi",
+        "region": "ID-JB",
+        "country": "ID",
+        "postalCode": "17152"
+      },
+      "headquartersAddress": {
+        "language": "en",
+        "addressLines": [
+          "Rubensstraat 175"
+        ],
+        "addressNumber": null,
+        "addressNumberWithinBuilding": null,
+        "mailRouting": null,
+        "city": "Ede",
+        "region": "NL-GE",
+        "country": "NL",
+        "postalCode": "6717 VE"
+      },
+      "registeredAt": {
+        "id": "RA000763",
+        "other": null
+      },
+      "registeredAs": "8120008971502",
+      "jurisdiction": "ID",
+      "category": "GENERAL",
+      "legalForm": {
+        "id": "JAJS",
+        "other": null
+      },
+      "associatedEntity": {
+        "lei": null,
+        "name": null
+      },
+      "status": "ACTIVE",
+      "expiration": {
+        "date": null,
+        "reason": null
+      },
+      "successorEntity": {
+        "lei": null,
+        "name": null
+      },
+      "successorEntities": [],
+      "creationDate": "2018-09-10T00:00:00Z",
+      "subCategory": null,
+      "otherAddresses": [],
+      "eventGroups": []
+    },
+    "registration": {
+      "initialRegistrationDate": "2025-12-15T14:29:01Z",
+      "lastUpdateDate": "2026-12-16T13:30:00Z",
+      "status": "LAPSED",
+      "nextRenewalDate": "2026-12-15T14:29:01Z",
+      "managingLou": "5493001KJTIIGC8Y1R12",
+      "corroborationLevel": "FULLY_CORROBORATED",
+      "validatedAt": {
+        "id": "RA000763",
+        "other": null
+      },
+      "validatedAs": "8120008971502",
+      "otherValidationAuthorities": []
+    },
+    "bic": null,
+    "mic": null,
+    "ocid": null,
+    "qcc": "QIDU4UCMB2",
+    "gem": null,
+    "permid": "5097076883",
+    "openSupplyHub": null,
+    "spglobal": [
+      "59145102"
+    ],
+    "conformityFlag": "NON_CONFORMING"
+  },
+  "relationships": {
+    "managing-lou": {
+      "links": {
+        "related": "https://api.gleif.org/api/v1/lei-records/254900E2Z4Y5NUC2YG31/managing-lou"
+      }
+    },
+    "lei-issuer": {
+      "links": {
+        "related": "https://api.gleif.org/api/v1/lei-records/254900E2Z4Y5NUC2YG31/lei-issuer"
+      }
+    },
+    "field-modifications": {
+      "links": {
+        "related": "https://api.gleif.org/api/v1/lei-records/254900E2Z4Y5NUC2YG31/field-modifications"
+      }
+    },
+    "direct-parent": {
+      "links": {
+        "relationship-record": "https://api.gleif.org/api/v1/lei-records/254900E2Z4Y5NUC2YG31/direct-parent-relationship",
+        "lei-record": "https://api.gleif.org/api/v1/lei-records/254900E2Z4Y5NUC2YG31/direct-parent"
+      }
+    },
+    "ultimate-parent": {
+      "links": {
+        "reporting-exception": "https://api.gleif.org/api/v1/lei-records/254900E2Z4Y5NUC2YG31/ultimate-parent-reporting-exception"
+      }
+    }
+  },
+  "links": {
+    "self": "https://api.gleif.org/api/v1/lei-records/254900E2Z4Y5NUC2YG31"
+  }
+}
