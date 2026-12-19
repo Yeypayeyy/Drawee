@@ -7,10 +7,11 @@ import { Story } from "@/components/Story";
 import { CONTRACT_ID, REPO_URL, contractUrl, short } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 
-const Section = ({ id, bg, dim, end, children }: { id?: string; bg?: string; dim?: boolean; end?: React.ReactNode; children: React.ReactNode }) => (
-  <section id={id} className="chapter flex min-h-screen items-center overflow-hidden pt-16">
-    {bg && <Image src={bg} alt="" fill priority={bg.includes("hero")} sizes="100vw" className={`poster-only object-cover object-right ${dim ? "opacity-30" : ""}`} />}
-    <div className="relative w-full px-16 py-10">{children}</div>
+type Tone = "teal" | "sage" | "ink" | "plum";
+const Section = ({ id, bg, tone, end, children }: { id?: string; bg?: string; tone?: Tone; end?: React.ReactNode; children: React.ReactNode }) => (
+  <section id={id} className={`chapter flex min-h-screen items-center overflow-hidden pt-16 ${tone ? `tone-${tone}` : ""}`}>
+    {bg && <Image src={bg} alt="" fill priority={bg.includes("hero")} sizes="100vw" className="poster-only object-cover object-right" />}
+    <div className="relative w-full px-16 py-10">{tone ? <div className="sheet w-[62%] p-12">{children}</div> : children}</div>
     {end}
   </section>
 );
@@ -32,7 +33,7 @@ export default function Home() {
       <Nav />
       <Story>
         {/* The promise */}
-        <Section bg="/img/hero.jpg">
+        <Section bg="/story/hero.webp">
           <div className="relative max-w-xl">
             <h1 className="font-display text-7xl leading-[1.02] tracking-tight">Check the company, not the address.</h1>
             <p className="mt-6 text-lg text-ink-2">
@@ -103,16 +104,16 @@ export default function Home() {
         </Section>
 
         {/* Rules that hold */}
-        <Section bg="/story/harbour-night.webp" dim>
+        <Section bg="/story/harbour-night.webp" tone="teal">
           <p className="text-ink-2">
             Someone asked to move {DEMO.vendor.name}&apos;s payout to {short(DEMO.attacker)}. It takes over in
           </p>
-          <div className="mt-4 flex items-center gap-3 font-display text-[9rem] leading-none text-warn">
+          <div className="mt-4 flex items-center gap-3 font-display text-[7rem] leading-none text-warn">
             {["71", "58", "12"].map((pair, i) => (
               <div key={pair} className="flex items-center gap-3">
                 {i > 0 && <span className="text-5xl text-ink-3">:</span>}
                 {[...pair].map((d, j) => (
-                  <span key={j} className="grid h-36 w-24 place-items-center rounded-lg border border-line bg-card">
+                  <span key={j} className="grid h-28 w-20 place-items-center rounded-lg sheet-in">
                     {d}
                   </span>
                 ))}
@@ -120,7 +121,7 @@ export default function Home() {
             ))}
           </div>
           <H className="mt-12 text-6xl">An address cannot change quietly.</H>
-          <div className="mt-8 grid grid-cols-3 gap-8 rounded-2xl border border-line bg-card p-6 text-sm">
+          <div className="mt-8 grid grid-cols-3 gap-8 rounded-lg sheet-in p-6 text-sm">
             <div>
               <p className="font-semibold">Both addresses sign</p>
               <p className="mt-2 text-ink-2">The current payout and the new one, in one transaction. A change from an email alone fails.</p>
@@ -140,13 +141,13 @@ export default function Home() {
         </Section>
 
         {/* For agents */}
-        <Section bg="/story/control-room.webp" dim>
+        <Section bg="/story/control-room.webp" tone="sage">
           <H className="text-6xl">Agents pay the company, not a string.</H>
           <p className="mt-4 max-w-2xl text-ink-2">
             An AI agent that pays invoices should never copy an address out of an email. With Drawee it pays by LEI, and the
             contract finds the bound address itself.
           </p>
-          <div className="mt-12 grid grid-cols-2 gap-10 rounded-2xl border border-line bg-panel p-8 font-mono text-sm">
+          <div className="mt-10 grid grid-cols-2 gap-10 rounded-lg sheet-in p-8 font-mono text-sm">
             <pre className="text-ink-2">
               {`registry.pay(
     agent,
@@ -165,7 +166,7 @@ export default function Home() {
         </Section>
 
         {/* Try to break it: live */}
-        <Section id="break" bg="/story/test-bench.webp" dim>
+        <Section id="break" bg="/story/test-bench.webp" tone="ink">
           <div className="mb-10 max-w-xl">
             <H>
               Don&apos;t trust us.
@@ -181,9 +182,9 @@ export default function Home() {
         </Section>
 
         {/* Limits */}
-        <Section id="limits" bg="/story/harbour-dusk.webp" end={<Footer />}>
+        <Section id="limits" bg="/story/harbour-dusk.webp" tone="plum" end={<Footer />}>
           <H>What it does not do.</H>
-          <dl className="mt-8 max-w-xl divide-y divide-line rounded-xl bg-paper/80 px-5 backdrop-blur">
+          <dl className="mt-8 divide-y divide-white/10">
             {LIMITS.map(([t, d]) => (
               <div key={t} className="py-4">
                 <dt className="font-semibold">{t}</dt>
@@ -191,7 +192,7 @@ export default function Home() {
               </div>
             ))}
           </dl>
-          <p className="mt-6 max-w-xl text-xs text-ink-3">
+          <p className="mt-6 text-xs text-ink-2">
             Demo bindings on testnet. The addresses belong to the Drawee team, not to the companies named.
           </p>
           <div className="mt-8 flex gap-3">

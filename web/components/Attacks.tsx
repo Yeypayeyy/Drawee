@@ -54,12 +54,12 @@ export function Attacks() {
         return (
           <div
             key={t.action}
-            className={`rounded-2xl border bg-card p-6 ${bad ? "border-danger" : "border-line"} ${t.action === "swap" ? "row-span-2" : ""}`}
+            className={`rounded-lg sheet-in border p-6 ${bad ? "border-danger" : "border-transparent"} ${t.action === "swap" ? "row-span-2" : ""}`}
           >
             <h3 className="font-display text-2xl">{t.title}</h3>
             <p className="mt-2 text-sm text-ink-2">{t.body}</p>
             {a && (
-              <div className="mt-4 rounded-lg bg-panel p-3 font-mono text-xs">
+              <div className="mt-4 rounded-md bg-black/25 p-3 font-mono text-xs">
                 <p className="text-ink-3">&gt; {t.call}</p>
                 <p className={bad ? "text-danger" : "text-warn"}>&gt; {verdict(a)}</p>
                 {a.hash && (

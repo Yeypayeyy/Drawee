@@ -105,3 +105,20 @@ button:disabled {
   background-color: var(--color-card);
   background-image: repeating-radial-gradient(ellipse at 30% 120%, transparent 0 9px, #1e265699 9px 10px);
 }
+
+/* A chapter's text sits on one solid sheet of paper (one layer of the paper-cut scene), so contrast never depends on the art. */
+.sheet {
+  background: var(--sheet);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 4px 10px rgb(0 0 0 / 0.35),
+    0 24px 48px -16px rgb(0 0 0 / 0.6);
+}
+.sheet-in {
+  background: var(--sheet-2);
+}
+.tone-teal { --sheet: #0f3b3a; --sheet-2: #082a29; }
+.tone-sage { --sheet: #1f2a2a; --sheet-2: #151e1e; }
+.tone-ink { --sheet: #141a3a; --sheet-2: #0c1129; }
+.tone-plum { --sheet: #1a1030; --sheet-2: #120a22; }
