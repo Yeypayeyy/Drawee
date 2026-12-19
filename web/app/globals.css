@@ -122,3 +122,17 @@ button:disabled {
 .tone-sage { --sheet: #1f2a2a; --sheet-2: #151e1e; }
 .tone-ink { --sheet: #141a3a; --sheet-2: #0c1129; }
 .tone-plum { --sheet: #1a1030; --sheet-2: #120a22; }
+
+/* Over the light chapter (the inside of the laptop screen) the header uses dark ink. */
+html[data-light] header nav,
+html[data-light] header nav a:not(.btn) {
+  color: #0b1026;
+}
+html[data-light] .story-ui,
+html[data-light] .story-ui * {
+  color: #0b1026;
+  border-color: #0b1026;
+}
+html[data-light] .story-ui li span:last-child {
+  background: #0b1026;
+}

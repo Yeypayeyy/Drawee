@@ -143,7 +143,7 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
   scene.add(cloud);
 
   // ---------- near objects that hide the swaps (camera space) ----------
-  const veil = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: "#d9defc", transparent: true, depthTest: false }));
+  const veil = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: "#fff4dc", transparent: true, depthTest: false }));
   veil.renderOrder = 10;
   veil.position.z = -0.5;
   cam.add(veil);
@@ -252,7 +252,7 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     const pin = pinPoint();
     shapes = [
       // 1: under the HTML address in chapter 2 (x 4.5%..60%, y ~63%)
-      make((i) => screenPoint(1, 0.045 + address[i][0] * 0.56, 0.6 + address[i][1] * 0.055, 10)),
+      make((i) => screenPoint(1, 0.09 + address[i][0] * 0.4, 0.69 + address[i][1] * 0.035, 10)), // the pasted address in the Send window
       // 2: the world map on the table
       make(mapPoint),
       // 3: harbour lights on the water, running into the distance
@@ -439,7 +439,7 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
       cheque.visible = u < 0.8;
     } else if (i === 1) {
       // Chapter 2: swapped by the email, bottom right; then spins and lands on the map, verified.
-      const a = chequeAt(1, 0.8, 0.56, 7.5);
+      const a = chequeAt(1, 0.83, 0.8, 7.5); // where the HTML cheque of chapter 2 sits
       const b = chequeAt(2, 0.78, 0.55, 7);
       const k = smooth(u, 0.3, 1);
       cheque.position.copy(a).lerp(b, k);
@@ -447,6 +447,7 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
       cheque.rotateY(k * Math.PI * 2);
       cheque.rotateZ(-0.06 + Math.sin(time * 0.8) * 0.01);
       face(k < 0.5 ? "swapped" : "verified");
+      cheque.visible = u > 0; // during the hold the HTML cheque of chapter 2 is the one on screen
     } else if (i === 2) {
       // Resolve: the card shows whatever the live lookup found.
       cheque.visible = u < 0.3;

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Nav } from "@/components/Nav";
 import { Resolve } from "@/components/Resolve";
 import { Attacks } from "@/components/Attacks";
+import { Inbox } from "@/components/Inbox";
 import { Story } from "@/components/Story";
 import { CONTRACT_ID, REPO_URL, contractUrl, short } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
@@ -55,37 +56,8 @@ export default function Home() {
         </Section>
 
         {/* The attack */}
-        <Section>
-          <H>
-            An address is
-            <br />
-            just a string.
-          </H>
-          <p className="mt-12 text-sm text-ink-3">The address your vendor gave you</p>
-          <p className="font-mono text-5xl text-primary">{DEMO.vendor.address.slice(0, 24)}…</p>
-          <p className="mt-6 text-sm text-ink-3">The address in this morning&apos;s email</p>
-          <p className="font-mono text-5xl">
-            {DEMO.attacker.slice(0, 2)}
-            <span className="text-danger">{DEMO.attacker.slice(2, 24)}…</span>
-          </p>
-          <div className="mt-12 grid grid-cols-2 gap-16">
-            <p className="text-ink-2">Nothing on the ledger says whose either one is. The payment goes out, and it cannot be pulled back.</p>
-            <div>
-              <p className="font-display text-6xl">$3.05B</p>
-              <p className="mt-2 text-sm text-ink-2">
-                lost to business email compromise in 2025, across 24,768 complaints. Source:{" "}
-                <a className="underline" href="https://www.ic3.gov/AnnualReport/Reports" target="_blank" rel="noreferrer">
-                  FBI IC3
-                </a>
-                .
-              </p>
-            </div>
-          </div>
-          <div className="absolute right-24 top-16 -rotate-3 rounded-lg border border-line bg-card px-5 py-3 text-sm shadow-xl">
-            <p className="font-semibold">Finance · {DEMO.vendor.name}</p>
-            <p className="text-ink-2">Updated wallet for INV-2026-0438. Please pay the new address.</p>
-          </div>
-        </Section>
+        <Inbox />
+
 
         {/* Resolve: live */}
         <Section id="resolve">
