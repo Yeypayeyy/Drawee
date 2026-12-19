@@ -16,9 +16,12 @@ export function chequeState(v: View | null): ChequeState {
   return v.pendingPayout ? "pending" : "verified";
 }
 
-/** Paste an address, read its binding from the registry contract. `pay` adds the payment box under it. */
-export function Resolve({ pay = false }: { pay?: boolean }) {
-  const [address, setAddress] = useState<string>(DEMO.vendor.address);
+/**
+ * Paste an address, read its binding from the registry contract. `pay` adds the payment box under it,
+ * `card` the cheque beside it, `start` is the address it opens with.
+ */
+export function Resolve({ pay = false, card = true, start = DEMO.vendor.address }: { pay?: boolean; card?: boolean; start?: string }) {
+  const [address, setAddress] = useState<string>(start);
   const [view, setView] = useState<View | null | undefined>(undefined);
   const [error, setError] = useState("");
   const a = address.trim();
@@ -40,7 +43,7 @@ export function Resolve({ pay = false }: { pay?: boolean }) {
   }, [a, ok]);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_420px]">
+    <div className={card ? "grid gap-8 lg:grid-cols-[1fr_420px]" : ""}>
       <div>
         <label className="block text-sm text-ink-2" htmlFor="addr">
           Paste the address you were given
@@ -77,7 +80,7 @@ export function Resolve({ pay = false }: { pay?: boolean }) {
         {view && <Facts v={view} />}
         {pay && view && <PayBox view={view} />}
       </div>
-      {view !== undefined && (
+      {card && view !== undefined && (
         <Cheque state={chequeState(view)} payee={view?.legalName ?? a} lei={view?.lei} />
       )}
     </div>

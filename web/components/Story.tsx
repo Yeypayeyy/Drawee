@@ -94,8 +94,8 @@ export function Story({ children }: { children: React.ReactNode }) {
       });
       const now = currentChapter();
       if (now !== shown) setActive((shown = now));
-      // Chapter 2 is a light screen: the fixed header switches to dark ink while it is up.
-      document.documentElement.toggleAttribute("data-light", textAlpha(1, s) > 0.5);
+      // Chapters 2 and 3 are inside the light laptop screen: the fixed header switches to dark ink there.
+      document.documentElement.toggleAttribute("data-light", s > LAND[1] - 0.2 && s < LAND[2] + 1.1);
       frame = requestAnimationFrame(tick);
     };
 

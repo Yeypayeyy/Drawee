@@ -135,3 +135,17 @@ html[data-light] .story-ui * {
 html[data-light] .story-ui li span:last-child {
   background: #0b1026;
 }
+
+/* Light chapters (inside the laptop screen): the same tokens, in dark ink on cream paper. */
+.light {
+  --color-ink: #0b1026;
+  --color-ink-2: #3a2a12;
+  --color-ink-3: #7a6a50;
+  --color-line: #e8c88e;
+  --color-panel: #ffffff;
+  --color-card: #fff4dc;
+  --color-accent: #2f7a4f;
+  --color-danger: #b8321f;
+  --color-warn: #a8620a;
+  --color-primary: #3a4380;
+}

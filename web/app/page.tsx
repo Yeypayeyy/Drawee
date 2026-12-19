@@ -59,21 +59,25 @@ export default function Home() {
         <Inbox />
 
 
-        {/* Resolve: live */}
-        <Section id="resolve">
-          <div className="rounded-3xl border border-line p-12">
-            <H className="text-5xl">
-              Paste the address.
-              <br />
-              See the company.
-            </H>
-            <p className="mb-10 mt-4 max-w-md text-ink-2">
-              Drawee reads the binding on Stellar. The facts come from GLEIF, the global index of legal entities, and the
-              verifier signs them with a hash anyone can recheck.
-            </p>
-            <Resolve />
+        {/* Resolve: live. Still inside the laptop screen: the map the pasted address fell into lies behind. */}
+        <section id="resolve" className="chapter light flex min-h-screen items-center bg-[#fff4dc] px-16 pt-16 text-ink">
+          <div className="w-[50%] overflow-hidden rounded-2xl bg-[#fff4dc] shadow-[0_30px_80px_-20px_rgb(58_34_8/0.45)] ring-1 ring-[#e8c88e]">
+            <div className="flex items-center gap-2 bg-[#1e2656] px-4 py-2.5 text-sm text-[#c3c9ef]">
+              <span className="size-3 rounded-full bg-[#e0715a]" />
+              <span className="size-3 rounded-full bg-[#f2b45a]" />
+              <span className="size-3 rounded-full bg-[#a9bba6]" />
+              <span className="ml-2">Drawee · Stellar testnet</span>
+            </div>
+            <div className="p-8">
+              <H className="text-5xl">Before you send, ask whose it is.</H>
+              <p className="mb-8 mt-3 text-ink-2">
+                Drawee reads the binding on Stellar. The facts come from GLEIF, the global index of legal entities, and the
+                verifier signs them with a hash anyone can recheck.
+              </p>
+              <Resolve card={false} start={DEMO.attacker} />
+            </div>
           </div>
-        </Section>
+        </section>
 
         {/* Rules that hold */}
         <Section bg="/story/harbour-night.webp" tone="teal">
