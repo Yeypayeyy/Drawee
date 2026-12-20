@@ -67,11 +67,15 @@ export function Attacks() {
   return (
     <>
       <div className="grid w-[54rem] grid-cols-2 items-start gap-5">
-        {TILES.map((t) => {
+        {TILES.map((t, i) => {
           const a = answers[t.action];
           const bad = a && (a.refused || a.result === "Frozen");
           return (
-            <div key={t.action} className="rounded-3xl bg-white/20 p-2 ring-1 ring-white/50 backdrop-blur-md">
+            <div
+              key={t.action}
+              className="rise rounded-3xl bg-white/20 p-2 ring-1 ring-white/50 backdrop-blur-md"
+              style={{ "--i": i } as React.CSSProperties}
+            >
               {/* Keyed by the answer, so a refusal shakes the card each time it comes back. */}
               <div
                 key={a?.hash ?? a?.error ?? "idle"}
@@ -117,7 +121,7 @@ function Receipt({ last }: { last?: Answer }) {
     </div>
   );
   return (
-    <div className="absolute right-[13vw] top-[17vh] w-[17rem] -rotate-3 bg-[#fffdf6] p-6 font-mono text-xs text-[#0b1026] shadow-[0_14px_30px_rgb(90_52_12/0.25)]">
+    <div className="drop absolute right-[13vw] top-[17vh] w-[17rem] -rotate-3 bg-[#fffdf6] p-6 font-mono text-xs text-[#0b1026] shadow-[0_14px_30px_rgb(90_52_12/0.25)]">
       <p className="border-b border-[#0b1026]/20 pb-2 text-[13px] font-semibold">Drawee testnet receipt</p>
       {row("Contract deployed", DEPLOY_TX)}
       {row("First LEI bound", FIRST_BIND_TX)}
