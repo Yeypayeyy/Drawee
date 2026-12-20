@@ -1,8 +1,8 @@
 // The hero as a small Three.js world: the payer's desk at night, and one camera flight into the laptop screen.
-// The screen already shows the email that "How it works" opens with, so the flight lands on something, not on
-// an empty light. Every value is a function of the scroll position s (lib/story/config.ts).
+// The laptop's screen is the real HTML of "How it works" ([data-screen]), pinned every frame onto where the glass
+// lands on screen, so the flight ends inside the page with no hand-over. Every value is a function of the scroll
+// position s (lib/story/config.ts).
 import {
-  CanvasTexture,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
@@ -14,7 +14,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { DUNES, EMAIL, FLAP, MIN_FPS, SCREEN_ASPECT, dune, flight, screenBox, smooth } from "./config";
+import { MIN_FPS, flight, screenBox, smooth } from "./config";
 
 const FOV = 38;
 const v3 = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -24,61 +24,6 @@ const DESK = { p: v3(0, 0, 10), look: v3(0, -0.4, 0) };
 const GLASS = { u0: 0.17, u1: 0.796, v0: 0.082, v1: 0.531 };
 
 export type World = { scroll(s: number): void; pause(p: boolean): void; stop(): void };
-
-/** The first step of "How it works" (components/HowItWorks.tsx), drawn small for the laptop glass. */
-function screenTexture(W: number, H: number) {
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const g = c.getContext("2d")!;
-  const X = (pct: number) => (pct / 100) * W, Y = (pct: number) => (pct / 100) * H;
-  const box = ([l, t, w, h]: readonly number[], fill: string, shadow = false) => {
-    g.shadowColor = shadow ? "rgb(58 34 8 / 0.35)" : "transparent";
-    g.shadowBlur = shadow ? W / 50 : 0;
-    g.shadowOffsetY = shadow ? W / 150 : 0;
-    g.fillStyle = fill;
-    g.fillRect(X(l), Y(t), X(w), Y(h));
-    g.shadowColor = "transparent";
-  };
-  box([0, 0, 100, 100], "#fff4dc");
-  for (const [top, fill] of DUNES) {
-    g.fillStyle = fill;
-    g.beginPath();
-    g.moveTo(0, H);
-    for (let x = 0; x <= 100; x += 1) g.lineTo(X(x), Y(dune(x, top)));
-    g.lineTo(W, H);
-    g.fill();
-  }
-  const [el, et, ew, eh] = EMAIL.envelope;
-  box(EMAIL.envelope, "#2a3270");
-  const [ll, lt, lw] = EMAIL.letter;
-  box(EMAIL.letter, "#fffaf0", true);
-  g.fillStyle = "#1e2656";
-  g.beginPath();
-  g.moveTo(X(el), Y(et));
-  g.lineTo(X(el + ew / 2), Y(et + (eh * FLAP) / 100));
-  g.lineTo(X(el + ew), Y(et));
-  g.lineTo(X(el + ew), Y(et + eh));
-  g.lineTo(X(el), Y(et + eh));
-  g.fill();
-  box([el + ew * 0.78, et + eh * 0.62, ew * 0.09, eh * 0.3], "#f2b45a");
-  // Lines of the email, and the address strip.
-  const ink = (l: number, t: number, w: number, h: number, fill: string) => box([ll + l, lt + t, w, h], fill);
-  ink(2.4, 4.5, lw * 0.48, 3.6, "#1e2656");
-  ink(2.4, 9.5, lw * 0.36, 1.6, "#6a6a8a");
-  ink(2.4, 16, lw * 0.5, 2, "#1e2656");
-  for (const t of [20.5, 23.5]) ink(2.4, t, lw * 0.86, 1.4, "#3a2a12");
-  box([ll + 2.4, lt + 27, lw * 0.9, 4.6], "#ffffff", true);
-  ink(3.6, 28.6, lw * 0.8, 1.4, "#1e2656");
-  ink(2.4, 35, lw * 0.3, 1.4, "#5a6090");
-  // Invoice slip.
-  const [il, it, iw] = EMAIL.invoice;
-  box(EMAIL.invoice, "#fffaf0", true);
-  for (const [t, w, h] of [[4, 0.5, 3.4], [11, 0.6, 1.4], [16, 0.8, 1.4], [22, 0.75, 3]] as const) box([il + 2.5, it + t, iw * w, h], "#1e2656");
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  return t;
-}
 
 export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: string): void }): World | null {
   let renderer: WebGLRenderer;
@@ -117,7 +62,8 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     return m;
   };
 
-  let room: Mesh | undefined, lamp: Mesh | undefined, laptop: Mesh | undefined, screen: Mesh | undefined;
+  let room: Mesh | undefined, lamp: Mesh | undefined, laptop: Mesh | undefined;
+  const screen = host.querySelector<HTMLElement>("[data-screen]");
   let ready = false;
   let glassW = 1, glassH = 1;
 
@@ -171,13 +117,9 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     onDesk(lamp, 669.5, 525, 219, 9);
     laptop = picture(laptopT, 1);
     onDesk(laptop, 1020, 532, 440, 12.5);
-    // The email on the glass.
     const lg = (laptop.geometry as PlaneGeometry).parameters;
     glassW = (GLASS.u1 - GLASS.u0) * lg.width * laptop.scale.x;
     glassH = (GLASS.v1 - GLASS.v0) * lg.height * laptop.scale.x;
-    screen = new Mesh(new PlaneGeometry(glassW, glassH), new MeshBasicMaterial({ map: screenTexture(1400, Math.round(1400 / SCREEN_ASPECT)) }));
-    screen.position.copy(glass());
-    scene.add(screen);
     ready = true;
     o.ready();
   }
@@ -232,6 +174,22 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     cam.position.set(p.x + mouse.x * 0.3 * calm, p.y - mouse.y * 0.2 * calm + breathe, p.z);
     cam.lookAt(look.x + mouse.x * 0.1 * calm, look.y - mouse.y * 0.06 * calm, look.z);
     renderer.render(scene, cam);
+
+    // The HTML screen follows the glass: project its corners and move the box (laid out at its landed size,
+    // SCREEN_BOX) onto them. The camera ends square on, so at landing this is the identity.
+    if (screen) {
+      cam.updateMatrixWorld();
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity;
+      for (const [dx, dy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+        tmp.copy(g).add(v3((dx * glassW) / 2, (dy * glassH) / 2, 0)).project(cam);
+        const x = ((tmp.x + 1) / 2) * innerWidth, y = ((1 - tmp.y) / 2) * innerHeight;
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x);
+      }
+      const at = (innerWidth - box.width) / 2;
+      screen.style.transform = `translate(${x0 - at}px, ${y0 - box.top}px) scale(${(x1 - x0) / box.width})`;
+    }
   });
 
   build().catch((e) => o.fail(String(e)));

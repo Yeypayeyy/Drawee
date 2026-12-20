@@ -15,11 +15,7 @@ export const TEXT_OUT: [number, number] = [0.32, 0.48];
 /** The camera travels from LAND[0] + TRAVEL[0] to LAND[1] + TRAVEL[1]. */
 export const TRAVEL: [number, number] = [0.5, -0.12];
 
-/**
- * The first step of "How it works", in % of the screen: [left, top, width, height]. The HTML step
- * (components/HowItWorks.tsx) and the small copy on the 3D laptop glass (world.ts) both read it, so the camera
- * lands on the same picture the HTML then takes over.
- */
+/** The first step of "How it works", in % of the screen: [left, top, width, height]. */
 export const EMAIL = {
   letter: [22, 7, 46, 58],
   envelope: [17, 50, 56, 40],
@@ -29,7 +25,8 @@ export const EMAIL = {
 export const FLAP = 38;
 /** Width / height of the laptop glass in public/story/desk-laptop.webp. */
 export const SCREEN_ASPECT = 1.82;
-/** "How it works" box between the fixed header and the captions, in px: the camera lands on exactly this box. */
+/** "How it works" box between the fixed header and the captions, in px. In 3D it is the laptop screen, and the
+ * camera lands with the glass exactly on it. */
 export const SCREEN_BOX = { top: 68, bottom: 132, side: 64 };
 export const screenBox = (w: number, h: number) => {
   const width = Math.min(w - 2 * SCREEN_BOX.side, (h - SCREEN_BOX.top - SCREEN_BOX.bottom) * SCREEN_ASPECT);
