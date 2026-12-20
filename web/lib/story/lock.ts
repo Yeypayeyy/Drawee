@@ -177,10 +177,10 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
 
     // Where the lock sits on screen: in the right panel at first, then left of the cards once the picture opens.
     const open = smooth(p, 0.14, 0.5);
-    const fx = 0.82 - 0.65 * open;
+    const fx = 0.82 - 0.66 * open;
     const fy = 0.53;
     cam.setViewOffset(w, h, (0.5 - fx) * w, (0.5 - fy) * h, w, h);
-    lock.scale.setScalar(1.25 - 0.1 * open); // a little smaller once the cards share the screen
+    lock.scale.setScalar(1.25 - 0.2 * open); // a little smaller once the cards share the screen
     halo.scale.copy(lock.scale);
     halo.position.y = 0.25 * lock.scale.y;
 

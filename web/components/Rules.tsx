@@ -33,7 +33,7 @@ function Countdown() {
 
 const Glass = ({ title, children, style, className = "" }: { title: string; children: React.ReactNode; style?: React.CSSProperties; className?: string }) => (
   <div
-    className={`rounded-3xl bg-white/70 p-8 text-ink shadow-[0_24px_60px_-24px_rgb(90_52_12/0.4),inset_0_1px_0_rgb(255_255_255/0.9)] ring-1 ring-white/80 backdrop-blur-xl backdrop-saturate-150 ${className}`}
+    className={`rounded-3xl border border-white/70 bg-gradient-to-br from-white/60 to-white/25 px-9 py-10 text-ink shadow-[0_30px_70px_-30px_rgb(90_52_12/0.45),inset_0_1px_1px_rgb(255_255_255/0.95),inset_0_-1px_1px_rgb(255_255_255/0.35)] backdrop-blur-2xl backdrop-saturate-[1.8] ${className}`}
     style={style}
   >
     <p className="text-base text-ink-2">{title}</p>
@@ -138,7 +138,7 @@ export function Rules() {
           <div className="absolute inset-y-0 left-0 w-[130vw]" style={{ transform: `translateX(calc(${pan} * -30vw))` }}>
 
             {/* First moment: an email alone. */}
-            <Glass title="Payout change request" className="absolute left-[47vw] top-[44vh] w-[22rem]" style={{ opacity: `calc(1 - ${r(0.18, 0.28)})` }}>
+            <Glass title="Payout change request" className="absolute left-[47vw] top-[30vh] w-[24rem]" style={{ opacity: `calc(1 - ${r(0.18, 0.28)})` }}>
               <p className="mt-1 font-display text-2xl leading-tight">{DEMO.vendor.name}</p>
               <p className="mt-2 font-mono text-sm text-ink-2">
                 {short(DEMO.vendor.address)} → {short(DEMO.attacker)}
@@ -147,20 +147,20 @@ export function Rules() {
                 <Signer who="Current address" address={DEMO.vendor.address} signed={false} />
                 <Signer who="New address" address={DEMO.attacker} signed />
               </div>
-              <p className="mt-3 rounded-lg bg-white/5 px-4 py-3">
+              <p className="mt-4">
                 <span className="font-semibold text-danger">Refused by the contract.</span>{" "}
                 <span className="text-sm text-ink-2">Nothing changes.</span>
               </p>
             </Glass>
 
             {/* Inside the opened picture: the next two moments, side by side under one headline. */}
-            <div className="absolute left-[62vw] top-[18vh]" style={{ opacity: between(0.42, 0.9) }}>
+            <div className="absolute left-[67vw] top-[16vh]" style={{ opacity: between(0.42, 0.9) }}>
               <h3 className="font-display text-6xl leading-tight">Even a signed change waits.</h3>
               <p className="mt-3 text-xl text-ink-2">A stolen key can sign. It still cannot be paid tomorrow.</p>
               <div className="mt-10 flex items-stretch gap-6">
                 <Glass
                   title="Both addresses signed"
-                  className="w-[25rem]"
+                  className="flex w-[25rem] flex-col"
                   style={{ opacity: r(0.48, 0.52), transform: `translateY(calc((1 - ${r(0.48, 0.56)}) * 2rem))` }}
                 >
                   <p className="mt-4 text-lg text-ink-2">Takes over in</p>
@@ -173,7 +173,7 @@ export function Rules() {
                 </Glass>
                 <Glass
                   title="Spotted in the wait"
-                  className="w-[25rem]"
+                  className="flex w-[25rem] flex-col"
                   style={{ opacity: r(0.62, 0.66), transform: `translateY(calc((1 - ${r(0.62, 0.7)}) * 2rem))` }}
                 >
                   <p className="mt-4 font-display text-6xl leading-none">Cancelled.</p>
