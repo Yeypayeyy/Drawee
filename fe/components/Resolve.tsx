@@ -5,6 +5,7 @@ import { Cheque, type ChequeState } from "@/components/Cheque";
 import { PayBox } from "@/components/PayBox";
 import { resolve, short, type View } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
+import { Reveal } from "@/components/Reveal";
 
 const valid = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -77,11 +78,11 @@ export function Resolve({ pay = false, card = true, start = DEMO.vendor.address 
             {short(a, 4, 4)} is in nobody&apos;s record. No company is bound to it, so do not pay it.
           </p>
         )}
-        {view && <Facts v={view} />}
+        {view && <Reveal key={`${a}:${view.lei}:${view.status}:${view.payout}`}><Facts v={view} /></Reveal>}
         {pay && view && <PayBox view={view} />}
       </div>
       {card && view !== undefined && (
-        <Cheque state={chequeState(view)} payee={view?.legalName ?? a} lei={view?.lei} />
+        <Cheque key={`${a}:${view?.lei}:${view?.status}:${view?.payout}`} state={chequeState(view)} payee={view?.legalName ?? a} lei={view?.lei} className="resolve-cheque" />
       )}
     </div>
   );
@@ -114,8 +115,8 @@ function Facts({ v }: { v: View }) {
         </p>
       )}
       <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
-        {rows.map(([k, val]) => (
-          <div key={k} className="flex justify-between gap-4 py-2">
+        {rows.map(([k, val], i) => (
+          <div key={k} className="rise flex justify-between gap-4 py-2" style={{ "--i": i } as React.CSSProperties}>
             <dt className="text-ink-3">{k}</dt>
             <dd className="font-mono text-ink-2">{val}</dd>
           </div>
