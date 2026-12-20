@@ -2,7 +2,7 @@ import Link from "next/link";
 import { REPO_URL } from "@/lib/drawee";
 
 const LINKS = [
-  ["How it works", "/#resolve"],
+  ["How it works", "/#how"],
   ["Try to break it", "/#break"],
   ["Proof", "/#break"],
   ["Limits", "/#limits"],

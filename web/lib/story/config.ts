@@ -1,22 +1,44 @@
-// The one timeline of the landing story. Everything (camera, HTML chapters, chapter nav, loading) reads these.
-// Units: screens of scroll from the top of the story.
+// The one timeline of the landing story. Everything (camera, HTML chapters, loading) reads these.
+// Units: screens of scroll from the top of the story. The story is only the hero and "How it works";
+// the sections after it are plain static sections.
 
-export const NAMES = ["The promise", "The attack", "Resolve", "Rules that hold", "For agents", "Try to break it", "Limits"];
-
-/** Where each chapter's content is fully visible. The nav jumps here. */
-export const LAND = [0, 1.9, 5.2, 7.2, 9.1, 11.0, 12.9];
-/** Extra screens a chapter stays on after landing, for steps played by scroll (chapter 2: copy and paste). */
-export const STAY = [0, 1.4, 0, 0, 0, 0, 0];
-/** Total scroll length of the story, in screens. */
-export const LENGTH = LAND[LAND.length - 1] + 1;
+/** Where each chapter's content is fully visible. */
+export const LAND = [0, 1.9];
+/** Extra screens a chapter stays on after landing, for steps played by scroll (How it works: four steps). */
+export const STAY = [0, 4];
+/** Total scroll length of the story, in screens: the last step holds a little before the page moves on. */
+export const LENGTH = LAND[1] + STAY[1] + 1.3;
 
 /** Text leaves before the camera moves and comes back once it has landed. */
 export const TEXT_IN: [number, number] = [-0.3, -0.08];
 export const TEXT_OUT: [number, number] = [0.32, 0.48];
-/** The camera travels from LAND[i] + TRAVEL[0] to LAND[i + 1] + TRAVEL[1]. */
+/** The camera travels from LAND[0] + TRAVEL[0] to LAND[1] + TRAVEL[1]. */
 export const TRAVEL: [number, number] = [0.5, -0.12];
 
-export const SKIP_TO = 5; // "Try to break it"
+/**
+ * The first step of "How it works", in % of the screen: [left, top, width, height]. The HTML step
+ * (components/HowItWorks.tsx) and the small copy on the 3D laptop glass (world.ts) both read it, so the camera
+ * lands on the same picture the HTML then takes over.
+ */
+export const EMAIL = {
+  letter: [22, 7, 46, 58],
+  envelope: [17, 50, 56, 40],
+  invoice: [70, 18, 20, 30],
+} as const;
+/** Height of the envelope's front V, in % of the envelope. */
+export const FLAP = 38;
+/** Width / height of the laptop glass in public/story/desk-laptop.webp. */
+export const SCREEN_ASPECT = 1.82;
+/** "How it works" box between the fixed header and the captions, in px: the camera lands on exactly this box. */
+export const SCREEN_BOX = { top: 68, bottom: 132, side: 64 };
+export const screenBox = (w: number, h: number) => {
+  const width = Math.min(w - 2 * SCREEN_BOX.side, (h - SCREEN_BOX.top - SCREEN_BOX.bottom) * SCREEN_ASPECT);
+  return { width, height: width / SCREEN_ASPECT, top: SCREEN_BOX.top };
+};
+/** Dunes along the bottom of the screen, as [top %, colour], and the height of one at x (both in %). */
+export const DUNES = [[74, "#f3dfb4"], [82, "#ead0a0"], [90, "#e2c08a"]] as const;
+export const dune = (x: number, top: number) => top + Math.sin(x / 9 + top) * 2.2;
+
 /** Give up on 3D and keep the poster after this long, or below this frame rate in the first 2 seconds. */
 export const LOAD_LIMIT_MS = 8000;
 export const MIN_FPS = 30;
@@ -37,10 +59,5 @@ export const textAlpha = (i: number, s: number) => {
 /** Progress 0..1 through a chapter's own steps (its STAY). Chapters without steps sit at 1. */
 export const stepOf = (i: number, s: number) => (STAY[i] ? Math.min(1, Math.max(0, (s - LAND[i]) / STAY[i])) : 1);
 
-/** Which travel the camera is in at s, and how far (0..1). Holds return u = 0 or 1. */
-export function travel(s: number) {
-  let i = 0;
-  while (i < LAND.length - 2 && s >= LAND[i + 1] + TRAVEL[1]) i++;
-  const u = smooth(s, LAND[i] + STAY[i] + TRAVEL[0], LAND[i + 1] + TRAVEL[1]);
-  return { i, u };
-}
+/** How far (0..1) the camera is on its one flight, desk -> into the laptop screen. */
+export const flight = (s: number) => smooth(s, LAND[0] + TRAVEL[0], LAND[1] + TRAVEL[1]);

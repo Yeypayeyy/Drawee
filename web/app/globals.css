@@ -117,7 +117,6 @@ button:disabled {
 .sheet-in {
   background: var(--sheet-2);
 }
-.tone-teal { --sheet: #0f3b3a; --sheet-2: #082a29; }
 .tone-sage { --sheet: #1f2a2a; --sheet-2: #151e1e; }
 .tone-ink { --sheet: #141a3a; --sheet-2: #0c1129; }
 .tone-plum { --sheet: #1a1030; --sheet-2: #120a22; }
