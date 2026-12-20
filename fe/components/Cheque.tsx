@@ -48,7 +48,7 @@ export function Cheque({
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <div className="gleif-stamp grid size-16 -rotate-12 place-items-center rounded-full border-2 border-accent text-center text-accent">
+            <div className="grid size-16 -rotate-12 place-items-center rounded-full border-2 border-accent text-center text-accent">
               <span className="text-[8px] leading-none">VERIFIED</span>
               <span className="-my-2 font-display text-base font-bold">GLEIF</span>
             </div>
