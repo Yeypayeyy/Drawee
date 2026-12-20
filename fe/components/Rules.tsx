@@ -156,16 +156,9 @@ export function Rules() {
             opacity: `calc(1 - ${r(0.14, 0.26)})`,
           }}
         >
-          <Reveal className="chapter-title">
-            <h2 className="font-display text-7xl leading-[1.02] tracking-tight">
-              <span className="sr-only">An address cannot change quietly.</span>
-              <span aria-hidden="true" className="word-line">
-                {"An address cannot change quietly.".split(" ").map((word, i) => (
-                  <span className="word-mask" key={word}><span className="word" style={{ "--i": i } as React.CSSProperties}>{word}{i < 4 ? " " : ""}</span></span>
-                ))}
-              </span>
-            </h2>
-          </Reveal>
+          <h2 className="font-display text-7xl leading-[1.02] tracking-tight">
+            An address cannot change quietly.
+          </h2>
           <p className="mt-6 text-lg text-ink-2">
             Someone writes that {DEMO.vendor.name} has a new payout address. On
             Drawee, that is not enough to move a single payment.
