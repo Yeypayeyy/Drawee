@@ -140,12 +140,15 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
   // The public wait: a ring around the lock that fills.
   const waitMat = new MeshBasicMaterial({ color: YELLOW, transparent: true });
   const wait = new Mesh(new RingGeometry(1.95, 2.02, 120, 1, Math.PI / 2, 0.001), waitMat);
-  wait.position.set(0, 0.25, 0);
-  lock.add(wait);
+  // Behind the lock and kept square to the camera: inside the turning lock group it cut through the body and
+  // the shackle, so only bits of it showed.
+  const halo = new Group();
+  halo.position.set(0, 0.25, -1.4);
+  scene.add(halo);
+  halo.add(wait);
   let waitLen = -1;
   const track = new Mesh(new RingGeometry(1.95, 2.02, 120), new MeshBasicMaterial({ color: INK, transparent: true }));
-  track.position.copy(wait.position);
-  lock.add(track);
+  halo.add(track);
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const red = new Color(RED), white = new Color("#5d6168");
@@ -176,6 +179,8 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
     const fy = 0.42;
     cam.setViewOffset(w, h, (0.5 - fx) * w, (0.5 - fy) * h, w, h);
     lock.scale.setScalar(1 - 0.15 * open); // smaller once the cards share the screen
+    halo.scale.copy(lock.scale);
+    halo.position.y = 0.25 * lock.scale.y;
 
     // Refused: the owner's hole is red and the lock shakes now and then.
     const ownerIn = smooth(p, 0.46, 0.54) * (1 - smooth(p, 0.68, 0.76));
