@@ -80,6 +80,15 @@ button:disabled {
   position: relative;
   background: var(--color-paper);
 }
+.story { position: relative; }
+.story-hero-end {
+  position: absolute;
+  top: calc(100lvh - 1px);
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
 .story .chapter.light {
   background: #fff4dc;
 }
@@ -139,6 +148,24 @@ button:disabled {
   background-image: repeating-radial-gradient(ellipse at 30% 120%, transparent 0 9px, #1e265699 9px 10px);
 }
 
+.nav-pill {
+  position: absolute;
+  inset: 0.5rem 2.5rem;
+  border-radius: 999px;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  clip-path: inset(50% 0 round 999px);
+  background: rgb(11 15 36 / 0.9);
+}
+.site-nav.past-hero .nav-pill {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(0 round 999px);
+}
+html[data-light] .site-nav.past-hero .nav-pill { background: rgb(255 244 220 / 0.9); }
+html:not([data-light]) .site-nav.past-hero nav,
+html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: #fff4dc; }
+
 /* Dark ink pill, for buttons on the light chapters. */
 .btn-ink {
   background: #0b1026;
@@ -173,7 +200,25 @@ button:disabled {
   .btn:active:not(:disabled) {
     transform: scale(0.97);
   }
+  .nav-pill { transition: opacity 350ms ease, transform 350ms cubic-bezier(0.22, 1, 0.36, 1), clip-path 350ms ease; }
+  [data-reveal="wait"] .word { transform: translateY(110%); }
+  [data-reveal="in"] .word { animation: word-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 40ms) both; }
+  .word-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+  .word { display: inline-block; }
+  [data-reveal="wait"] .lamp-on { opacity: 0; }
+  [data-reveal="in"] .lamp-on { animation: lamp-light 900ms ease-out both; }
+  .resolve-cheque { animation: cheque-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: center; }
+  .gleif-stamp { animation: stamp-in 350ms cubic-bezier(0.22, 1, 0.36, 1) 600ms both; }
 }
+@keyframes word-rise { to { transform: translateY(0); } }
+@keyframes lamp-light {
+  0% { opacity: 0; filter: brightness(1.5); }
+  12% { opacity: 0.55; filter: brightness(1.2); }
+  20% { opacity: 0.35; filter: brightness(1.05); }
+  34%, 100% { opacity: 1; filter: none; }
+}
+@keyframes cheque-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes stamp-in { 0% { opacity: 0; transform: scale(1.4) rotate(-12deg); } 75% { opacity: 1; transform: scale(0.96) rotate(-12deg); } 100% { opacity: 1; transform: scale(1) rotate(-12deg); } }
 @keyframes rise {
   from { opacity: 0; transform: translateY(16px); }
 }
