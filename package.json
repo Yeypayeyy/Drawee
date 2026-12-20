@@ -1,0 +1,10 @@
+{
+  "name": "drawee",
+  "private": true,
+  "description": "be/ verifier and demo script, fe/ Next.js app, sc/ Soroban contract",
+  "scripts": {
+    "demo": "npm --prefix be install --no-audit --no-fund && npm --prefix be run demo",
+    "dev": "npm --prefix fe install --no-audit --no-fund && npm --prefix fe run dev",
+    "test": "cd sc && cargo test"
+  }
+}

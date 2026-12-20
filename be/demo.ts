@@ -1,0 +1,163 @@
+// npm run demo: every rule of the registry, live on testnet, with a transaction hash for each step.
+//
+// Needs no keys and no setup: it funds fresh accounts with friendbot, deploys its own registry from the
+// same wasm as the shared one (WASM_HASH), and issues a DEMO token in place of USDC so payments work
+// without the Circle faucet. The GLEIF records are real, from data/gleif (fetched from api.gleif.org when missing).
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import {
+  Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, contract, rpc, type Transaction,
+} from "@stellar/stellar-sdk";
+import {
+  PASSPHRASE, RPC_URL, WASM_HASH, built, clientFor, contractError, contractUrl, cosign, send, sendUnsigned, server, txUrl,
+} from "./chain.ts";
+import { snapshot, toRecord } from "./gleif.ts";
+
+const VENDOR_LEI = "648800H9FY4X3GLNAR55"; // Osprey Shipping Limited, ISSUED
+const SECOND_LEI = "926900DD8E2DBB318852"; // PT Gedung Konstruksi Indonesia, ISSUED
+const OTHER_LEI = "926900B3A5F7650E3741"; // PT Perdana Lintas Samudra, ISSUED
+const LAPSED_LEI = "21380038T6C2SS2YKQ90"; // Shakespeare Farms Limited, LAPSED since 1 Dec 2026
+const ONE = 10_000_000n; // 1 token, 7 decimals
+
+const proofs: [string, string][] = [];
+let step = 0;
+const ok = (what: string, hash?: string) => {
+  console.log(`  ✓ ${++step}. ${what}${hash ? `\n       ${txUrl(hash)}` : ""}`);
+  if (hash) proofs.push([what, hash]);
+};
+const refused = (what: string, why: string, hash?: string) => {
+  console.log(`  ✗ ${++step}. ${what}: refused, ${why}${hash ? `\n       ${txUrl(hash)}` : " (simulation, nothing sent)"}`);
+  if (hash) proofs.push([`${what} (refused)`, hash]);
+};
+/** Runs a call that must be refused and reports the contract error. Throws if it was accepted. */
+async function mustRefuse(what: string, p: Promise<unknown>) {
+  try {
+    await p;
+  } catch (e) {
+    return refused(what, contractError(e));
+  }
+  throw new Error(`${what} was accepted, but the registry should refuse it`);
+}
+
+async function submit(tx: Transaction, ...signers: Keypair[]) {
+  signers.forEach((k) => tx.sign(k));
+  const r = await server.sendTransaction(tx);
+  if (r.status === "ERROR") throw new Error(`${r.errorResult?.result().switch().name}`);
+  const done = await server.pollTransaction(r.hash, { attempts: 30 });
+  if (done.status !== "SUCCESS") throw new Error(`transaction ${r.hash} ${done.status}`);
+  return r.hash;
+}
+const builder = async (source: Keypair) =>
+  new TransactionBuilder(await server.getAccount(source.publicKey()), { fee: BASE_FEE, networkPassphrase: PASSPHRASE }).setTimeout(60);
+
+/** The registry wasm is installed on testnet once; a testnet reset wipes it, so upload the local build then. */
+async function ensureWasm(funder: Keypair) {
+  try {
+    await server.getContractWasmByHash(WASM_HASH, "hex");
+    return;
+  } catch {}
+  const path = new URL("../sc/target/wasm32v1-none/release/drawee_registry.wasm", import.meta.url);
+  if (!existsSync(path)) throw new Error("Registry wasm is not on testnet. Build it first: cd sc && stellar contract build");
+  const wasm = readFileSync(path);
+  if (createHash("sha256").update(wasm).digest("hex") !== WASM_HASH) throw new Error("Local wasm differs from WASM_HASH in be/chain.ts");
+  const tx = await server.prepareTransaction((await builder(funder)).addOperation(Operation.uploadContractWasm({ wasm })).build());
+  ok("Registry wasm uploaded", await submit(tx, funder));
+}
+
+console.log("\nDrawee demo on Stellar testnet\n");
+
+// 1. Accounts: one friendbot call, then the funder creates the rest and issues the DEMO token.
+const funder = Keypair.random();
+const fb = await fetch(`https://friendbot.stellar.org?addr=${funder.publicKey()}`);
+if (!fb.ok) throw new Error(`friendbot ${fb.status}: try again in a minute`);
+const [verifier, vendor, vendorNext, payer, attacker, second] = Array.from({ length: 6 }, () => Keypair.random());
+const demo = new Asset("DEMO", funder.publicKey());
+let b = await builder(funder);
+for (const k of [verifier, vendor, vendorNext, payer, attacker, second])
+  b = b.addOperation(Operation.createAccount({ destination: k.publicKey(), startingBalance: "100" }));
+for (const k of [vendor, vendorNext, payer]) b = b.addOperation(Operation.changeTrust({ asset: demo, source: k.publicKey() }));
+b = b.addOperation(Operation.payment({ destination: payer.publicKey(), asset: demo, amount: "100" }));
+ok("Fresh accounts funded, payer holds 100 DEMO", await submit(b.build(), funder, vendor, vendorNext, payer));
+
+const sac = await server.prepareTransaction((await builder(funder)).addOperation(Operation.createStellarAssetContract({ asset: demo })).build());
+ok(`DEMO token contract ${demo.contractId(PASSPHRASE)}`, await submit(sac, funder));
+
+// 2. Deploy the registry: verifier, token, 300 s change delay.
+await ensureWasm(funder);
+const deploy = await contract.Client.deploy(
+  { verifier: verifier.publicKey(), usdc: demo.contractId(PASSPHRASE), delay_secs: 300n },
+  { wasmHash: WASM_HASH, networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, publicKey: verifier.publicKey(), ...contract.basicNodeSigner(verifier, PASSPHRASE) },
+);
+const deployed = await deploy.signAndSend();
+const id = deployed.result.options.contractId;
+ok(`Registry deployed ${id}\n       ${contractUrl(id)}`, deployed.sendTransactionResponse!.hash);
+const as = (k: Keypair) => clientFor(k, id);
+
+// 3. Verifier binds the vendor's LEI from the real GLEIF record; vendor co-signs.
+console.log("\nBind and pay");
+const vendorRecord = toRecord(await snapshot(VENDOR_LEI));
+const reg = await built((await as(verifier)).register({ lei: VENDOR_LEI, payout: vendor.publicKey(), record: vendorRecord }));
+await cosign(reg, vendor);
+let s = await send(reg);
+ok(`register ${vendorRecord.legal_name} (${VENDOR_LEI}), source_hash ${vendorRecord.source_hash.toString("hex").slice(0, 12)}…: ${(s.result as { tag: string }).tag}`, s.hash);
+
+const view = (await (await as(payer)).resolve({ address: vendor.publicKey() })).result as { record: { legal_name: string }; status: { tag: string } };
+ok(`resolve(vendor address) → ${view.record.legal_name}, ${view.status.tag}`);
+
+s = await send(await built((await as(payer)).pay({ from: payer.publicKey(), lei: VENDOR_LEI, amount: ONE })));
+ok(`pay(LEI, 1 DEMO) → paid to ${s.result}`, s.hash);
+
+// 4. Attacks.
+console.log("\nTry to break it");
+const fake = Keypair.random().publicKey();
+const nobody = (await (await as(payer)).resolve({ address: fake })).result;
+if (nobody) throw new Error("a random address resolved to an LEI");
+refused(`resolve(address from a fake email ${fake.slice(0, 6)}…) → not verified`, "no LEI is bound to it, so a payer has no name to trust");
+
+const otherRecord = toRecord(await snapshot(OTHER_LEI));
+const selfBind = await (await as(attacker)).register({ lei: OTHER_LEI, payout: attacker.publicKey(), record: otherRecord });
+const r1 = await sendUnsigned(selfBind, attacker);
+refused("attacker registers an LEI to itself without the verifier", `verifier did not sign (${r1.status.toLowerCase()} on-chain)`, r1.hash);
+
+const swap = await (await as(attacker)).request_change({ lei: VENDOR_LEI, new_payout: attacker.publicKey() });
+const r2 = await sendUnsigned(swap, attacker);
+refused("attacker moves the vendor's payout to itself", `owner did not sign (${r2.status.toLowerCase()} on-chain)`, r2.hash);
+
+// 5. A genuine change waits in public, and money keeps going to the current address.
+console.log("\nA real address change waits 300 s");
+const change = await built((await as(vendor)).request_change({ lei: VENDOR_LEI, new_payout: vendorNext.publicKey() }));
+await cosign(change, vendorNext);
+s = await send(change);
+ok(`request_change → new address pending until ${new Date(Number(s.result) * 1000).toISOString().slice(11, 19)} UTC`, s.hash);
+await mustRefuse("finalize_change before the delay", built((await as(attacker)).finalize_change({ lei: VENDOR_LEI })));
+s = await send(await built((await as(payer)).pay({ from: payer.publicKey(), lei: VENDOR_LEI, amount: ONE })));
+if (s.result !== vendor.publicKey()) throw new Error("payment during the delay did not go to the current address");
+ok("pay during the delay → still paid to the current address", s.hash);
+s = await send(await built((await as(vendor)).cancel_change({ lei: VENDOR_LEI, by: vendor.publicKey() })));
+ok("cancel_change by the current owner", s.hash);
+
+// 6. A second claim freezes, never overwrites.
+console.log("\nA second claim on a bound LEI");
+const secondRecord = toRecord(await snapshot(SECOND_LEI));
+const reg2 = await built((await as(verifier)).register({ lei: SECOND_LEI, payout: second.publicKey(), record: secondRecord }));
+await cosign(reg2, second);
+s = await send(reg2);
+ok(`register ${secondRecord.legal_name} to its owner: ${(s.result as { tag: string }).tag}`, s.hash);
+const claim = await built((await as(verifier)).register({ lei: SECOND_LEI, payout: attacker.publicKey(), record: secondRecord }));
+await cosign(claim, attacker);
+s = await send(claim);
+if ((s.result as { tag: string }).tag !== "Frozen") throw new Error("a second claim did not freeze the LEI");
+ok("second address claims it, even with the verifier's signature → LEI Frozen, not overwritten", s.hash);
+await mustRefuse("pay a frozen LEI", built((await as(payer)).pay({ from: payer.publicKey(), lei: SECOND_LEI, amount: ONE })));
+s = await send(await built((await as(verifier)).unfreeze({ lei: SECOND_LEI, keep: second.publicKey() })));
+ok("verifier unfreezes it for the original owner", s.hash);
+
+// 7. A company that did not renew with GLEIF cannot be bound.
+console.log("\nA company that did not renew");
+const lapsed = toRecord(await snapshot(LAPSED_LEI));
+await mustRefuse(
+  `register ${lapsed.legal_name}, GLEIF status ${lapsed.reg_status}`,
+  built((await as(verifier)).register({ lei: LAPSED_LEI, payout: attacker.publicKey(), record: lapsed })),
+);
+
+console.log(`\nDone: ${step} steps, ${proofs.length} transactions. Registry ${id}\n`);
