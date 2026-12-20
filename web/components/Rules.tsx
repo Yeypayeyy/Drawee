@@ -99,7 +99,7 @@ export function Rules() {
   }, []);
 
   return (
-    <section id="rules" ref={ref} className="light relative h-[420vh] bg-[#e2c08a] text-ink">
+    <section id="rules" ref={ref} className="light relative h-[420vh] bg-[#fbf7ef] text-ink">
       <div className="sticky top-0 h-screen overflow-hidden">
         {/* Left: the claim. Leaves to the left as the picture opens. */}
         <div
@@ -131,7 +131,8 @@ export function Rules() {
           }}
         >
           <div ref={stage} className="absolute inset-0 bg-[#f3dfb4]">
-            <Image src="/story/paper-harbour.webp" alt="" fill unoptimized className="object-cover" />
+            {/* The clay scene sits on a white floor: multiply turns that white into the dune orange, the toys keep their colours. */}
+            <Image src="/story/clay-harbour.webp" alt="" fill unoptimized className="object-cover mix-blend-multiply brightness-[1.09]" />
           </div>
           {/* The cards: a layer wider than the screen that pans left as the picture opens. */}
           <div className="absolute inset-y-0 left-0 w-[130vw]" style={{ transform: `translateX(calc(${pan} * -30vw))` }}>
