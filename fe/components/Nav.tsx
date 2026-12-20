@@ -1,5 +1,3 @@
-"use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { REPO_URL } from "@/lib/drawee";
 
@@ -11,18 +9,9 @@ const LINKS = [
 ];
 
 export function Nav() {
-  const [pastHero, setPastHero] = useState(false);
-  useEffect(() => {
-    const heroEnd = document.querySelector(".story-hero-end");
-    if (!heroEnd) return;
-    const io = new IntersectionObserver(([entry]) => setPastHero(!entry.isIntersecting), { rootMargin: "-64px 0px 0px 0px" });
-    io.observe(heroEnd);
-    return () => io.disconnect();
-  }, []);
   return (
-    <header className={`site-nav fixed inset-x-0 top-0 z-50 ${pastHero ? "past-hero" : ""}`}>
-      <div className="nav-pill" aria-hidden="true" />
-      <nav className="relative flex h-16 items-center justify-between px-16">
+    <header className="fixed inset-x-0 top-0 z-50">
+      <nav className="flex h-16 items-center justify-between px-16">
         <Link href="/" className="font-display text-xl">
           Drawee
         </Link>
