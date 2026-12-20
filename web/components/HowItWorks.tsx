@@ -69,16 +69,17 @@ export function HowItWorks() {
   const [el, et, ew, eh] = EMAIL.envelope;
 
   return (
-    <section id="how" className="chapter light relative h-screen overflow-hidden text-[#1e2656]" style={{ background: "#fff4dc" }} aria-label="How it works">
-      {/* Dunes */}
-      <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+    <section id="how" data-keep className="chapter light relative h-screen overflow-hidden text-[#1e2656]" aria-label="How it works">
+      {/* Dunes across the page (poster); in 3D the page around the screen is the room, and the dunes sit in the screen. */}
+      <svg className="poster-only absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
         {DUNES.map(([top, fill]) => (
           <path key={top} fill={fill} d={`M0 100 ${Array.from({ length: 101 }, (_, x) => `L${x} ${dune(x, top).toFixed(2)}`).join(" ")} L100 100Z`} />
         ))}
       </svg>
 
       <div
-        className="absolute left-1/2 -translate-x-1/2"
+        data-screen
+        className="absolute inset-x-0 mx-auto origin-top-left"
         style={{
           top: SCREEN_BOX.top,
           width: `min(100vw - ${2 * SCREEN_BOX.side}px, (100lvh - ${SCREEN_BOX.top + SCREEN_BOX.bottom}px) * ${SCREEN_ASPECT})`,
@@ -86,6 +87,11 @@ export function HowItWorks() {
           containerType: "size",
         }}
       >
+        <svg className="three-only absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+        {DUNES.map(([top, fill]) => (
+          <path key={top} fill={fill} d={`M0 100 ${Array.from({ length: 101 }, (_, x) => `L${x} ${dune(x, top).toFixed(2)}`).join(" ")} L100 100Z`} />
+        ))}
+        </svg>
         {/* Step 1: the email, in its envelope, with the invoice beside it. It slides away left. */}
         <div className="absolute inset-0" style={{ transform: `translateX(calc(${toWallet} * -40cqw))`, opacity: `calc(1 - ${toDrawee})` }}>
           <div className="absolute bg-[#2a3270]" style={{ ...at(EMAIL.envelope), opacity: `calc(1 - ${toWallet})` }} />
@@ -229,7 +235,7 @@ export function HowItWorks() {
       </div>
 
       {/* One line per step, and where we are. */}
-      <div className="absolute inset-x-16 bottom-12">
+      <div className="screen-caps absolute inset-x-16 bottom-12" style={{ opacity: "var(--a, 1)" }}>
         <div className="relative h-9">
           {CAPTIONS.map((c, i) => (
             <p key={c} className="absolute inset-0 font-display text-3xl" style={{ opacity: between(STEPS[i][1] + 0.02, STEPS[i][2]) }}>
@@ -240,17 +246,17 @@ export function HowItWorks() {
         <ol className="mt-4 grid grid-cols-4 gap-3 text-sm">
           {STEPS.map(([label, a, b]) => (
             <li key={label}>
-              <span className="block h-[3px] bg-[#d9c39a]">
-                <span className="block h-full origin-left bg-[#1e2656]" style={{ transform: `scaleX(${r(a - 0.02, a + 0.04)})` }} />
+              <span className="block h-[3px] bg-[var(--cap-track,#d9c39a)]">
+                <span className="block h-full origin-left bg-[var(--cap-ink,#1e2656)]" style={{ transform: `scaleX(${r(a - 0.02, a + 0.04)})` }} />
               </span>
               <span className="relative mt-2 block">
-                <span className="text-[#7a6a50]" style={{ opacity: `calc(1 - ${between(a + 0.02, b)})` }}>
+                <span className="text-[var(--cap-dim,#7a6a50)]" style={{ opacity: `calc(1 - ${between(a + 0.02, b)})` }}>
                   {label}
                 </span>
                 <span className="absolute left-0 top-0 font-semibold" style={{ opacity: between(a + 0.02, b) }}>
                   {label}
                 </span>
-                <span className="ml-2 text-[#3d7a55]" style={{ opacity: r(b, b + 0.02) }} aria-hidden>
+                <span className="ml-2 text-[var(--cap-ok,#3d7a55)]" style={{ opacity: r(b, b + 0.02) }} aria-hidden>
                   ✓
                 </span>
               </span>

@@ -80,6 +80,9 @@ button:disabled {
   position: relative;
   background: var(--color-paper);
 }
+.story .chapter.light {
+  background: #fff4dc;
+}
 .story[data-mode="3d"] .stage {
   position: sticky;
   top: 0;
@@ -97,6 +100,26 @@ button:disabled {
 }
 .story:not([data-mode="3d"]) .stage > canvas {
   display: none;
+}
+.story:not([data-mode="3d"]) .three-only {
+  display: none;
+}
+/* Only Three.js (world.ts) moves the laptop screen onto the glass. */
+.story:not([data-mode="3d"]) [data-screen] {
+  transform: none !important;
+}
+/* In 3D the screen is its own lit glass, with its own cream and dunes. */
+.story[data-mode="3d"] [data-screen] {
+  background: #fff4dc;
+  overflow: hidden;
+}
+/* In 3D the captions sit on the dark room under the laptop screen. */
+.story[data-mode="3d"] .screen-caps {
+  color: #fff4dc;
+  --cap-ink: #fff4dc;
+  --cap-track: rgb(255 244 220 / 0.25);
+  --cap-dim: #b9b2a2;
+  --cap-ok: #8fd1a8;
 }
 
 /* Guilloche lines on the cheque paper. */
