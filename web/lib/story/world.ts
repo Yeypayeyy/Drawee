@@ -179,16 +179,18 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     // SCREEN_BOX) onto them. The camera ends square on, so at landing this is the identity.
     if (screen) {
       cam.updateMatrixWorld();
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const [dx, dy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
         tmp.copy(g).add(v3((dx * glassW) / 2, (dy * glassH) / 2, 0)).project(cam);
         const x = ((tmp.x + 1) / 2) * innerWidth, y = ((1 - tmp.y) / 2) * innerHeight;
         x0 = Math.min(x0, x);
         y0 = Math.min(y0, y);
         x1 = Math.max(x1, x);
+        y1 = Math.max(y1, y);
       }
       const at = (innerWidth - box.width) / 2;
-      screen.style.transform = `translate(${x0 - at}px, ${y0 - box.top}px) scale(${(x1 - x0) / box.width})`;
+      // Width and height separately: seen from above in the hero, the glass is not quite the box's aspect.
+      screen.style.transform = `translate(${x0 - at}px, ${y0 - box.top}px) scale(${(x1 - x0) / box.width}, ${(y1 - y0) / box.height})`;
     }
   });
 
