@@ -1,0 +1,130 @@
+# Drawee
+
+**Check the company, not the address.** Before a finance team pays a vendor in USDC on Stellar, Drawee shows the verified legal
+company behind the address, and the company's payout address cannot be swapped quietly.
+
+A Stellar address is just a string. When a "we changed our wallet" email arrives (business email compromise), the payer has no way
+to see who owns the new address. Banks solved this with Confirmation of Payee (UK) and verification of payee (EU Regulation
+2024/886, Art. 5c). Stablecoin payments have nothing like it. Drawee is that check, enforced by a Soroban contract, with identity
+taken from the public LEI register (GLEIF).
+
+**Users:** finance staff paying vendor invoices in USDC, and AI agents that pay companies (they call `pay(lei)`, not an address).
+
+> Testnet only. The demo bindings are **testnet bindings made by this project, not addresses owned by these companies.**
+
+## Run it
+
+Node 22.18+ (it runs the TypeScript in `be/` directly).
+
+```sh
+npm run demo     # every rule, live on testnet, prints a stellar.expert link per step. Needs no keys. About 2 minutes.
+npm run dev      # the web app on http://localhost:3000 (fe/), reading the shared registry
+npm test         # contract unit tests (Rust, needs the Stellar toolchain)
+```
+
+`npm run demo` funds fresh accounts with friendbot, deploys its own registry from the same wasm as the shared one, issues a DEMO
+token in place of USDC (so no Circle faucet is needed), then runs:
+
+| # | Step | Expected |
+|---|---|---|
+| 1 | Verifier binds Osprey Shipping's LEI from its real GLEIF record, vendor co-signs | `Bound` |
+| 2 | `resolve(vendor address)` | company name, `Verified` |
+| 3 | `pay(lei, 1)` | paid to the bound address |
+| 4 | `resolve` an address from a fake email | nothing bound: not verified |
+| 5 | Attacker registers an LEI to itself without the verifier | fails on-chain (missing signature) |
+| 6 | Attacker moves the vendor's payout to itself | fails on-chain (owner did not sign) |
+| 7 | Real address change, both addresses sign | pending for 300 s |
+| 8 | `finalize_change` before the delay | `#9 DelayNotOver` |
+| 9 | Pay during the delay | still paid to the current address |
+| 10 | Current owner cancels the change | cancelled |
+| 11 | Second address claims a bound LEI, even with the verifier's signature | `Frozen`, not overwritten |
+| 12 | Pay a frozen LEI | `#5 Frozen` |
+| 13 | Verifier unfreezes for the original owner | payable again |
+| 14 | Register a company whose GLEIF status is LAPSED | `#4 NotIssued` |
+
+Refusals that a contract check catches (8, 12, 14) are shown from simulation, as a wallet would see them; nothing is sent.
+Refusals for missing signatures (5, 6) are sent, so they have a failed transaction hash.
+
+## How it works
+
+```
+sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 19 unit tests in src/test.rs
+be/   verifier (verify.ts), demo script (demo.ts), real GLEIF records (data/gleif/*.json)
+fe/   Next.js app: landing, /app (paste an address, then pay), "Try to break it" tiles (server keys in fe/.env.local)
+```
+
+The registry binds one LEI to one payout address:
+
+- **Bind** needs two signatures in one transaction: the verifier (who read the GLEIF record) and the payout address (proves control).
+  The record stores `source_hash` = sha256 of the GLEIF JSON the verifier read, so anyone can recheck it. The LEI's ISO 17442
+  check digits are verified in the contract.
+- **Change** of payout address: old and new address both sign, then a public delay (minimum enforced in the contract: 300 s;
+  production would be 72 h). The old address or the verifier can cancel. Money keeps going to the old address until it is finalized.
+- **Second claim** on a bound LEI freezes it instead of overwriting. A frozen LEI cannot be paid. The verifier can lift the freeze,
+  but moving the LEI to another address still waits the same delay, so **even the verifier cannot redirect payments without a
+  public, cancellable window** (test `unfreeze_to_other_address_still_waits_and_can_be_cancelled`).
+- **Lapse:** verification is lost when ledger time passes the record's `nextRenewalDate` or the GLEIF status is not ISSUED.
+  LAPSED means the LEI fee was not renewed, not fraud: the app says "company data not renewed at GLEIF, check another way".
+- **`pay(from, lei, amount)`** sends USDC only to the bound, current, unfrozen, unlapsed address.
+
+The verifier (`be/verify.ts`) reads `https://api.gleif.org/api/v1/lei-records/<LEI>` (public, no key), saves the bytes as they came
+to `be/data/gleif/<LEI>.json`, and signs `register` or `update_record`. `npm --prefix be run verify -- refresh <LEI>` refetches GLEIF
+and calls `update_record` when the status, renewal date, name or registration number changed.
+
+## Proof on testnet
+
+Shared registry (used by the web app, real Circle testnet USDC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`):
+[`CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY`](https://stellar.expert/explorer/testnet/contract/CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY)
+
+| What | Transaction |
+|---|---|
+| Registry deployed (wasm sha256 `9a834e5e…bbf32d`) | [5ec39821…](https://stellar.expert/explorer/testnet/tx/5ec3982151a9c17b8e2ca8eb379837d7f98ab91fc7d02f650c53e744c749daf5) |
+| Bind Osprey Shipping Limited (648800H9FY4X3GLNAR55), vendor in the app | [c8613e14…](https://stellar.expert/explorer/testnet/tx/c8613e14adcdb5df02ff84837f255b05eb08284d95de7c14666f73ba08c04643) |
+| Bind PT Perdana Lintas Samudra (926900B3A5F7650E3741), keeps a change pending | [55e1b4fa…](https://stellar.expert/explorer/testnet/tx/55e1b4fa99cfc14ff87d182c7e2e5ae799b438d107c4db320683f25deef97d57) |
+| Bind PT Gedung Konstruksi Indonesia (926900DD8E2DBB318852), "claim twice" tile | [af87c6be…](https://stellar.expert/explorer/testnet/tx/af87c6be13f68731c502d17f960d24e4cbe821db03e3a919b38acda439bc0341) |
+| Second claim on it → `Frozen` | [361e6a4a…](https://stellar.expert/explorer/testnet/tx/361e6a4aff9dbf898ce48fcedc17577c8cb0e9708300142678da6c9e1eb8c8b4) |
+| Attacker swaps Osprey's payout without the owner → failed | [4b5edfb8…](https://stellar.expert/explorer/testnet/tx/4b5edfb8cc7b255e3b6ef33999f21c36f63f7a4b03bd2233c31e10e3215f23e5) |
+| Bind NORBA SERVICES LTD (648810HE41ESD87U4P30) while ISSUED, renewal due 21 Dec 2026 | [743132d5…](https://stellar.expert/explorer/testnet/tx/743132d517979deec4d54ad6eec1adac94551e6aff057232bc59a0e79e33ba04) |
+| Bind ETMABOUTIQUE LTD (6488GZG3U07ME549F175), same, spare | [1f91c79c…](https://stellar.expert/explorer/testnet/tx/1f91c79cfece708e94909451f7fe091eba022dc44693dfb382163e4e72f4eeb3) |
+| Bind SPACE RACE PROJECT LIMITED (98450054Q403C4011474), same, spare | [10a2f629…](https://stellar.expert/explorer/testnet/tx/10a2f629eb4537d68b758b24bb5d57a46551d5dfe8ce6f02e6f509909e389307) |
+
+**Recheck it yourself**
+
+```sh
+npm --prefix be install
+npm --prefix be run verify -- check 648800H9FY4X3GLNAR55   # hashes the committed GLEIF file, compares with the chain. No key needed.
+cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee_registry.wasm   # 9a834e5e…bbf32d
+```
+
+## What is not done, and what is simulated
+
+- **Testnet only**, no real money. `npm run demo` pays with a DEMO token it issues itself; the web app uses Circle's testnet USDC.
+- **One verifier**, run by this project. A production registry needs several independent verifiers (quorum). Deliberate limit.
+- **Not proof that the signer represents the company.** The verifier checks the public GLEIF record; it does not check that the
+  person binding the address is authorised by the company (that needs domain proof or the LEI issuer's own validation). The demo
+  addresses are this project's keys, not the companies'.
+- **Lapsed on the shared registry:** the three UK companies above were bound with their real, current ISSUED records, a few days
+  before their renewal date. Once ledger time passes it, the contract reports `Lapsed` by itself; when GLEIF marks them LAPSED,
+  `verify -- refresh` records it. We did not fabricate an earlier ISSUED snapshot for an already-lapsed company.
+- **Not built:** domain or `stellar.toml` checks, national registries (Indonesia's AHU/OSS sit behind a CAPTCHA or login), fuzzy
+  name matching, mainnet, binding contract (C...) addresses in the demo (the contract accepts them; no demo binding yet), mobile layout.
+- The change delay is 300 s on testnet so the demo can show it; production would use 72 h.
+
+## FAQ
+
+**Why LEI and not `stellar.toml`?** A toml file is written by the address owner, has no history, and a contract address (C...)
+cannot have a home domain. An LEI is issued by an accredited issuer, has a renewal date, and links to the national registration number.
+
+**How is this different from payeecheck?** payeecheck builds an off-chain directory from `stellar.toml`. Drawee keeps the binding,
+the change delay and the freeze in a Soroban contract, with the legal identity from GLEIF.
+
+**LEI coverage is small.** It is a global starting point that already carries national registration numbers; national registries can
+plug in as more verifiers where their data is open.
+
+**Is this KYC?** No. It matches public company data to an address, the way bank payee checks match a name to an account.
+
+**When was it built?** All code in this repo was written from 19 Dec 2026, for Stellar Hacks: Full Orbit.
+
+## License
+
+Code: MIT. GLEIF data in `be/data/gleif`: CC0, from [GLEIF](https://www.gleif.org/en/lei-data/gleif-api).

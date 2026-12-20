@@ -1,0 +1,13 @@
+{
+  "name": "drawee-be",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "demo": "node demo.ts",
+    "verify": "node --env-file-if-exists=.env verify.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

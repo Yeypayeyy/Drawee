@@ -1,6 +1,6 @@
 // Server side of the demo: the shared demo payer and the attack tiles. Keys come from env (see .env.example).
 import { contract, Keypair, rpc } from "@stellar/stellar-sdk";
-import { CONTRACT_ID, PASSPHRASE, RPC_URL, contractError, payError, resolve, toUnits } from "@/lib/drawee";
+import { CONTRACT_ID, PASSPHRASE, RPC_URL, contractError, getLei, payError, resolve, toUnits } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 
 const MAX_DEMO_PAY = toUnits("1"); // per click, so the shared balance lasts
@@ -35,7 +35,9 @@ async function built<T>(p: Promise<contract.AssembledTransaction<T>>) {
   return tx;
 }
 
-const sent = (s: contract.SentTransaction<unknown>) => ({ hash: s.sendTransactionResponse?.hash, result: s.result });
+/** Methods that return `Result<T, Error>` come back wrapped in `Ok`. */
+const unwrap = (r: unknown) => (r as { unwrap?: () => unknown })?.unwrap?.() ?? r;
+const sent = (s: contract.SentTransaction<unknown>) => ({ hash: s.sendTransactionResponse?.hash, result: unwrap(s.result) });
 
 /** Submits a transaction that lacks a signature the contract needs, so the refusal is on-chain with a hash. */
 async function submitUnsigned(tx: contract.AssembledTransaction<unknown>, kp: Keypair) {
@@ -84,6 +86,25 @@ async function handle(req: Request, seen: (a: string) => void) {
         await tx.signAuthEntries({ address: attacker.publicKey(), ...contract.basicNodeSigner(attacker, PASSPHRASE) });
         const s = sent(await tx.signAndSend());
         return Response.json({ ...s, result: (s.result as { tag: string }).tag });
+      }
+      // Finalize a payout change before its public delay ends. The server keeps one change pending on the
+      // demo LEI (owner and new address both sign it), then the attacker tries to finalize it now.
+      case "finalize": {
+        const lei = await leiOf(DEMO.pending.address);
+        const v = await getLei(lei);
+        if (!v?.pendingPayout || (v.readyAt && v.readyAt <= new Date())) {
+          if (v?.pendingPayout) {
+            const verifier = key("DRAWEE_VERIFIER_SECRET");
+            await (await built((await clientFor(verifier)).cancel_change({ lei, by: verifier.publicKey() }))).signAndSend();
+          }
+          const owner = key("DRAWEE_PENDING_OWNER_SECRET");
+          const next = key("DRAWEE_PENDING_NEXT_SECRET");
+          const tx = await built((await clientFor(owner)).request_change({ lei, new_payout: next.publicKey() }));
+          await tx.signAuthEntries({ address: next.publicKey(), ...contract.basicNodeSigner(next, PASSPHRASE) });
+          await tx.signAndSend();
+        }
+        await built((await clientFor(key("DRAWEE_ATTACKER_SECRET"))).finalize_change({ lei }));
+        return Response.json({ error: "Expected a refusal but the contract accepted it" }, { status: 500 });
       }
       // Pay an LEI whose GLEIF record was not renewed. Refused in simulation, so nothing is sent.
       case "lapsed": {
