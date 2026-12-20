@@ -3,6 +3,9 @@ on: [push, pull_request]
 jobs:
   contract:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sc
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
