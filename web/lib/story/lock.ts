@@ -139,7 +139,8 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
 
   // The public wait: a ring around the lock that fills.
   const waitMat = new MeshBasicMaterial({ color: YELLOW, transparent: true });
-  const wait = new Mesh(new RingGeometry(1.95, 2.02, 120, 1, Math.PI / 2, 0.001), waitMat);
+  const R0 = 2.25, R1 = 2.37;
+  const wait = new Mesh(new RingGeometry(R0, R1, 160, 1, Math.PI / 2, 0.001), waitMat);
   // Behind the lock and kept square to the camera: inside the turning lock group it cut through the body and
   // the shackle, so only bits of it showed.
   const halo = new Group();
@@ -147,7 +148,8 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
   scene.add(halo);
   halo.add(wait);
   let waitLen = -1;
-  const track = new Mesh(new RingGeometry(1.95, 2.02, 120), new MeshBasicMaterial({ color: INK, transparent: true }));
+  const track = new Mesh(new RingGeometry(R0, R1, 160), new MeshBasicMaterial({ color: INK, transparent: true, depthWrite: false }));
+  track.position.z = -0.05; // behind the fill: on the same plane the two fought and the yellow came out dashed
   halo.add(track);
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -176,9 +178,9 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
     // Where the lock sits on screen: in the right panel at first, then left of the cards once the picture opens.
     const open = smooth(p, 0.14, 0.5);
     const fx = 0.82 - 0.65 * open;
-    const fy = 0.42;
+    const fy = 0.53;
     cam.setViewOffset(w, h, (0.5 - fx) * w, (0.5 - fy) * h, w, h);
-    lock.scale.setScalar(1 - 0.15 * open); // smaller once the cards share the screen
+    lock.scale.setScalar(1.25 - 0.1 * open); // a little smaller once the cards share the screen
     halo.scale.copy(lock.scale);
     halo.position.y = 0.25 * lock.scale.y;
 
@@ -208,7 +210,7 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
     const len = Math.max(0.001, fill * Math.PI * 2);
     if (Math.abs(len - waitLen) > 0.01) {
       wait.geometry.dispose();
-      wait.geometry = new RingGeometry(1.95, 2.02, 120, 1, Math.PI / 2 - len, len);
+      wait.geometry = new RingGeometry(R0, R1, 160, 1, Math.PI / 2 - len, len);
       waitLen = len;
     }
     // Cancelled: the body glows once.
