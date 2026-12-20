@@ -2,7 +2,11 @@
 // The server looks the LEI up from the address, so the chain stays the source of truth for names and LEIs.
 export const DEMO = {
   vendor: { name: "Osprey Shipping Limited", address: "GB3SODHFOHR6RA5GZA6H5WEFQFTYMWDB3SQOES7IYZCVZ7643LMWTN7E" },
-  claimed: { name: "a second demo company", address: "GA4SUW3NDSHTNNLC4JT4M7AER3KXD7KIKHMC4M72YNZV3V43C4KEEL6O" },
-  lapsed: { name: "Shakespeare Farms Limited", address: "GCKFXMVUAZK4WPSRDIHBXFTGNS6Q34TYY44TRDGNBLNVEOJCLRTXRRUD" },
+  claimed: { name: "PT Gedung Konstruksi Indonesia", address: "GA4SUW3NDSHTNNLC4JT4M7AER3KXD7KIKHMC4M72YNZV3V43C4KEEL6O" },
+  // GLEIF renewal due 21 Dec 2026; bound while ISSUED. Spares if it renews: ETMABOUTIQUE LTD
+  // GAZIWOBDDECO2XCA2CAAJ7FA2WEADNY52D4GWQ2PCU3W2XRGFNG5SKPY, SPACE RACE PROJECT LIMITED GAIKFDSQSERLIPCMQAJCR2FCRMOUMK7EQZOVFEPYBP3NKSOH227MY2XF.
+  lapsed: { name: "Norba Services Ltd", address: "GCVQQEEVBMEXOUKWPGKHH5L3RK4UPWRNHHMX6G3CAJCHOYSURTUD4M4S" },
+  // Kept with a change always pending, for the "finalize early" tile.
+  pending: { name: "PT Perdana Lintas Samudra", address: "GDOXUU7MXTHCLOFWSS4PZYEEQVJQHLPI2TX5V3WSVD5ZOWMQAOKH3U23" },
   attacker: "GDXHVLW3CTZQPYJMV3VDRU3VUSIHW73EZEFDXBUUGNO3SHVNA73XJCV2",
 } as const;

@@ -19,6 +19,12 @@ const TILES = [
     call: `register(LEI, ${short(DEMO.attacker)})`,
   },
   {
+    action: "finalize",
+    title: "Skip the waiting period",
+    body: `${DEMO.pending.name} has a payout change pending. Make it take effect now, before its public delay ends.`,
+    call: `finalize_change(${DEMO.pending.name})`,
+  },
+  {
     action: "lapsed",
     title: "Pay a company that did not renew",
     body: `${DEMO.lapsed.name}: its GLEIF record lapsed, so the contract will not pay it.`,
@@ -54,7 +60,7 @@ export function Attacks() {
         return (
           <div
             key={t.action}
-            className={`rounded-lg sheet-in border p-6 ${bad ? "border-danger" : "border-transparent"} ${t.action === "swap" ? "row-span-2" : ""}`}
+            className={`rounded-lg sheet-in border p-6 ${bad ? "border-danger" : "border-transparent"}`}
           >
             <h3 className="font-display text-2xl">{t.title}</h3>
             <p className="mt-2 text-sm text-ink-2">{t.body}</p>
