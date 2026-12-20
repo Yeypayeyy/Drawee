@@ -35,7 +35,9 @@ async function built<T>(p: Promise<contract.AssembledTransaction<T>>) {
   return tx;
 }
 
-const sent = (s: contract.SentTransaction<unknown>) => ({ hash: s.sendTransactionResponse?.hash, result: s.result });
+/** Methods that return `Result<T, Error>` come back wrapped in `Ok`. */
+const unwrap = (r: unknown) => (r as { unwrap?: () => unknown })?.unwrap?.() ?? r;
+const sent = (s: contract.SentTransaction<unknown>) => ({ hash: s.sendTransactionResponse?.hash, result: unwrap(s.result) });
 
 /** Submits a transaction that lacks a signature the contract needs, so the refusal is on-chain with a hash. */
 async function submitUnsigned(tx: contract.AssembledTransaction<unknown>, kp: Keypair) {
