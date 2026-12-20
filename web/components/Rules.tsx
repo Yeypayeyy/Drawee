@@ -15,9 +15,18 @@ const open = r(0.14, 0.36); // the picture grows from the right panel to the ful
 const pan = r(0.14, 0.5); // and the cards move along with the view
 
 const POINTS: [string, string][] = [
-  ["⊘", "Both addresses sign the change: the current payout and the new one. An email alone moves nothing."],
-  ["◷", "Then a public wait: 72 hours in production, 5 minutes on this testnet. Payments keep going to the old address."],
-  ["✕", "Did not ask for this? The owner or the verifier cancels it with one transaction."],
+  [
+    "⊘",
+    "Both addresses sign the change: the current payout and the new one. An email alone moves nothing.",
+  ],
+  [
+    "◷",
+    "Then a public wait: 72 hours in production, 5 minutes on this testnet. Payments keep going to the old address.",
+  ],
+  [
+    "✕",
+    "Did not ask for this? The owner or the verifier cancels it with one transaction.",
+  ],
 ];
 
 /** 72 hours, counting down from when the page opened. */
@@ -28,12 +37,28 @@ function Countdown() {
     return () => clearInterval(t);
   }, []);
   const pad = (n: number) => String(n).padStart(2, "0");
-  return <>{`${pad(Math.floor(left / 3600))}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`}</>;
+  return (
+    <>{`${pad(Math.floor(left / 3600))}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`}</>
+  );
 }
 
-const Glass = ({ title, children, style, className = "" }: { title: string; children: React.ReactNode; style?: React.CSSProperties; className?: string }) => (
+/** A frosted pane over the picture; the cards inside it are near solid, for reading. */
+const FRAME =
+  "rounded-[1.75rem] bg-white/20 p-3 shadow-[0_30px_70px_-30px_rgb(90_52_12/0.45)] ring-1 ring-white/50 backdrop-blur-md";
+
+const Glass = ({
+  title,
+  children,
+  style,
+  className = "",
+}: {
+  title: string;
+  children: React.ReactNode;
+  style?: React.CSSProperties;
+  className?: string;
+}) => (
   <div
-    className={`rounded-3xl border border-white/70 bg-gradient-to-br from-white/60 to-white/25 px-9 py-10 text-ink shadow-[0_30px_70px_-30px_rgb(90_52_12/0.45),inset_0_1px_1px_rgb(255_255_255/0.95),inset_0_-1px_1px_rgb(255_255_255/0.35)] backdrop-blur-2xl backdrop-saturate-[1.8] ${className}`}
+    className={`rounded-2xl bg-[#f4f3f0]/95 px-8 py-9 text-ink ${className}`}
     style={style}
   >
     <p className="text-base text-ink-2">{title}</p>
@@ -41,13 +66,23 @@ const Glass = ({ title, children, style, className = "" }: { title: string; chil
   </div>
 );
 
-const Signer = ({ who, address, signed }: { who: string; address: string; signed: boolean }) => (
+const Signer = ({
+  who,
+  address,
+  signed,
+}: {
+  who: string;
+  address: string;
+  signed: boolean;
+}) => (
   <div className="flex items-center justify-between border-t border-[#1e2656]/10 py-2.5">
     <div>
       <p className="text-sm">{who}</p>
       <p className="font-mono text-xs text-ink-3">{short(address)}</p>
     </div>
-    <p className={`text-sm font-semibold ${signed ? "" : "text-danger"}`}>{signed ? "✓ Signed" : "✕ Not signed"}</p>
+    <p className={`text-sm font-semibold ${signed ? "" : "text-danger"}`}>
+      {signed ? "✓ Signed" : "✕ Not signed"}
+    </p>
   </div>
 );
 
@@ -58,12 +93,19 @@ export function Rules() {
   useEffect(() => {
     const el = ref.current!;
     const on = () => {
-      p.current = Math.min(1, Math.max(0, (scrollY - el.offsetTop) / (el.offsetHeight - innerHeight)));
+      p.current = Math.min(
+        1,
+        Math.max(0, (scrollY - el.offsetTop) / (el.offsetHeight - innerHeight)),
+      );
       el.style.setProperty("--p", String(p.current));
       // The section is light: the fixed header turns dark ink while it sits under it (Story.tsx does the same
       // for "How it works" while the story is on screen).
       const box = el.getBoundingClientRect();
-      if (box.top < innerHeight / 2 && box.bottom > 0) document.documentElement.toggleAttribute("data-light", box.top <= 32 && p.current < 0.92);
+      if (box.top < innerHeight / 2 && box.bottom > 0)
+        document.documentElement.toggleAttribute(
+          "data-light",
+          box.top <= 32 && p.current < 0.92,
+        );
     };
     on();
     addEventListener("scroll", on, { passive: true });
@@ -99,22 +141,34 @@ export function Rules() {
   }, []);
 
   return (
-    <section id="rules" ref={ref} className="light relative h-[420vh] bg-[#fbf7ef] text-ink">
+    <section
+      id="rules"
+      ref={ref}
+      className="light relative h-[420vh] bg-[#fbf7ef] text-ink"
+    >
       <div className="sticky top-0 h-screen overflow-hidden">
         {/* Left: the claim. Leaves to the left as the picture opens. */}
         <div
           className="absolute left-16 top-1/2 max-w-xl pt-16"
-          style={{ transform: `translate(calc(${open} * -30vw), -50%)`, opacity: `calc(1 - ${r(0.14, 0.26)})` }}
+          style={{
+            transform: `translate(calc(${open} * -30vw), -50%)`,
+            opacity: `calc(1 - ${r(0.14, 0.26)})`,
+          }}
         >
-          <h2 className="font-display text-7xl leading-[1.02] tracking-tight">An address cannot change quietly.</h2>
+          <h2 className="font-display text-7xl leading-[1.02] tracking-tight">
+            An address cannot change quietly.
+          </h2>
           <p className="mt-6 text-lg text-ink-2">
-            Someone writes that {DEMO.vendor.name} has a new payout address. On Drawee, that is not enough to move a single
-            payment.
+            Someone writes that {DEMO.vendor.name} has a new payout address. On
+            Drawee, that is not enough to move a single payment.
           </p>
           <ul className="mt-10 space-y-5">
             {POINTS.map(([icon, text]) => (
               <li key={icon} className="flex items-start gap-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-lg shadow-sm" aria-hidden>
+                <span
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-lg shadow-sm"
+                  aria-hidden
+                >
                   {icon}
                 </span>
                 <span className="pt-2">{text}</span>
@@ -132,54 +186,101 @@ export function Rules() {
         >
           <div ref={stage} className="absolute inset-0 bg-[#f3dfb4]">
             {/* The clay scene sits on a white floor: multiply turns that white into the dune orange, the toys keep their colours. */}
-            <Image src="/story/clay-harbour.webp" alt="" fill unoptimized className="object-cover mix-blend-multiply brightness-[1.09]" />
+            <Image
+              src="/story/clay-harbour.webp"
+              alt=""
+              fill
+              unoptimized
+              className="object-cover mix-blend-multiply brightness-[1.09]"
+            />
           </div>
           {/* The cards: a layer wider than the screen that pans left as the picture opens. */}
-          <div className="absolute inset-y-0 left-0 w-[130vw]" style={{ transform: `translateX(calc(${pan} * -30vw))` }}>
-
+          <div
+            className="absolute inset-y-0 left-0 w-[130vw]"
+            style={{ transform: `translateX(calc(${pan} * -30vw))` }}
+          >
             {/* First moment: an email alone. */}
-            <Glass title="Payout change request" className="absolute left-[47vw] top-[30vh] w-[24rem]" style={{ opacity: `calc(1 - ${r(0.18, 0.28)})` }}>
-              <p className="mt-1 font-display text-2xl leading-tight">{DEMO.vendor.name}</p>
-              <p className="mt-2 font-mono text-sm text-ink-2">
-                {short(DEMO.vendor.address)} → {short(DEMO.attacker)}
-              </p>
-              <div className="mt-3">
-                <Signer who="Current address" address={DEMO.vendor.address} signed={false} />
-                <Signer who="New address" address={DEMO.attacker} signed />
-              </div>
-              <p className="mt-4">
-                <span className="font-semibold text-danger">Refused by the contract.</span>{" "}
-                <span className="text-sm text-ink-2">Nothing changes.</span>
-              </p>
-            </Glass>
+            <div
+              className={`absolute left-[47vw] top-[30vh] w-[25.5rem] ${FRAME}`}
+              style={{ opacity: `calc(1 - ${r(0.18, 0.28)})` }}
+            >
+              <Glass title="Payout change request">
+                <p className="mt-1 font-display text-2xl leading-tight">
+                  {DEMO.vendor.name}
+                </p>
+                <p className="mt-2 font-mono text-sm text-ink-2">
+                  {short(DEMO.vendor.address)} → {short(DEMO.attacker)}
+                </p>
+                <div className="mt-3">
+                  <Signer
+                    who="Current address"
+                    address={DEMO.vendor.address}
+                    signed={false}
+                  />
+                  <Signer who="New address" address={DEMO.attacker} signed />
+                </div>
+                <p className="mt-4">
+                  <span className="font-semibold text-danger">
+                    Refused by the contract.
+                  </span>{" "}
+                  <span className="text-sm text-ink-2">Nothing changes.</span>
+                </p>
+              </Glass>
+            </div>
 
             {/* Inside the opened picture: the next two moments, side by side under one headline. */}
-            <div className="absolute left-[67vw] top-[16vh]" style={{ opacity: between(0.42, 0.9) }}>
-              <h3 className="font-display text-6xl leading-tight">Even a signed change waits.</h3>
-              <p className="mt-3 text-xl text-ink-2">A stolen key can sign. It still cannot be paid tomorrow.</p>
-              <div className="mt-10 flex items-stretch gap-6">
+            <div
+              className="absolute left-[67vw] top-[16vh]"
+              style={{ opacity: between(0.42, 0.9) }}
+            >
+              <h3 className="font-display text-6xl leading-tight">
+                Even a signed change waits.
+              </h3>
+              <p className="mt-3 text-xl text-ink-2">
+                A stolen key can sign. It still cannot be paid tomorrow.
+              </p>
+              <div
+                className={`mt-10 flex w-fit items-stretch gap-3 ${FRAME}`}
+                style={{ opacity: r(0.46, 0.5) }}
+              >
                 <Glass
                   title="Both addresses signed"
                   className="flex w-[25rem] flex-col"
-                  style={{ opacity: r(0.48, 0.52), transform: `translateY(calc((1 - ${r(0.48, 0.56)}) * 2rem))` }}
+                  style={{
+                    opacity: r(0.48, 0.52),
+                    transform: `translateY(calc((1 - ${r(0.48, 0.56)}) * 2rem))`,
+                  }}
                 >
                   <p className="mt-4 text-lg text-ink-2">Takes over in</p>
                   <p className="mt-1 font-display text-6xl leading-none tabular-nums text-[#4f63e6]">
                     <Countdown />
                   </p>
                   <p className="mt-4 text-base leading-relaxed text-ink-2">
-                    Until then, every payment still goes to <span className="whitespace-nowrap">{short(DEMO.vendor.address)}</span>.
+                    Until then, every payment still goes to{" "}
+                    <span className="whitespace-nowrap">
+                      {short(DEMO.vendor.address)}
+                    </span>
+                    .
                   </p>
                 </Glass>
                 <Glass
                   title="Spotted in the wait"
                   className="flex w-[25rem] flex-col"
-                  style={{ opacity: r(0.62, 0.66), transform: `translateY(calc((1 - ${r(0.62, 0.7)}) * 2rem))` }}
+                  style={{
+                    opacity: r(0.62, 0.66),
+                    transform: `translateY(calc((1 - ${r(0.62, 0.7)}) * 2rem))`,
+                  }}
                 >
-                  <p className="mt-4 font-display text-6xl leading-none">Cancelled.</p>
+                  <p className="mt-4 font-display text-6xl leading-none">
+                    Cancelled.
+                  </p>
                   <p className="mt-4 text-base leading-relaxed text-ink-2">
-                    The owner or the verifier cancels it with one transaction. The payout stays{" "}
-                    <span className="whitespace-nowrap">{short(DEMO.vendor.address)}</span>.
+                    The owner or the verifier cancels it with one transaction.
+                    The payout stays{" "}
+                    <span className="whitespace-nowrap">
+                      {short(DEMO.vendor.address)}
+                    </span>
+                    .
                   </p>
                 </Glass>
               </div>
@@ -188,7 +289,10 @@ export function Rules() {
         </div>
 
         {/* Into the dark of the next section. */}
-        <div className="pointer-events-none absolute inset-0 bg-paper" style={{ opacity: r(0.88, 1) }} />
+        <div
+          className="pointer-events-none absolute inset-0 bg-paper"
+          style={{ opacity: r(0.88, 1) }}
+        />
       </div>
     </section>
   );
