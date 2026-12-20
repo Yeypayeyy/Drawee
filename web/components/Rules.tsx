@@ -33,7 +33,7 @@ function Countdown() {
 
 const Glass = ({ title, children, style, className = "" }: { title: string; children: React.ReactNode; style?: React.CSSProperties; className?: string }) => (
   <div
-    className={`rounded-2xl bg-white/30 p-6 text-ink shadow-[0_20px_50px_-20px_rgb(30_38_86/0.3),inset_0_1px_0_rgb(255_255_255/0.8)] ring-1 ring-white/70 backdrop-blur-xl backdrop-saturate-150 ${className}`}
+    className={`rounded-2xl bg-white p-6 text-ink shadow-[0_20px_50px_-20px_rgb(90_52_12/0.35)] ring-1 ring-black/5 ${className}`}
     style={style}
   >
     <p className="text-sm text-ink-2">{title}</p>
