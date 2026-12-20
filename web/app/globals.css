@@ -113,8 +113,19 @@ button:disabled {
   background: #fff4dc;
   overflow: hidden;
 }
-/* In 3D the captions sit on the dark room under the laptop screen. */
+/* In 3D the captions sit under the laptop screen, on a solid dark bar as wide as the screen, so the busy
+   keyboard behind never fights the text. */
 .story[data-mode="3d"] .screen-caps {
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  width: var(--screen-w);
+  margin-inline: auto;
+  padding: 14px 24px 10px;
+  border-radius: 16px;
+  background: rgb(11 15 36 / 0.92);
+  box-shadow: 0 0 0 1px rgb(255 244 220 / 0.08), 0 20px 40px -12px rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(12px);
   color: #fff4dc;
   --cap-ink: #fff4dc;
   --cap-track: rgb(255 244 220 / 0.25);
