@@ -139,21 +139,33 @@ button:disabled {
   background-image: repeating-radial-gradient(ellipse at 30% 120%, transparent 0 9px, #1e265699 9px 10px);
 }
 
-/* A chapter's text sits on one solid sheet of paper (one layer of the paper-cut scene), so contrast never depends on the art. */
-.sheet {
-  background: var(--sheet);
-  border-radius: 6px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 4px 10px rgb(0 0 0 / 0.35),
-    0 24px 48px -16px rgb(0 0 0 / 0.6);
+/* Dark ink pill, for buttons on the light chapters. */
+.btn-ink {
+  background: #0b1026;
+  color: #fff4dc;
 }
-.sheet-in {
-  background: var(--sheet-2);
+.btn-ink:hover:not(:disabled) {
+  background: #3a4380;
+  transform: translateY(-2px);
 }
-.tone-sage { --sheet: #1f2a2a; --sheet-2: #151e1e; }
-.tone-ink { --sheet: #141a3a; --sheet-2: #0c1129; }
-.tone-plum { --sheet: #1a1030; --sheet-2: #120a22; }
+
+/* Try to break it: a refused card shakes once, and each new attempt prints onto the receipt. */
+@media (prefers-reduced-motion: no-preference) {
+  .shake {
+    animation: shake 0.42s ease-out;
+  }
+  .print {
+    animation: print 0.6s ease-out;
+  }
+}
+@keyframes shake {
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+@keyframes print {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(-0.5rem); }
+  to { clip-path: inset(0 0 0 0); transform: none; }
+}
 
 /* Over the light chapter (the inside of the laptop screen) the header uses dark ink. */
 html[data-light] header nav,

@@ -6,19 +6,12 @@ import { HowItWorks } from "@/components/HowItWorks";
 import { Rules } from "@/components/Rules";
 import { Story } from "@/components/Story";
 import { CONTRACT_ID, REPO_URL, contractUrl, short } from "@/lib/drawee";
-import { DEMO } from "@/lib/demo";
 
-type Tone = "sage" | "ink" | "plum";
-const Section = ({ id, bg, tone, end, children }: { id?: string; bg?: string; tone?: Tone; end?: React.ReactNode; children: React.ReactNode }) => (
-  <section id={id} className={`chapter relative flex min-h-screen items-center overflow-hidden pt-16 ${tone ? `tone-${tone}` : ""}`}>
-    {bg && <Image src={bg} alt="" fill priority={bg.includes("hero")} sizes="100vw" className="poster-only object-cover object-right" />}
-    <div className="relative w-full px-16 py-10">{tone ? <div className="sheet w-[62%] p-12">{children}</div> : children}</div>
-    {end}
+const Section = ({ bg, children }: { bg: string; children: React.ReactNode }) => (
+  <section className="chapter relative flex min-h-screen items-center overflow-hidden pt-16">
+    <Image src={bg} alt="" fill priority sizes="100vw" className="poster-only object-cover object-right" />
+    <div className="relative w-full px-16 py-10">{children}</div>
   </section>
-);
-
-const H = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <h2 className={`font-display text-7xl leading-[1.02] tracking-tight ${className}`}>{children}</h2>
 );
 
 const LIMITS = [
@@ -60,83 +53,68 @@ export default function Home() {
 
       <Rules />
 
-      {/* For agents */}
-      <Section bg="/story/control-room.webp" tone="sage">
-        <H className="text-6xl">Agents pay the company, not a string.</H>
-        <p className="mt-4 max-w-2xl text-ink-2">
-          An AI agent that pays invoices should never copy an address out of an email. With Drawee it pays by LEI, and the
-          contract finds the bound address itself.
-        </p>
-        <div className="mt-10 grid grid-cols-2 gap-10 rounded-lg sheet-in p-8 font-mono text-sm">
-          <pre className="text-ink-2">
-            {`registry.pay(
-  agent,
-  `}
-            <span className="text-accent">&quot;LEI of the vendor&quot;</span>
-            {`,
-  124_000_000_000   // 12,400 USDC, 7 decimals
-)`}
-          </pre>
-          <div className="space-y-2">
-            <p className="text-accent">→ Paid to the bound address</p>
-            <p className="text-danger">→ Error #5 Frozen, a second claim is open</p>
-            <p className="text-warn">→ Error #6 Lapsed, GLEIF says not renewed</p>
+      {/* Try to break it: live, on the bench in daylight. */}
+      <section id="break" className="light relative min-h-screen overflow-hidden bg-[#f3dfb4] text-ink">
+        <Image src="/story/bench-day.webp" alt="" fill sizes="100vw" className="object-cover object-right" />
+        <div className="relative px-16 pb-20 pt-32">
+          <div className="mb-10 max-w-xl">
+            <h2 className="font-display text-7xl leading-[1.02] tracking-tight">Don&apos;t trust us. Try to break it.</h2>
+            <p className="mt-5 text-lg text-ink-2">
+              Each tile calls the live contract on Stellar testnet from a shared demo key. No wallet needed. You see
+              exactly what the contract answered.
+            </p>
+          </div>
+          <Attacks />
+        </div>
+      </section>
+
+      {/* Limits: back at the desk from the opening, at night. */}
+      <section id="limits" className="relative h-screen min-h-[52rem] overflow-hidden bg-paper">
+        <Image src="/story/desk-night.webp" alt="" fill sizes="100vw" className="object-cover object-bottom" />
+        <div className="relative max-w-4xl px-16 pt-20">
+          <h2 className="font-display text-7xl leading-[1.02] tracking-tight">What it does not do.</h2>
+          <dl className="mt-5 max-w-2xl divide-y divide-white/10">
+            {LIMITS.map(([t, d]) => (
+              <div key={t} className="py-2.5">
+                <dt className="font-semibold">{t}</dt>
+                <dd className="mt-1 text-sm text-ink-2">{d}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 text-xs text-ink-3">
+            Demo bindings on testnet. The addresses belong to the Drawee team, not to the companies named.
+          </p>
+          <div className="mt-6 flex gap-3">
+            <Link href="/app" className="btn btn-light">
+              Open the app
+            </Link>
+            <a href={`${REPO_URL}#readme`} className="btn btn-dark">
+              Read the README
+            </a>
           </div>
         </div>
-      </Section>
-
-      {/* Try to break it: live */}
-      <Section id="break" bg="/story/test-bench.webp" tone="ink">
-        <div className="mb-10 max-w-xl">
-          <H>
-            Don&apos;t trust us.
-            <br />
-            Try to break it.
-          </H>
-          <p className="mt-6 text-ink-2">
-            Each tile calls the live contract on Stellar testnet from a shared demo key. No wallet needed. You see exactly what
-            the contract answered.
-          </p>
-        </div>
-        <Attacks />
-      </Section>
-
-      {/* Limits */}
-      <Section id="limits" bg="/story/harbour-dusk.webp" tone="plum" end={<Footer />}>
-        <H>What it does not do.</H>
-        <dl className="mt-8 divide-y divide-white/10">
-          {LIMITS.map(([t, d]) => (
-            <div key={t} className="py-4">
-              <dt className="font-semibold">{t}</dt>
-              <dd className="mt-1 text-sm text-ink-2">{d}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-6 text-xs text-ink-2">
-          Demo bindings on testnet. The addresses belong to the Drawee team, not to the companies named.
-        </p>
-        <div className="mt-8 flex gap-3">
-          <Link href="/app" className="btn btn-light">
-            Open the app
-          </Link>
-          <a href={`${REPO_URL}#readme`} className="btn btn-dark">
-            Read the README
-          </a>
-        </div>
-      </Section>
+        <Footer />
+      </section>
     </>
   );
 }
 
 function Footer() {
+  // Sits on the dark strip under the desk.
   return (
-    <footer className="absolute inset-x-0 bottom-0 flex items-center justify-between px-16 py-6 text-sm text-ink-2">
-            <span className="font-display text-lg text-ink">Drawee</span>
-            <span className="font-mono text-xs text-ink-3">registry {short(CONTRACT_ID, 6, 4)} · Stellar testnet</span>
-            <span className="flex gap-6">
-              <a href={REPO_URL} className="hover:text-ink">GitHub</a>
-              <a href="https://www.gleif.org/en/lei-data/gleif-api" className="hover:text-ink">GLEIF data</a>
-            </span>
-          </footer>
+    <footer className="absolute inset-x-0 bottom-0 flex items-center justify-between px-16 py-6 text-sm text-[#fff4dc]">
+      <span className="font-display text-xl">Drawee</span>
+      <a href={contractUrl} target="_blank" rel="noreferrer" className="font-mono text-xs text-[#f3dfb4] hover:text-white">
+        registry {short(CONTRACT_ID, 6, 4)} · Stellar testnet
+      </a>
+      <span className="flex gap-6">
+        <a href={REPO_URL} className="hover:text-white">
+          GitHub
+        </a>
+        <a href="https://www.gleif.org/en/lei-data/gleif-api" className="hover:text-white">
+          GLEIF data
+        </a>
+      </span>
+    </footer>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DEPLOY_TX, FIRST_BIND_TX, short, txUrl } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 
@@ -40,6 +40,18 @@ export function Attacks() {
   const [busy, setBusy] = useState("");
   const last = Object.values(answers).at(-1);
 
+  // The bench is light: the fixed header turns dark ink while it sits over this section (Rules does the same).
+  useEffect(() => {
+    const on = () => {
+      const b = document.getElementById("break")?.getBoundingClientRect();
+      if (b && b.top < innerHeight && b.bottom > 0)
+        document.documentElement.toggleAttribute("data-light", b.top <= 32 && b.bottom > 32);
+    };
+    on();
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
+
   async function run(action: string) {
     setBusy(action);
     try {
@@ -53,59 +65,66 @@ export function Attacks() {
   }
 
   return (
-    <div className="grid grid-cols-[1fr_1fr_260px] items-start gap-4">
-      {TILES.map((t) => {
-        const a = answers[t.action];
-        const bad = a && (a.refused || a.result === "Frozen");
-        return (
-          <div
-            key={t.action}
-            className={`rounded-lg sheet-in border p-6 ${bad ? "border-danger" : "border-transparent"}`}
-          >
-            <h3 className="font-display text-2xl">{t.title}</h3>
-            <p className="mt-2 text-sm text-ink-2">{t.body}</p>
-            {a && (
-              <div className="mt-4 rounded-md bg-black/25 p-3 font-mono text-xs">
-                <p className="text-ink-3">&gt; {t.call}</p>
-                <p className={bad ? "text-danger" : "text-warn"}>&gt; {verdict(a)}</p>
-                {a.hash && (
-                  <a className="text-primary underline" href={txUrl(a.hash)} target="_blank" rel="noreferrer">
-                    &gt; tx {short(a.hash, 8, 6)} {a.onChain ? `(${a.onChain.toLowerCase()} on-chain)` : ""}
-                  </a>
+    <>
+      <div className="grid w-[54rem] grid-cols-2 items-start gap-5">
+        {TILES.map((t) => {
+          const a = answers[t.action];
+          const bad = a && (a.refused || a.result === "Frozen");
+          return (
+            <div key={t.action} className="rounded-3xl bg-white/20 p-2 ring-1 ring-white/50 backdrop-blur-md">
+              {/* Keyed by the answer, so a refusal shakes the card each time it comes back. */}
+              <div
+                key={a?.hash ?? a?.error ?? "idle"}
+                className={`rounded-[1.1rem] border bg-[#f4f3f0]/95 p-6 ${bad ? "shake border-danger" : "border-transparent"}`}
+              >
+                <h3 className="font-display text-2xl leading-tight">{t.title}</h3>
+                <p className="mt-2 text-sm text-ink-2">{t.body}</p>
+                {a && (
+                  <div className="mt-4 rounded-lg bg-[#0b1026]/5 p-3 font-mono text-xs">
+                    <p className="text-ink-3">&gt; {t.call}</p>
+                    <p className={bad ? "text-danger" : "text-warn"}>&gt; {verdict(a)}</p>
+                    {a.hash && (
+                      <a className="text-primary underline" href={txUrl(a.hash)} target="_blank" rel="noreferrer">
+                        &gt; tx {short(a.hash, 8, 6)} {a.onChain ? `(${a.onChain.toLowerCase()} on-chain)` : ""}
+                      </a>
+                    )}
+                  </div>
                 )}
+                <button className="btn btn-ink mt-5" disabled={!!busy} onClick={() => run(t.action)}>
+                  {busy === t.action ? "Calling the contract…" : a ? "Try again" : "Try it"}
+                </button>
               </div>
-            )}
-            <button className="btn btn-dark mt-5" disabled={!!busy} onClick={() => run(t.action)}>
-              {busy === t.action ? "Calling the contract…" : a ? "Try again" : "Try it"}
-            </button>
-          </div>
-        );
-      })}
+            </div>
+          );
+        })}
+      </div>
       <Receipt last={last} />
-    </div>
+    </>
   );
 }
 
+/** A paper receipt lying among the tools on the bench. Each new attempt prints as a fresh line. */
 function Receipt({ last }: { last?: Answer }) {
   const row = (label: string, hash?: string, text?: string) => (
-    <div className="mt-2">
-      <p className="text-[10px] text-slate-500">{label}</p>
-      {hash ? (
-        <a className="underline decoration-slate-400 hover:text-black" href={txUrl(hash)} target="_blank" rel="noreferrer">
+    <div className="mt-3">
+      <p className="text-[10px] text-ink-3">{label}</p>
+      {hash && (
+        <a className="underline decoration-ink-3 hover:text-primary" href={txUrl(hash)} target="_blank" rel="noreferrer">
           {short(hash, 8, 8)}
         </a>
-      ) : (
-        <p>{text}</p>
       )}
+      {text && <p className={last?.refused || last?.result === "Frozen" ? "text-danger" : ""}>{text}</p>}
     </div>
   );
   return (
-    <div className="col-start-3 row-span-2 row-start-1 rotate-2 bg-[#eef0fa] p-5 font-mono text-xs text-[#0b0f24] shadow-2xl">
-      <p className="border-b border-slate-300 pb-2 font-medium">DRAWEE · TESTNET RECEIPT</p>
+    <div className="absolute right-[13vw] top-[17vh] w-[17rem] -rotate-3 bg-[#fffdf6] p-6 font-mono text-xs text-[#0b1026] shadow-[0_14px_30px_rgb(90_52_12/0.25)]">
+      <p className="border-b border-[#0b1026]/20 pb-2 text-[13px] font-semibold">Drawee testnet receipt</p>
       {row("Contract deployed", DEPLOY_TX)}
       {row("First LEI bound", FIRST_BIND_TX)}
-      {last ? row("Your attempt", last.hash, verdict(last)) : row("Your attempt", undefined, "press Try it")}
-      <p className="mt-3 border-t border-slate-300 pt-2 text-[10px] text-slate-500">open any hash on stellar.expert</p>
+      <div key={last?.hash ?? last?.error ?? "idle"} className={last ? "print" : ""}>
+        {last ? row("Your attempt", last.hash, verdict(last)) : row("Your attempt", undefined, "press Try it")}
+      </div>
+      <p className="mt-4 border-t border-[#0b1026]/20 pt-2 text-[10px] text-ink-3">Open any hash on stellar.expert</p>
     </div>
   );
 }

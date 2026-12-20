@@ -1,0 +1,109 @@
+"use client";
+import { useEffect, useRef } from "react";
+import Image from "next/image";
+import { DEMO } from "@/lib/demo";
+import { short } from "@/lib/drawee";
+import { steps } from "@/lib/story/steps";
+
+// Chapter 4, "Agents", played inside the pinned Rules section after chapter 3 is done, all by scroll: the screen
+// goes black, the night harbour appears with its lights off, the lights come on, then the text and the warm screen
+// arrive, the agent's pay(LEI) call types itself, and the contract's three possible answers land one by one.
+// Its progress is --q, set by Rules on the section.
+
+/** Chapter 3 takes this many screens of scroll; chapter 4 takes the rest of the section. */
+export const RULES_SCREENS = 3.2;
+
+/** Progress of chapter 3 (p) and chapter 4 (q), both 0..1, for the pinned section `el`. */
+export function progress(el: HTMLElement) {
+  const done = scrollY - el.offsetTop;
+  const first = RULES_SCREENS * innerHeight;
+  const rest = el.offsetHeight - innerHeight - first;
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  return { p: clamp(done / first), q: clamp((done - first) / rest) };
+}
+
+const { r } = steps(0, "--q");
+
+const CODE = `registry.pay(
+  agent,
+  "648800H9FY4X3GLNAR55",   // ${DEMO.vendor.name}
+  124_000_000_000          // 12,400 USDC
+)`;
+
+const RESULTS: [string, string, number][] = [
+  [`→ Paid to the bound address ${short(DEMO.vendor.address)}`, "text-[#2f7a4f]", 0.8],
+  ["→ Error #5 Frozen: a second claim is open", "text-[#b8321f]", 0.86],
+  ["→ Error #6 Lapsed: GLEIF says not renewed", "text-[#a8620a]", 0.92],
+];
+
+const appear = (a: number) => ({
+  opacity: r(a, a + 0.05),
+  transform: `translateY(calc((1 - ${r(a, a + 0.07)}) * 1rem))`,
+});
+
+export function AgentsScene() {
+  const ref = useRef<HTMLDivElement>(null);
+  const code = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    const section = ref.current!.closest("section")!;
+    const on = () => {
+      // The call types itself between 0.6 and 0.74 of chapter 4.
+      const n = Math.round(CODE.length * Math.min(1, Math.max(0, (progress(section).q - 0.6) / 0.14)));
+      if (code.current && code.current.dataset.n !== String(n)) {
+        code.current.dataset.n = String(n);
+        code.current.textContent = CODE.slice(0, n);
+      }
+    };
+    on();
+    addEventListener("scroll", on, { passive: true });
+    addEventListener("resize", on);
+    return () => {
+      removeEventListener("scroll", on);
+      removeEventListener("resize", on);
+    };
+  }, []);
+
+  return (
+    <div ref={ref} className="pointer-events-none absolute inset-0">
+      {/* The harbour appears out of the black, dark, and grows bright as you scroll, before any text arrives. */}
+      <Image src="/story/agents-harbour-off.webp" alt="" fill sizes="100vw" className="object-cover" style={{ opacity: r(0.02, 0.14) }} />
+      <Image
+        src="/story/agents-harbour.webp"
+        alt="A paper-cut container harbour at night, a crane lowering a container"
+        fill
+        sizes="100vw"
+        className="object-cover"
+        style={{ opacity: r(0.16, 0.42) }}
+      />
+
+      <div className="absolute left-16 top-1/2 w-[38rem] -translate-y-1/2 pt-10 text-[#f2f4ff]">
+        <h2 className="font-display text-7xl leading-[1.02] tracking-tight" style={appear(0.46)}>
+          Agents pay the company, not a string.
+        </h2>
+        <p className="mt-5 text-lg text-[#c3c9ef]" style={appear(0.5)}>
+          An AI agent that pays invoices should never copy an address out of an email. With Drawee it pays by LEI, and
+          the contract finds the bound address itself.
+        </p>
+        <div
+          className="mt-8 rounded-2xl bg-[#fff4dc] p-7 font-mono text-sm text-[#0b1026] shadow-[0_0_60px_#e9a54a55]"
+          style={appear(0.56)}
+        >
+          {/* Full height from the start, so the panel does not grow while the call types. */}
+          <div className="grid">
+            <pre aria-hidden className="invisible col-start-1 row-start-1">
+              {CODE}
+            </pre>
+            <pre ref={code} className="col-start-1 row-start-1" aria-label={CODE} />
+          </div>
+          <div className="mt-5 space-y-1.5 border-t border-[#e8c88e] pt-5">
+            {RESULTS.map(([t, c, a]) => (
+              <p key={t} className={c} style={appear(a)}>
+                {t}
+              </p>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
