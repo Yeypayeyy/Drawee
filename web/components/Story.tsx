@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
-import { LAND, LENGTH, LOAD_LIMIT_MS, stepOf, textAlpha } from "@/lib/story/config";
+import { LAND, LENGTH, LOAD_LIMIT_MS, smooth, stepOf, textAlpha } from "@/lib/story/config";
 import type { World } from "@/lib/story/world";
 
 type Mode = "poster" | "loading" | "3d";
@@ -86,7 +86,9 @@ export function Story({ children }: { children: React.ReactNode }) {
       const s = Math.max(0, (scrollY - root.current!.offsetTop) / innerHeight);
       world.current?.scroll(s);
       chapters().forEach((el, i) => {
-        const a = textAlpha(i, s);
+        // The screen's captions also leave just before the stage scrolls off, so the bar never sits on the
+        // seam with the next section.
+        const a = el.dataset.keep !== undefined ? Math.min(textAlpha(i, s), 1 - smooth(s, LENGTH - 1.2, LENGTH - 1)) : textAlpha(i, s);
         // A chapter marked data-keep (How it works) is the laptop screen itself: it stays, only its text fades.
         el.style.setProperty("--a", String(a));
         el.inert = a < 0.5;
