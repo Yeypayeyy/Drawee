@@ -4,12 +4,13 @@ import Image from "next/image";
 import { DEMO } from "@/lib/demo";
 import { short } from "@/lib/drawee";
 import { steps } from "@/lib/story/steps";
+import { AgentsScene, progress } from "@/components/Agents";
 import type { Lock } from "@/lib/story/lock";
 
 // "Rules that hold", pinned while scroll plays it (the hellonear.xyz pattern): text left, a 3D two-key lock on the
 // right (lib/story/lock.ts) with an email-only change request, refused. Then the picture opens to the full screen,
 // the cards pan along, and the next two moments appear inside it: a signed change waits in public, then it is
-// cancelled. Last, the picture fades into the dark of the next section.
+// cancelled. Last, the picture fades into the next section: the same harbour at night.
 const { r, between } = steps(0);
 const open = r(0.14, 0.36); // the picture grows from the right panel to the full screen
 const pan = r(0.14, 0.5); // and the cards move along with the view
@@ -92,11 +93,11 @@ export function Rules() {
   useEffect(() => {
     const el = ref.current!;
     const on = () => {
-      p.current = Math.min(
-        1,
-        Math.max(0, (scrollY - el.offsetTop) / (el.offsetHeight - innerHeight)),
-      );
-      el.style.setProperty("--p", String(p.current));
+      // Chapter 3 plays on --p, then chapter 4 (Agents) on --q, in the same pinned screen.
+      const { p: rules, q } = progress(el);
+      p.current = rules;
+      el.style.setProperty("--p", String(rules));
+      el.style.setProperty("--q", String(q));
       // The section is light: the fixed header turns dark ink while it sits under it (Story.tsx does the same
       // for "How it works" while the story is on screen).
       const box = el.getBoundingClientRect();
@@ -143,7 +144,7 @@ export function Rules() {
     <section
       id="rules"
       ref={ref}
-      className="light relative h-[420vh] bg-[#fbf7ef] text-ink"
+      className="light relative h-[800vh] bg-[#fbf7ef] text-ink"
     >
       <div className="sticky top-0 h-screen overflow-hidden">
         {/* Left: the claim. Leaves to the left as the picture opens. */}
@@ -184,9 +185,9 @@ export function Rules() {
           }}
         >
           <div ref={stage} className="absolute inset-0 bg-[#f3dfb4]">
-            {/* The clay scene sits on a white floor: multiply turns that white into the dune orange, the toys keep their colours. */}
+            {/* The paper scene sits on a white floor: multiply turns that white into the dune orange, the toys keep their colours. */}
             <Image
-              src="/story/clay-harbour.webp"
+              src="/story/paper-harbour.webp"
               alt=""
               fill
               unoptimized
@@ -283,11 +284,12 @@ export function Rules() {
           </div>
         </div>
 
-        {/* Into the dark of the next section. */}
+        {/* Chapter 3 fades to black, and chapter 4 plays out of the black in the same pinned screen. */}
         <div
           className="pointer-events-none absolute inset-0 bg-paper"
-          style={{ opacity: r(0.88, 1) }}
+          style={{ opacity: r(0.9, 1) }}
         />
+        <AgentsScene />
       </div>
     </section>
   );
