@@ -29,7 +29,7 @@ export type View = {
   readyAt: Date | null;
 };
 
-/** Contract error codes, same order as `Error` in contracts/registry/src/lib.rs. */
+/** Contract error codes, same order as `Error` in sc/contracts/registry/src/lib.rs. */
 export const ERRORS: Record<number, string> = {
   1: "DelayTooShort",
   2: "NotBound",
