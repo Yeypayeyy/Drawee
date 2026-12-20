@@ -33,10 +33,10 @@ function Countdown() {
 
 const Glass = ({ title, children, style, className = "" }: { title: string; children: React.ReactNode; style?: React.CSSProperties; className?: string }) => (
   <div
-    className={`rounded-2xl bg-white p-6 text-ink shadow-[0_20px_50px_-20px_rgb(90_52_12/0.35)] ring-1 ring-black/5 ${className}`}
+    className={`rounded-3xl bg-white/70 p-8 text-ink shadow-[0_24px_60px_-24px_rgb(90_52_12/0.4),inset_0_1px_0_rgb(255_255_255/0.9)] ring-1 ring-white/80 backdrop-blur-xl backdrop-saturate-150 ${className}`}
     style={style}
   >
-    <p className="text-sm text-ink-2">{title}</p>
+    <p className="text-base text-ink-2">{title}</p>
     {children}
   </div>
 );
@@ -154,30 +154,30 @@ export function Rules() {
             </Glass>
 
             {/* Inside the opened picture: the next two moments, side by side under one headline. */}
-            <div className="absolute left-[67vw] top-[20vh]" style={{ opacity: between(0.42, 0.9) }}>
-              <h3 className="font-display text-5xl leading-tight">Even a signed change waits.</h3>
-              <p className="mt-2 text-ink-2">A stolen key can sign. It still cannot be paid tomorrow.</p>
-              <div className="mt-8 flex items-stretch gap-5">
+            <div className="absolute left-[62vw] top-[18vh]" style={{ opacity: between(0.42, 0.9) }}>
+              <h3 className="font-display text-6xl leading-tight">Even a signed change waits.</h3>
+              <p className="mt-3 text-xl text-ink-2">A stolen key can sign. It still cannot be paid tomorrow.</p>
+              <div className="mt-10 flex items-stretch gap-6">
                 <Glass
                   title="Both addresses signed"
-                  className="w-[20rem]"
+                  className="w-[25rem]"
                   style={{ opacity: r(0.48, 0.52), transform: `translateY(calc((1 - ${r(0.48, 0.56)}) * 2rem))` }}
                 >
-                  <p className="mt-3 text-sm text-ink-2">Takes over in</p>
-                  <p className="font-display text-5xl leading-none tabular-nums text-[#4f63e6]">
+                  <p className="mt-4 text-lg text-ink-2">Takes over in</p>
+                  <p className="mt-1 font-display text-6xl leading-none tabular-nums text-[#4f63e6]">
                     <Countdown />
                   </p>
-                  <p className="mt-3 text-sm text-ink-2">
+                  <p className="mt-4 text-base leading-relaxed text-ink-2">
                     Until then, every payment still goes to <span className="whitespace-nowrap">{short(DEMO.vendor.address)}</span>.
                   </p>
                 </Glass>
                 <Glass
                   title="Spotted in the wait"
-                  className="w-[20rem]"
+                  className="w-[25rem]"
                   style={{ opacity: r(0.62, 0.66), transform: `translateY(calc((1 - ${r(0.62, 0.7)}) * 2rem))` }}
                 >
-                  <p className="mt-3 font-display text-5xl leading-none">Cancelled.</p>
-                  <p className="mt-3 text-sm text-ink-2">
+                  <p className="mt-4 font-display text-6xl leading-none">Cancelled.</p>
+                  <p className="mt-4 text-base leading-relaxed text-ink-2">
                     The owner or the verifier cancels it with one transaction. The payout stays{" "}
                     <span className="whitespace-nowrap">{short(DEMO.vendor.address)}</span>.
                   </p>
