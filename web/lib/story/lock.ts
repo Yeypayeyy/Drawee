@@ -15,18 +15,21 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   BoxGeometry,
+  PMREMGenerator,
   RingGeometry,
   Scene,
   TorusGeometry,
   WebGLRenderer,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { smooth } from "./config";
 
 export type Lock = { stop(): void; run(on: boolean): void };
 
-// Matte clay, to sit in the light clay illustration behind it (public/story/clay-harbour.webp).
-const BODY = "#4f63e6", INK = "#1e2656", CREAM = "#fff4dc", AMBER = "#f2b45a", YELLOW = "#ffd21f", RED = "#e0715a", WHITE = "#ffffff";
+// A real padlock: brushed steel body, polished shackle, a nickel key and a brass one, lit by a soft studio room
+// so the metal has something to reflect.
+const STEEL = "#c9ccd1", INK = "#1e2656", NICKEL = "#dfe2e6", BRASS = "#d4a64a", YELLOW = "#ffd21f", RED = "#e0715a", WHITE = "#ffffff";
 
 export function startLock(host: HTMLElement, getP: () => number): Lock | null {
   let renderer: WebGLRenderer;
@@ -44,11 +47,14 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
   const cam = new PerspectiveCamera(30, 1, 0.1, 100);
   cam.position.set(0, 0.4, 15);
   cam.lookAt(0, 0, 0);
-  scene.add(new AmbientLight("#ffffff", 1.6));
-  const key = new DirectionalLight("#fff8ee", 2.2);
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  scene.add(new AmbientLight("#fff4dc", 0.4));
+  const key = new DirectionalLight("#fff4dc", 1.6);
   key.position.set(-4, 6, 8);
   scene.add(key);
-  const rim = new DirectionalLight("#cfd6ff", 1.2);
+  const rim = new DirectionalLight("#ffe2b0", 1.0);
   rim.position.set(6, 2, -4);
   scene.add(rim);
 
@@ -58,12 +64,12 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
   const lock = new Group();
   scene.add(lock);
 
-  // Body, a little rounded, like thick card.
-  const bodyMat = mat(BODY);
+  // Body: brushed steel, a little rounded.
+  const bodyMat = mat(STEEL, { metalness: 1, roughness: 0.38 });
   lock.add(new Mesh(new RoundedBoxGeometry(2.6, 2.1, 0.9, 4, 0.18), bodyMat));
   // Shackle: a half torus with two legs into the body.
   const shackle = new Group();
-  const shackleMat = mat("#f4f1ea", { roughness: 0.55 });
+  const shackleMat = mat(NICKEL, { metalness: 1, roughness: 0.18 });
   const arc = new Mesh(new TorusGeometry(0.82, 0.17, 16, 48, Math.PI), shackleMat);
   arc.position.y = 1.35;
   shackle.add(arc);
@@ -78,7 +84,7 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
   const holes = [-0.6, 0.6].map((x) => {
     const g = new Group();
     g.position.set(x, -0.15, 0.46);
-    const ringMat = new MeshBasicMaterial({ color: WHITE });
+    const ringMat = new MeshBasicMaterial({ color: "#5d6168" });
     const ring = new Mesh(new RingGeometry(0.2, 0.26, 40), ringMat);
     g.add(ring);
     const hole = new Mesh(new CylinderGeometry(0.09, 0.09, 0.02, 20), new MeshBasicMaterial({ color: INK }));
@@ -94,7 +100,7 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
   // Keys: a bow, a shaft into the hole, two teeth. Built pointing into the lock (-z).
   const makeKey = (color: string) => {
     const k = new Group();
-    const m = mat(color, { roughness: 0.6 });
+    const m = mat(color, { metalness: 1, roughness: 0.25 });
     const bow = new Mesh(new TorusGeometry(0.24, 0.07, 12, 32), m);
     bow.position.z = 0.95;
     bow.rotation.y = Math.PI / 2;
@@ -111,8 +117,8 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
     lock.add(k);
     return k;
   };
-  const ownerKey = makeKey(CREAM); // the current payout address
-  const newKey = makeKey(AMBER); // the address asking to take over
+  const ownerKey = makeKey(NICKEL); // the current payout address
+  const newKey = makeKey(BRASS); // the address asking to take over
 
   // A soft shadow on the floor under the lock, facing the camera.
   const shadowTex = (() => {
@@ -120,8 +126,8 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
     c.width = c.height = 128;
     const g = c.getContext("2d")!;
     const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grd.addColorStop(0, "rgb(30 38 86 / 0.35)");
-    grd.addColorStop(1, "rgb(30 38 86 / 0)");
+    grd.addColorStop(0, "rgb(90 52 12 / 0.35)");
+    grd.addColorStop(1, "rgb(90 52 12 / 0)");
     g.fillStyle = grd;
     g.fillRect(0, 0, 128, 128);
     return new CanvasTexture(c);
@@ -133,16 +139,21 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
 
   // The public wait: a ring around the lock that fills.
   const waitMat = new MeshBasicMaterial({ color: YELLOW, transparent: true });
-  const wait = new Mesh(new RingGeometry(1.95, 2.02, 120, 1, Math.PI / 2, 0.001), waitMat);
-  wait.position.set(0, 0.25, 0);
-  lock.add(wait);
+  const R0 = 2.25, R1 = 2.37;
+  const wait = new Mesh(new RingGeometry(R0, R1, 160, 1, Math.PI / 2, 0.001), waitMat);
+  // Behind the lock and kept square to the camera: inside the turning lock group it cut through the body and
+  // the shackle, so only bits of it showed.
+  const halo = new Group();
+  halo.position.set(0, 0.25, -1.4);
+  scene.add(halo);
+  halo.add(wait);
   let waitLen = -1;
-  const track = new Mesh(new RingGeometry(1.95, 2.02, 120), new MeshBasicMaterial({ color: INK, transparent: true }));
-  track.position.copy(wait.position);
-  lock.add(track);
+  const track = new Mesh(new RingGeometry(R0, R1, 160), new MeshBasicMaterial({ color: INK, transparent: true, depthWrite: false }));
+  track.position.z = -0.05; // behind the fill: on the same plane the two fought and the yellow came out dashed
+  halo.add(track);
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const red = new Color(RED), white = new Color(WHITE);
+  const red = new Color(RED), white = new Color("#5d6168");
 
   function layout() {
     const w = host.clientWidth, h = host.clientHeight;
@@ -166,10 +177,12 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
 
     // Where the lock sits on screen: in the right panel at first, then left of the cards once the picture opens.
     const open = smooth(p, 0.14, 0.5);
-    const fx = 0.82 - 0.65 * open;
-    const fy = 0.42;
+    const fx = 0.86 - 0.7 * open;
+    const fy = 0.53;
     cam.setViewOffset(w, h, (0.5 - fx) * w, (0.5 - fy) * h, w, h);
-    lock.scale.setScalar(1 - 0.15 * open); // smaller once the cards share the screen
+    lock.scale.setScalar(0.95 + 0.1 * open); // smaller in the panel, beside the first card
+    halo.scale.copy(lock.scale);
+    halo.position.y = 0.25 * lock.scale.y;
 
     // Refused: the owner's hole is red and the lock shakes now and then.
     const ownerIn = smooth(p, 0.46, 0.54) * (1 - smooth(p, 0.68, 0.76));
@@ -197,11 +210,11 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
     const len = Math.max(0.001, fill * Math.PI * 2);
     if (Math.abs(len - waitLen) > 0.01) {
       wait.geometry.dispose();
-      wait.geometry = new RingGeometry(1.95, 2.02, 120, 1, Math.PI / 2 - len, len);
+      wait.geometry = new RingGeometry(R0, R1, 160, 1, Math.PI / 2 - len, len);
       waitLen = len;
     }
     // Cancelled: the body glows once.
-    bodyMat.emissive.set(WHITE).multiplyScalar(0.2 * Math.sin(Math.PI * smooth(p, 0.68, 0.8)));
+    bodyMat.emissive.set(WHITE).multiplyScalar(0.12 * Math.sin(Math.PI * smooth(p, 0.68, 0.8)));
 
     renderer.render(scene, cam);
   };
@@ -223,6 +236,7 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
           (m.material as MeshStandardMaterial).dispose();
         }
       });
+      scene.environment?.dispose();
       renderer.dispose();
       canvas.remove();
     },

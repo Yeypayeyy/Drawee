@@ -1,6 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import { DUNES, EMAIL, FLAP, SCREEN_ASPECT, SCREEN_BOX, dune } from "@/lib/story/config";
+import {
+  DUNES,
+  EMAIL,
+  FLAP,
+  SCREEN_ASPECT,
+  SCREEN_BOX,
+  dune,
+} from "@/lib/story/config";
 import { resolve, short } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 import { steps } from "@/lib/story/steps";
@@ -10,7 +17,12 @@ import { steps } from "@/lib/story/steps";
 // Everything sits in a box with the laptop glass's aspect ratio (SCREEN_BOX, between header and captions), measured in
 // % and cqw of that box: the 3D glass (world.ts) draws step 1 from the same numbers, so the hand-over matches.
 const { r, between } = steps(0.69);
-const at = ([left, top, width, height]: readonly number[]) => ({ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` });
+const at = ([left, top, width, height]: readonly number[]) => ({
+  left: `${left}%`,
+  top: `${top}%`,
+  width: `${width}%`,
+  height: `${height}%`,
+});
 
 // Step edges: email 0, wallet .25, Drawee .5, pay .75.
 const toWallet = r(0.18, 0.3);
@@ -31,18 +43,34 @@ const CAPTIONS = [
 ];
 
 /** Paper torn on both short ends. */
-const TORN = "polygon(0 0, 100% 0, 99% 25%, 100% 50%, 99% 75%, 100% 100%, 0 100%, 1% 75%, 0 50%, 1% 25%)";
+const TORN =
+  "polygon(0 0, 100% 0, 99% 25%, 100% 50%, 99% 75%, 100% 100%, 0 100%, 1% 75%, 0 50%, 1% 25%)";
 const shadow = "0 0.4cqw 1.4cqw rgb(58 34 8 / 0.3)";
 
-const Strip = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <p className={`bg-white px-[1.2cqw] py-[0.7cqw] font-mono text-[1.19cqw] text-[#1e2656] ${className}`} style={{ clipPath: TORN, filter: "drop-shadow(0 0.2cqw 0.4cqw rgb(58 34 8 / 0.3))" }}>
+const Strip = ({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <p
+    className={`bg-white px-[1.2cqw] py-[0.7cqw] font-mono text-[1.19cqw] text-[#1e2656] ${className}`}
+    style={{
+      clipPath: TORN,
+      filter: "drop-shadow(0 0.2cqw 0.4cqw rgb(58 34 8 / 0.3))",
+    }}
+  >
     {children}
   </p>
 );
 
 function Wallet({ children }: { children: React.ReactNode }) {
   return (
-    <div className="h-full rounded-[1.2cqw] bg-[#2a3270] p-[2.4cqw] text-[#e9ecff]" style={{ boxShadow: shadow }}>
+    <div
+      className="h-full rounded-[1.2cqw] bg-[#2a3270] p-[2.4cqw] text-[#e9ecff]"
+      style={{ boxShadow: shadow }}
+    >
       <p className="font-display text-[3.0cqw] leading-none">Send USDC</p>
       <p className="mt-[1.4cqw] text-[1.19cqw] text-[#c3c9ef]">Recipient</p>
       {children}
@@ -52,13 +80,19 @@ function Wallet({ children }: { children: React.ReactNode }) {
 
 const Amount = () => (
   <p className="mt-[1.1cqw] flex items-baseline justify-between rounded-[0.5cqw] bg-[#fff4dc] px-[1.4cqw] py-[1cqw] text-[#1e2656]">
-    <span className="font-display text-[2.75cqw] leading-none">12,400.00 USDC</span>
-    <span className="font-mono text-[1.12cqw] text-[#5a6090]">INV-2026-0438</span>
+    <span className="font-display text-[2.75cqw] leading-none">
+      12,400.00 USDC
+    </span>
+    <span className="font-mono text-[1.12cqw] text-[#5a6090]">
+      INV-2026-0438
+    </span>
   </p>
 );
 
 export function HowItWorks() {
-  const [vendor, setVendor] = useState<{ name: string; lei: string } | null>(null);
+  const [vendor, setVendor] = useState<{ name: string; lei: string } | null>(
+    null,
+  );
   useEffect(() => {
     resolve(DEMO.vendor.address)
       .then((v) => v && setVendor({ name: v.legalName, lei: v.lei }))
@@ -69,61 +103,158 @@ export function HowItWorks() {
   const [el, et, ew, eh] = EMAIL.envelope;
 
   return (
-    <section id="how" className="chapter light relative h-screen overflow-hidden text-[#1e2656]" style={{ background: "#fff4dc" }} aria-label="How it works">
-      {/* Dunes */}
-      <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+    <section
+      id="how"
+      data-keep
+      className="chapter light relative h-screen overflow-hidden text-[#1e2656]"
+      style={
+        {
+          "--screen-w": `min(100vw - ${2 * SCREEN_BOX.side}px, (100lvh - ${SCREEN_BOX.top + SCREEN_BOX.bottom}px) * ${SCREEN_ASPECT})`,
+        } as React.CSSProperties
+      }
+      aria-label="How it works"
+    >
+      {/* Dunes across the page (poster); in 3D the page around the screen is the room, and the dunes sit in the screen. */}
+      <svg
+        className="poster-only absolute inset-0 size-full"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden
+      >
         {DUNES.map(([top, fill]) => (
-          <path key={top} fill={fill} d={`M0 100 ${Array.from({ length: 101 }, (_, x) => `L${x} ${dune(x, top).toFixed(2)}`).join(" ")} L100 100Z`} />
+          <path
+            key={top}
+            fill={fill}
+            d={`M0 100 ${Array.from({ length: 101 }, (_, x) => `L${x} ${dune(x, top).toFixed(2)}`).join(" ")} L100 100Z`}
+          />
         ))}
       </svg>
 
       <div
-        className="absolute left-1/2 -translate-x-1/2"
+        data-screen
+        className="absolute inset-x-0 mx-auto origin-top-left"
         style={{
           top: SCREEN_BOX.top,
-          width: `min(100vw - ${2 * SCREEN_BOX.side}px, (100lvh - ${SCREEN_BOX.top + SCREEN_BOX.bottom}px) * ${SCREEN_ASPECT})`,
+          width: "var(--screen-w)",
           aspectRatio: SCREEN_ASPECT,
           containerType: "size",
         }}
       >
+        <svg
+          className="three-only absolute inset-0 size-full"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden
+        >
+          {DUNES.map(([top, fill]) => (
+            <path
+              key={top}
+              fill={fill}
+              d={`M0 100 ${Array.from({ length: 101 }, (_, x) => `L${x} ${dune(x, top).toFixed(2)}`).join(" ")} L100 100Z`}
+            />
+          ))}
+        </svg>
         {/* Step 1: the email, in its envelope, with the invoice beside it. It slides away left. */}
-        <div className="absolute inset-0" style={{ transform: `translateX(calc(${toWallet} * -40cqw))`, opacity: `calc(1 - ${toDrawee})` }}>
-          <div className="absolute bg-[#2a3270]" style={{ ...at(EMAIL.envelope), opacity: `calc(1 - ${toWallet})` }} />
-          <div className="absolute bg-[#fffaf0] px-[2.4cqw] py-[2.2cqw]" style={{ ...at(EMAIL.letter), boxShadow: shadow }}>
-            <p className="font-display text-[2.75cqw] leading-tight">{DEMO.vendor.name}</p>
-            <p className="font-mono text-[1.19cqw] text-[#6a6a8a]">&lt;accounts@osprey-shiping.co&gt;</p>
+        <div
+          className="absolute inset-0"
+          style={{
+            transform: `translateX(calc(${toWallet} * -40cqw))`,
+            opacity: `calc(1 - ${toDrawee})`,
+          }}
+        >
+          <div
+            className="absolute bg-[#2a3270]"
+            style={{ ...at(EMAIL.envelope), opacity: `calc(1 - ${toWallet})` }}
+          />
+          <div
+            className="absolute bg-[#fffaf0] px-[2.4cqw] py-[2.2cqw]"
+            style={{ ...at(EMAIL.letter), boxShadow: shadow }}
+          >
+            <p className="font-display text-[2.75cqw] leading-tight">
+              {DEMO.vendor.name}
+            </p>
+            <p className="font-mono text-[1.19cqw] text-[#6a6a8a]">
+              &lt;accounts@osprey-shiping.co&gt;
+            </p>
             <hr className="my-[1.2cqw] border-[#e8dcc4]" />
-            <p className="text-[1.5cqw] font-semibold">Updated wallet for INV-2026-0438</p>
+            <p className="text-[1.5cqw] font-semibold">
+              Updated wallet for INV-2026-0438
+            </p>
             <p className="mt-[0.8cqw] text-[1.38cqw] leading-snug text-[#3a2a12]">
-              Hi, our payout wallet has changed. Please pay INV-2026-0438 (12,400.00 USDC) to our new address:
+              Hi, our payout wallet has changed. Please pay INV-2026-0438
+              (12,400.00 USDC) to our new address:
             </p>
             <div className="relative mt-[1cqw]">
               <p className="absolute inset-0 rounded-[0.3cqw] border border-dashed border-[#8a7a60] bg-[#ead8b4]" />
               <Strip className="relative">
-                <span style={{ opacity: `calc(1 - ${r(0.2, 0.26)})` }}>{DEMO.attacker}</span>
+                <span style={{ opacity: `calc(1 - ${r(0.2, 0.26)})` }}>
+                  {DEMO.attacker}
+                </span>
               </Strip>
             </div>
-            <p className="mt-[1cqw] text-[1.31cqw] text-[#5a6090]">Thanks, Finance team</p>
+            <p className="mt-[1cqw] text-[1.31cqw] text-[#5a6090]">
+              Thanks, Finance team
+            </p>
           </div>
           <div
             className="absolute bg-[#1e2656]"
-            style={{ ...at(EMAIL.envelope), clipPath: `polygon(0 0, 50% ${FLAP}%, 100% 0, 100% 100%, 0 100%)`, opacity: `calc(1 - ${toWallet})` }}
+            style={{
+              ...at(EMAIL.envelope),
+              clipPath: `polygon(0 0, 50% ${FLAP}%, 100% 0, 100% 100%, 0 100%)`,
+              opacity: `calc(1 - ${toWallet})`,
+            }}
           >
-            <div className="absolute grid place-items-center bg-[#f2b45a] text-[3.0cqw]" style={{ left: "78%", top: "62%", width: "9%", height: "30%", outline: "0.2cqw dashed #fff4dc", outlineOffset: "-0.5cqw" }}>
+            <div
+              className="absolute grid place-items-center bg-[#f2b45a] text-[3.0cqw]"
+              style={{
+                left: "78%",
+                top: "62%",
+                width: "9%",
+                height: "30%",
+                outline: "0.2cqw dashed #fff4dc",
+                outlineOffset: "-0.5cqw",
+              }}
+            >
               ⛵
             </div>
           </div>
-          <div className="absolute bg-[#fffaf0] p-[1.8cqw]" style={{ ...at(EMAIL.invoice), boxShadow: shadow, opacity: `calc(1 - ${toWallet})` }}>
+          <div
+            className="absolute bg-[#fffaf0] p-[1.8cqw]"
+            style={{
+              ...at(EMAIL.invoice),
+              boxShadow: shadow,
+              opacity: `calc(1 - ${toWallet})`,
+            }}
+          >
             <p className="font-display text-[2.38cqw] leading-none">Invoice</p>
-            <p className="mt-[0.8cqw] font-mono text-[1.12cqw] text-[#5a6090]">INV-2026-0438</p>
-            <p className="mt-[0.6cqw] text-[1.19cqw] leading-snug">Sea freight, Rotterdam to Felixstowe</p>
-            <p className="mt-[1cqw] font-display text-[2.25cqw] leading-none">12,400.00 USDC</p>
+            <p className="mt-[0.8cqw] font-mono text-[1.12cqw] text-[#5a6090]">
+              INV-2026-0438
+            </p>
+            <p className="mt-[0.6cqw] text-[1.19cqw] leading-snug">
+              Sea freight, Rotterdam to Felixstowe
+            </p>
+            <p className="mt-[1cqw] font-display text-[2.25cqw] leading-none">
+              12,400.00 USDC
+            </p>
           </div>
         </div>
 
         {/* Step 2: copied into the wallet. In step 3 it moves aside for Drawee. */}
-        <svg className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden style={{ opacity: between(0.3, 0.47) }}>
-          <path d="M28.5 36 C 38 36, 42 27, 52.4 27" fill="none" stroke="#3a4380" strokeWidth="2" strokeDasharray="6 6" vectorEffect="non-scaling-stroke" />
+        <svg
+          className="pointer-events-none absolute inset-0 size-full"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden
+          style={{ opacity: between(0.3, 0.47) }}
+        >
+          <path
+            d="M28.5 36 C 38 36, 42 27, 52.4 27"
+            fill="none"
+            stroke="#3a4380"
+            strokeWidth="2"
+            strokeDasharray="6 6"
+            vectorEffect="non-scaling-stroke"
+          />
         </svg>
         <div
           className="absolute"
@@ -136,16 +267,26 @@ export function HowItWorks() {
           <Wallet>
             <div className="mt-[0.5cqw] rounded-[0.6cqw] bg-[#141a3a] p-[0.5cqw]">
               <Strip>
-                <span className="block overflow-hidden whitespace-nowrap" style={{ clipPath: `inset(0 calc((1 - ${r(0.3, 0.38)}) * 100%) 0 0)` }}>
+                <span
+                  className="block overflow-hidden whitespace-nowrap"
+                  style={{
+                    clipPath: `inset(0 calc((1 - ${r(0.3, 0.38)}) * 100%) 0 0)`,
+                  }}
+                >
                   {DEMO.attacker}
                 </span>
               </Strip>
             </div>
-            <p className="mt-[1cqw] inline-block rounded-[0.3cqw] bg-[#3d7a55] px-[1cqw] py-[0.5cqw] text-[1.25cqw] font-semibold text-white" style={{ opacity: r(0.38, 0.42) }}>
+            <p
+              className="mt-[1cqw] inline-block rounded-[0.3cqw] bg-[#3d7a55] px-[1cqw] py-[0.5cqw] text-[1.25cqw] font-semibold text-white"
+              style={{ opacity: r(0.38, 0.42) }}
+            >
               ✓ Valid Stellar address
             </p>
             <Amount />
-            <p className="mt-[1.1cqw] rounded-[0.5cqw] bg-[#f2b45a] py-[1.1cqw] text-center text-[1.44cqw] font-semibold text-[#1e2656]">Send 12,400 USDC</p>
+            <p className="mt-[1.1cqw] rounded-[0.5cqw] bg-[#f2b45a] py-[1.1cqw] text-center text-[1.44cqw] font-semibold text-[#1e2656]">
+              Send 12,400 USDC
+            </p>
           </Wallet>
         </div>
 
@@ -160,97 +301,185 @@ export function HowItWorks() {
           }}
         >
           <p className="flex items-baseline gap-[1.2cqw] bg-[#1e2656] px-[2.4cqw] py-[1.3cqw] text-[#e9ecff]">
-            <span className="font-display text-[2.38cqw] leading-none">Drawee</span>
-            <span className="text-[1.25cqw] text-[#c3c9ef]">Who is behind this address?</span>
+            <span className="font-display text-[2.38cqw] leading-none">
+              Drawee
+            </span>
+            <span className="text-[1.25cqw] text-[#c3c9ef]">
+              Who is behind this address?
+            </span>
           </p>
           <div className="px-[2.4cqw] py-[2cqw]">
             <div className="flex items-start justify-between gap-[2cqw]">
               <div className="min-w-0">
-                <p className="text-[1.19cqw] text-[#5a6090]">Pasted from the email</p>
+                <p className="text-[1.19cqw] text-[#5a6090]">
+                  Pasted from the email
+                </p>
                 <Strip className="mt-[0.5cqw] truncate">{DEMO.attacker}</Strip>
               </div>
               <p
                 className="shrink-0 rounded-[0.3cqw] border-[0.18cqw] border-[#b8321f] px-[0.9cqw] py-[0.4cqw] text-[1.31cqw] font-bold tracking-wide text-[#b8321f]"
-                style={{ opacity: r(0.56, 0.58), transform: `scale(calc(1.6 - 0.6 * ${r(0.56, 0.6)}))` }}
+                style={{
+                  opacity: r(0.56, 0.58),
+                  transform: `scale(calc(1.6 - 0.6 * ${r(0.56, 0.6)}))`,
+                }}
               >
                 NOT REGISTERED
               </p>
             </div>
-            <div className="mt-[1.2cqw] flex items-center gap-[1.2cqw] rounded-[0.4cqw] bg-[#f6dcd4] px-[1.6cqw] py-[1.1cqw]" style={{ opacity: r(0.58, 0.62) }}>
+            <div
+              className="mt-[1.2cqw] flex items-center gap-[1.2cqw] rounded-[0.4cqw] bg-[#f6dcd4] px-[1.6cqw] py-[1.1cqw]"
+              style={{ opacity: r(0.58, 0.62) }}
+            >
               <span className="text-[2.25cqw] text-[#b8321f]">⊗</span>
               <div>
-                <p className="font-display text-[2.12cqw] leading-tight text-[#9a2a18]">No company behind this address</p>
-                <p className="text-[1.25cqw] text-[#3a2a12]">No LEI, no registered owner, no verifier.</p>
+                <p className="font-display text-[2.12cqw] leading-tight text-[#9a2a18]">
+                  No company behind this address
+                </p>
+                <p className="text-[1.25cqw] text-[#3a2a12]">
+                  No LEI, no registered owner, no verifier.
+                </p>
               </div>
             </div>
             <hr className="my-[1.6cqw] border-[#e8dcc4]" />
-            <div className="flex items-center gap-[3cqw]" style={{ opacity: r(0.63, 0.67) }}>
+            <div
+              className="flex items-center gap-[3cqw]"
+              style={{ opacity: r(0.63, 0.67) }}
+            >
               <div>
-                <p className="text-[1.19cqw] text-[#5a6090]">Its bound address</p>
-                <Strip className="mt-[0.5cqw]">{short(DEMO.vendor.address)}</Strip>
+                <p className="text-[1.19cqw] text-[#5a6090]">
+                  Its bound address
+                </p>
+                <Strip className="mt-[0.5cqw]">
+                  {short(DEMO.vendor.address)}
+                </Strip>
               </div>
-              <div className="flex-1 rounded-[0.4cqw] bg-[#3d7a55] px-[2cqw] py-[1.6cqw] text-white" style={{ boxShadow: shadow }}>
-                <p className="font-display text-[2.38cqw] leading-tight">{name}</p>
-                <p className="mt-[0.4cqw] font-mono text-[1.12cqw] text-[#d6ecdc]">LEI {lei}</p>
-                <p className="mt-[0.9cqw] inline-block rounded-[0.3cqw] bg-[#2c5e40] px-[1cqw] py-[0.45cqw] text-[1.25cqw] font-semibold">✓ Bound via GLEIF</p>
+              <div
+                className="flex-1 rounded-[0.4cqw] bg-[#3d7a55] px-[2cqw] py-[1.6cqw] text-white"
+                style={{ boxShadow: shadow }}
+              >
+                <p className="font-display text-[2.38cqw] leading-tight">
+                  {name}
+                </p>
+                <p className="mt-[0.4cqw] font-mono text-[1.12cqw] text-[#d6ecdc]">
+                  LEI {lei}
+                </p>
+                <p className="mt-[0.9cqw] inline-block rounded-[0.3cqw] bg-[#2c5e40] px-[1cqw] py-[0.45cqw] text-[1.25cqw] font-semibold">
+                  ✓ Bound via GLEIF
+                </p>
               </div>
             </div>
           </div>
         </div>
 
         {/* Step 4: the wallet pays the bound address; the pasted one is torn up. */}
-        <div className="absolute" style={{ ...at([30, 10, 40, 56]), opacity: toPay, transform: `translateY(calc((1 - ${toPay}) * 6cqh))` }}>
+        <div
+          className="absolute"
+          style={{
+            ...at([30, 10, 40, 56]),
+            opacity: toPay,
+            transform: `translateY(calc((1 - ${toPay}) * 6cqh))`,
+          }}
+        >
           <Wallet>
             <div className="mt-[0.5cqw] flex items-center gap-[1.4cqw] rounded-[0.6cqw] bg-[#141a3a] p-[0.5cqw] pr-[1.4cqw]">
               <Strip className="flex-1">{short(DEMO.vendor.address)}</Strip>
               <span className="text-[1.31cqw] font-semibold">✓ {name}</span>
             </div>
-            <p className="mt-[1cqw] inline-block rounded-[0.3cqw] bg-[#3d7a55] px-[1cqw] py-[0.5cqw] text-[1.25cqw] font-semibold text-white">Bound to LEI {lei}</p>
+            <p className="mt-[1cqw] inline-block rounded-[0.3cqw] bg-[#3d7a55] px-[1cqw] py-[0.5cqw] text-[1.25cqw] font-semibold text-white">
+              Bound to LEI {lei}
+            </p>
             <Amount />
             <p className="mt-[1.1cqw] rounded-[0.5cqw] bg-[#3d7a55] py-[1.1cqw] text-center text-[1.44cqw] font-semibold text-white">
               ✓ Sent to the bound address
             </p>
           </Wallet>
         </div>
-        <div className="absolute" style={{ left: "4%", top: "58%", width: "26%", opacity: r(0.8, 0.84) }}>
-          <p className="inline-block rounded-[0.3cqw] bg-[#c4402a] px-[1cqw] py-[0.5cqw] text-[1.25cqw] font-semibold text-white">⊘ Blocked: belongs to no company</p>
-          <Strip className="mt-[1cqw] w-[85%] text-[#8a8aa0]">{DEMO.attacker.slice(0, 19)}</Strip>
-          <Strip className="ml-[30%] mt-[1.4cqw] w-[70%] text-[#8a8aa0]">{DEMO.attacker.slice(-16)}</Strip>
+        <div
+          className="absolute"
+          style={{
+            left: "4%",
+            top: "58%",
+            width: "26%",
+            opacity: r(0.8, 0.84),
+          }}
+        >
+          <p className="inline-block rounded-[0.3cqw] bg-[#c4402a] px-[1cqw] py-[0.5cqw] text-[1.25cqw] font-semibold text-white">
+            ⊘ Blocked: belongs to no company
+          </p>
+          <Strip className="mt-[1cqw] w-[85%] text-[#8a8aa0]">
+            {DEMO.attacker.slice(0, 19)}
+          </Strip>
+          <Strip className="ml-[30%] mt-[1.4cqw] w-[70%] text-[#8a8aa0]">
+            {DEMO.attacker.slice(-16)}
+          </Strip>
         </div>
         <div
           className="absolute bg-[#fffaf0] p-[1.8cqw]"
-          style={{ left: "74%", top: "17%", width: "18%", boxShadow: shadow, opacity: r(0.86, 0.9), transform: `translateY(calc((1 - ${r(0.86, 0.92)}) * -4cqh))` }}
+          style={{
+            left: "74%",
+            top: "17%",
+            width: "18%",
+            boxShadow: shadow,
+            opacity: r(0.86, 0.9),
+            transform: `translateY(calc((1 - ${r(0.86, 0.92)}) * -4cqh))`,
+          }}
         >
-          <p className="font-display text-[2.5cqw] leading-none text-[#3d7a55]">Paid</p>
-          <p className="mt-[0.8cqw] font-mono text-[1.12cqw] text-[#5a6090]">INV-2026-0438</p>
-          <p className="mt-[0.6cqw] font-display text-[2.0cqw] leading-none">12,400.00 USDC</p>
+          <p className="font-display text-[2.5cqw] leading-none text-[#3d7a55]">
+            Paid
+          </p>
+          <p className="mt-[0.8cqw] font-mono text-[1.12cqw] text-[#5a6090]">
+            INV-2026-0438
+          </p>
+          <p className="mt-[0.6cqw] font-display text-[2.0cqw] leading-none">
+            12,400.00 USDC
+          </p>
           <p className="mt-[0.6cqw] text-[1.19cqw] leading-snug">To {name}</p>
         </div>
       </div>
 
       {/* One line per step, and where we are. */}
-      <div className="absolute inset-x-16 bottom-12">
-        <div className="relative h-9">
+      <div
+        className="screen-caps absolute inset-x-16 bottom-12"
+        style={{ opacity: "var(--a, 1)" }}
+      >
+        <div className="relative h-8">
           {CAPTIONS.map((c, i) => (
-            <p key={c} className="absolute inset-0 font-display text-3xl" style={{ opacity: between(STEPS[i][1] + 0.02, STEPS[i][2]) }}>
+            <p
+              key={c}
+              className="absolute inset-0 font-display text-2xl"
+              style={{ opacity: between(STEPS[i][1] + 0.02, STEPS[i][2]) }}
+            >
               {c}
             </p>
           ))}
         </div>
-        <ol className="mt-4 grid grid-cols-4 gap-3 text-sm">
+        <ol className="mt-3 grid grid-cols-4 gap-3 text-sm">
           {STEPS.map(([label, a, b]) => (
             <li key={label}>
-              <span className="block h-[3px] bg-[#d9c39a]">
-                <span className="block h-full origin-left bg-[#1e2656]" style={{ transform: `scaleX(${r(a - 0.02, a + 0.04)})` }} />
+              <span className="block h-[3px] bg-[var(--cap-track,#d9c39a)]">
+                <span
+                  className="block h-full origin-left bg-[var(--cap-ink,#1e2656)]"
+                  style={{ transform: `scaleX(${r(a - 0.02, a + 0.04)})` }}
+                />
               </span>
               <span className="relative mt-2 block">
-                <span className="text-[#7a6a50]" style={{ opacity: `calc(1 - ${between(a + 0.02, b)})` }}>
+                <span
+                  className="text-[var(--cap-dim,#7a6a50)]"
+                  style={{ opacity: `calc(1 - ${between(a + 0.02, b)})` }}
+                >
                   {label}
                 </span>
-                <span className="absolute left-0 top-0 font-semibold" style={{ opacity: between(a + 0.02, b) }}>
+                <span
+                  className="absolute left-0 top-0 font-semibold"
+                  style={{ opacity: between(a + 0.02, b) }}
+                >
                   {label}
                 </span>
-                <span className="ml-2 text-[#3d7a55]" style={{ opacity: r(b, b + 0.02) }} aria-hidden>
+                <span
+                  className="ml-2 text-[var(--cap-ok,#3d7a55)]"
+                  style={{ opacity: r(b, b + 0.02) }}
+                  aria-hidden
+                >
                   ✓
                 </span>
               </span>

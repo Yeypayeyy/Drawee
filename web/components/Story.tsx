@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
-import { LAND, LENGTH, LOAD_LIMIT_MS, stepOf, textAlpha } from "@/lib/story/config";
+import { LAND, LENGTH, LOAD_LIMIT_MS, smooth, stepOf, textAlpha } from "@/lib/story/config";
 import type { World } from "@/lib/story/world";
 
 type Mode = "poster" | "loading" | "3d";
@@ -86,18 +86,22 @@ export function Story({ children }: { children: React.ReactNode }) {
       const s = Math.max(0, (scrollY - root.current!.offsetTop) / innerHeight);
       world.current?.scroll(s);
       chapters().forEach((el, i) => {
-        const a = textAlpha(i, s);
+        // The screen's captions also leave just before the stage scrolls off, so the bar never sits on the
+        // seam with the next section.
+        const a = el.dataset.keep !== undefined ? Math.min(textAlpha(i, s), 1 - smooth(s, LENGTH - 1.2, LENGTH - 1)) : textAlpha(i, s);
+        // A chapter marked data-keep (How it works) is the laptop screen itself: it stays, only its text fades.
+        el.style.setProperty("--a", String(a));
+        el.inert = a < 0.5;
+        if (el.dataset.keep !== undefined) return el.style.setProperty("--p", String(stepOf(i, s)));
         el.style.opacity = String(a);
         el.style.transform = `translate3d(0, ${(1 - a) * (s < LAND[i] ? 24 : -24)}px, 0)`;
         el.style.visibility = a < 0.01 ? "hidden" : "visible";
-        el.inert = a < 0.5;
         el.style.setProperty("--p", String(stepOf(i, s)));
       });
       const now = currentChapter();
       if (now !== shown) setActive((shown = now));
-      // "How it works" is inside the light laptop screen: the fixed header switches to dark ink there, until
-      // the stage has scrolled away under it.
-      if (s < LENGTH - 0.5) document.documentElement.toggleAttribute("data-light", s > LAND[1] - 0.2 && s < LENGTH - 0.95);
+      // The header sits over the dark room around the laptop: light ink.
+      if (s < LENGTH - 0.5) document.documentElement.removeAttribute("data-light");
       frame = requestAnimationFrame(tick);
     };
 
