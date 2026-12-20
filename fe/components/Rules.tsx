@@ -5,7 +5,6 @@ import { DEMO } from "@/lib/demo";
 import { short } from "@/lib/drawee";
 import { steps } from "@/lib/story/steps";
 import { AgentsScene, progress } from "@/components/Agents";
-import { Reveal } from "@/components/Reveal";
 import type { Lock } from "@/lib/story/lock";
 
 // "Rules that hold", pinned while scroll plays it (the hellonear.xyz pattern): text left, a 3D two-key lock on the
@@ -163,10 +162,9 @@ export function Rules() {
             Someone writes that {DEMO.vendor.name} has a new payout address. On
             Drawee, that is not enough to move a single payment.
           </p>
-          <Reveal>
           <ul className="mt-10 space-y-5">
-            {POINTS.map(([icon, text], i) => (
-              <li key={icon} className="rise flex items-start gap-4" style={{ "--i": i + 2 } as React.CSSProperties}>
+            {POINTS.map(([icon, text]) => (
+              <li key={icon} className="flex items-start gap-4">
                 <span
                   className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-lg shadow-sm"
                   aria-hidden
@@ -177,7 +175,6 @@ export function Rules() {
               </li>
             ))}
           </ul>
-          </Reveal>
         </div>
 
         {/* Right: the 3D lock. Clipped to a panel at first, then the full screen. */}

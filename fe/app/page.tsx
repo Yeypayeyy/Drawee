@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Nav } from "@/components/Nav";
-import { Reveal } from "@/components/Reveal";
 import { Attacks } from "@/components/Attacks";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Rules } from "@/components/Rules";
@@ -65,9 +64,7 @@ export default function Home() {
               exactly what the contract answered.
             </p>
           </div>
-          <Reveal>
-            <Attacks />
-          </Reveal>
+          <Attacks />
         </div>
       </section>
 
@@ -76,16 +73,14 @@ export default function Home() {
         <Image src="/story/desk-night.webp" alt="" fill sizes="100vw" className="object-cover object-bottom" />
         <div className="relative max-w-4xl px-16 pt-20">
           <h2 className="font-display text-7xl leading-[1.02] tracking-tight">What it does not do.</h2>
-          <Reveal>
           <dl className="mt-5 max-w-2xl divide-y divide-white/10">
-            {LIMITS.map(([t, d], i) => (
-              <div key={t} className="rise py-2.5" style={{ "--i": i } as React.CSSProperties}>
+            {LIMITS.map(([t, d]) => (
+              <div key={t} className="py-2.5">
                 <dt className="font-semibold">{t}</dt>
                 <dd className="mt-1 text-sm text-ink-2">{d}</dd>
               </div>
             ))}
           </dl>
-          </Reveal>
           <p className="mt-4 text-xs text-ink-3">
             Demo bindings on testnet. The addresses belong to the Drawee team, not to the companies named.
           </p>

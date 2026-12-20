@@ -158,28 +158,6 @@ button:disabled {
     animation: print 0.6s ease-out;
   }
 }
-/* Reveal (components/Reveal.tsx): blocks rise in once, 60ms apart by --i; the receipt drops onto the bench.
-   Every button gives a small press. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-reveal="wait"] :is(.rise, .drop) {
-    opacity: 0;
-  }
-  [data-reveal="in"] .rise {
-    animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 60ms) both;
-  }
-  [data-reveal="in"] .drop {
-    animation: drop 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
-  }
-  .btn:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-}
-@keyframes rise {
-  from { opacity: 0; transform: translateY(16px); }
-}
-@keyframes drop {
-  from { opacity: 0; transform: translate(40px, -32px) rotate(8deg); }
-}
 @keyframes shake {
   20%, 60% { transform: translateX(-5px); }
   40%, 80% { transform: translateX(5px); }
