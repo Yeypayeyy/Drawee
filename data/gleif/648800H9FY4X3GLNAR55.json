@@ -1,0 +1,127 @@
+{
+  "type": "lei-records",
+  "id": "648800H9FY4X3GLNAR55",
+  "attributes": {
+    "lei": "648800H9FY4X3GLNAR55",
+    "entity": {
+      "legalName": {
+        "name": "OSPREY SHIPPING LIMITED",
+        "language": "en"
+      },
+      "otherNames": [],
+      "transliteratedOtherNames": [],
+      "legalAddress": {
+        "language": "en",
+        "addressLines": [
+          "No 2 Portis Fields Bristol Road",
+          "Portishead"
+        ],
+        "addressNumber": null,
+        "addressNumberWithinBuilding": null,
+        "mailRouting": null,
+        "city": "Bristol",
+        "region": null,
+        "country": "GB",
+        "postalCode": "BS20 6PN"
+      },
+      "headquartersAddress": {
+        "language": "en",
+        "addressLines": [
+          "No 2 Portis Fields Bristol Road",
+          "Portishead"
+        ],
+        "addressNumber": null,
+        "addressNumberWithinBuilding": null,
+        "mailRouting": null,
+        "city": "Bristol",
+        "region": null,
+        "country": "GB",
+        "postalCode": "BS20 6PN"
+      },
+      "registeredAt": {
+        "id": "RA000585",
+        "other": null
+      },
+      "registeredAs": "01440983",
+      "jurisdiction": "GB",
+      "category": "GENERAL",
+      "legalForm": {
+        "id": "H0PO",
+        "other": null
+      },
+      "associatedEntity": {
+        "lei": null,
+        "name": null
+      },
+      "status": "ACTIVE",
+      "expiration": {
+        "date": null,
+        "reason": null
+      },
+      "successorEntity": {
+        "lei": null,
+        "name": null
+      },
+      "successorEntities": [],
+      "creationDate": "1979-08-01T00:00:00Z",
+      "subCategory": null,
+      "otherAddresses": [],
+      "eventGroups": []
+    },
+    "registration": {
+      "initialRegistrationDate": "2026-10-13T13:29:39Z",
+      "lastUpdateDate": "2026-10-13T13:29:39Z",
+      "status": "ISSUED",
+      "nextRenewalDate": "2027-10-13T13:29:39Z",
+      "managingLou": "485100001PLJJ09NZT59",
+      "corroborationLevel": "FULLY_CORROBORATED",
+      "validatedAt": {
+        "id": "RA000585",
+        "other": null
+      },
+      "validatedAs": "01440983",
+      "otherValidationAuthorities": []
+    },
+    "bic": null,
+    "mic": null,
+    "ocid": "gb/01440983",
+    "qcc": "QGBT2E9V9W",
+    "gem": null,
+    "permid": "5046708516",
+    "openSupplyHub": null,
+    "spglobal": [
+      "114929253"
+    ],
+    "conformityFlag": "CONFORMING"
+  },
+  "relationships": {
+    "managing-lou": {
+      "links": {
+        "related": "https://api.gleif.org/api/v1/lei-records/648800H9FY4X3GLNAR55/managing-lou"
+      }
+    },
+    "lei-issuer": {
+      "links": {
+        "related": "https://api.gleif.org/api/v1/lei-records/648800H9FY4X3GLNAR55/lei-issuer"
+      }
+    },
+    "field-modifications": {
+      "links": {
+        "related": "https://api.gleif.org/api/v1/lei-records/648800H9FY4X3GLNAR55/field-modifications"
+      }
+    },
+    "direct-parent": {
+      "links": {
+        "reporting-exception": "https://api.gleif.org/api/v1/lei-records/648800H9FY4X3GLNAR55/direct-parent-reporting-exception"
+      }
+    },
+    "ultimate-parent": {
+      "links": {
+        "reporting-exception": "https://api.gleif.org/api/v1/lei-records/648800H9FY4X3GLNAR55/ultimate-parent-reporting-exception"
+      }
+    }
+  },
+  "links": {
+    "self": "https://api.gleif.org/api/v1/lei-records/648800H9FY4X3GLNAR55"
+  }
+}
