@@ -1,17 +1,18 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
-import { LAND, LENGTH, LOAD_LIMIT_MS, NAMES, SKIP_TO, stepOf, textAlpha } from "@/lib/story/config";
+import { LAND, LENGTH, LOAD_LIMIT_MS, stepOf, textAlpha } from "@/lib/story/config";
 import type { World } from "@/lib/story/world";
 
 type Mode = "poster" | "loading" | "3d";
 
 /**
- * The landing as one scroll story. The server sends the poster version (chapters stacked, one still each).
+ * The top of the landing as a scroll story: the hero, then "How it works" inside the laptop screen. The rest of
+ * the page is plain sections after it. The server sends the poster version (chapters stacked, one still each).
  * When the browser is idle the Three.js world loads behind it; once ready, the chapters become overlays on a
  * sticky stage and scroll drives the camera. Scroll stays native (Lenis only smooths the wheel).
  * Stays poster: reduced motion, data saver, no WebGL, slow load, low frame rate, or the reader is already past
- * chapter 1. Test switches: ?mode=3d|poster, ?bab=N (chapter, 1-7).
+ * chapter 1. Test switches: ?mode=3d|poster, ?bab=N (chapter, 1-2).
  */
 export function Story({ children }: { children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
@@ -94,8 +95,9 @@ export function Story({ children }: { children: React.ReactNode }) {
       });
       const now = currentChapter();
       if (now !== shown) setActive((shown = now));
-      // Chapters 2 and 3 are inside the light laptop screen: the fixed header switches to dark ink there.
-      document.documentElement.toggleAttribute("data-light", s > LAND[1] - 0.2 && s < LAND[2] + 1.1);
+      // "How it works" is inside the light laptop screen: the fixed header switches to dark ink there, until
+      // the stage has scrolled away under it.
+      if (s < LENGTH - 0.5) document.documentElement.toggleAttribute("data-light", s > LAND[1] - 0.2 && s < LENGTH - 0.95);
       frame = requestAnimationFrame(tick);
     };
 
@@ -113,26 +115,40 @@ export function Story({ children }: { children: React.ReactNode }) {
 
   useEffect(() => world.current?.pause(paused), [paused]);
 
-  const go = (i: number) => {
-    const top = (root.current?.offsetTop ?? 0) + LAND[i] * innerHeight;
-    if (lenis) lenis.scrollTo(top, { duration: 2 });
-    else scrollTo({ top, behavior: "smooth" });
-  };
+  // Poster version: the fixed header turns dark ink while a light chapter sits under it.
+  useEffect(() => {
+    if (mode !== "poster") return;
+    const light = stage.current?.querySelector(".chapter.light");
+    if (!light) return;
+    const io = new IntersectionObserver(([e]) => document.documentElement.toggleAttribute("data-light", e.isIntersecting), {
+      rootMargin: "0px 0px -95% 0px",
+    });
+    io.observe(light);
+    return () => io.disconnect();
+  }, [mode]);
 
-  // In 3D the chapters are overlays, so nav links like /#break go to the chapter's landing position.
+  // In 3D the chapters are overlays, so a link like /#how goes to the chapter's landing position.
   useEffect(() => {
     if (mode !== "3d") return;
     const onClick = (e: MouseEvent) => {
-      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="/#"], a[href^="#"]');
-      const id = a?.getAttribute("href")?.split("#")[1];
+      const id = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="/#"], a[href^="#"]')?.getAttribute("href")?.split("#")[1];
       const i = Array.from(stage.current?.querySelectorAll(".chapter") ?? []).findIndex((c) => c.id === id);
       if (!id || i < 0) return;
       e.preventDefault();
-      go(i);
+      const top = (root.current?.offsetTop ?? 0) + LAND[i] * innerHeight;
+      if (lenis) lenis.scrollTo(top, { duration: 2 });
+      else scrollTo({ top, behavior: "smooth" });
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
   });
+
+  const skip = () => {
+    const next = root.current?.nextElementSibling as HTMLElement | null;
+    if (!next) return;
+    if (lenis) lenis.scrollTo(next, { duration: 2 });
+    else next.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
     <div ref={root} className="story" data-mode={mode} style={mode === "3d" ? { height: `${LENGTH * 100}lvh` } : undefined}>
@@ -140,31 +156,11 @@ export function Story({ children }: { children: React.ReactNode }) {
         {children}
         {mode === "3d" && (
           <>
-            <nav aria-label="Story chapters" className="story-ui absolute right-8 top-1/2 z-40 -translate-y-1/2">
-              <ol className="flex flex-col items-end gap-1">
-                {NAMES.map((c, i) => (
-                  <li key={c}>
-                    <button
-                      onClick={() => go(i)}
-                      aria-current={i === active ? "step" : undefined}
-                      className="group flex items-center gap-3 py-1.5 text-xs text-ink-2"
-                    >
-                      <span className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{c}</span>
-                      <span className={`block h-px transition-all group-hover:w-8 group-hover:bg-ink ${i === active ? "w-8 bg-ink" : "w-4 bg-ink-3"}`} />
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </nav>
             <div className="story-ui absolute bottom-6 inset-x-16 z-40 flex justify-between text-sm text-ink-2">
-              {active < SKIP_TO ? (
-                <button onClick={() => go(SKIP_TO)} className="hover:text-ink">
-                  ↓ Skip the story
-                </button>
-              ) : (
-                <span />
-              )}
-              {active < LAND.length - 1 && (
+              <button onClick={skip} className="hover:text-ink">
+                ↓ Skip the story
+              </button>
+              {active === 0 && (
                 <button
                   onClick={() => setPaused((p) => !p)}
                   aria-pressed={paused}
