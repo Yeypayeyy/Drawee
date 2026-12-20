@@ -99,7 +99,7 @@ export function Rules() {
   }, []);
 
   return (
-    <section id="rules" ref={ref} className="light relative h-[420vh] bg-[#f7f7f5] text-ink">
+    <section id="rules" ref={ref} className="light relative h-[420vh] bg-[#e2c08a] text-ink">
       <div className="sticky top-0 h-screen overflow-hidden">
         {/* Left: the claim. Leaves to the left as the picture opens. */}
         <div
@@ -130,8 +130,8 @@ export function Rules() {
             clipPath: `inset(calc(12vh * (1 - ${open})) 0 calc(8vh * (1 - ${open})) calc(46vw * (1 - ${open})) round calc(2rem * (1 - ${open})) 0 0 calc(2rem * (1 - ${open})))`,
           }}
         >
-          <div ref={stage} className="absolute inset-0">
-            <Image src="/story/clay-harbour.webp" alt="" fill unoptimized className="object-cover" />
+          <div ref={stage} className="absolute inset-0 bg-[#f3dfb4]">
+            <Image src="/story/paper-harbour.webp" alt="" fill unoptimized className="object-cover" />
           </div>
           {/* The cards: a layer wider than the screen that pans left as the picture opens. */}
           <div className="absolute inset-y-0 left-0 w-[130vw]" style={{ transform: `translateX(calc(${pan} * -30vw))` }}>
