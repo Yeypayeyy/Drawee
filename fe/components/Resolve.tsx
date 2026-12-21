@@ -31,6 +31,8 @@ export function Resolve({ pay = false, card = true, start = DEMO.vendor.address 
   useEffect(() => {
     if (!ok) return setView(undefined);
     let live = true;
+    // Never show the last company against a new address while the contract is still answering.
+    setView(undefined);
     setError("");
     resolve(a)
       .then((v) => {
@@ -78,11 +80,15 @@ export function Resolve({ pay = false, card = true, start = DEMO.vendor.address 
             {short(a, 4, 4)} is in nobody&apos;s record. No company is bound to it, so do not pay it.
           </p>
         )}
-        {view && <Reveal key={`${a}:${view.lei}:${view.status}:${view.payout}`}><Facts v={view} /></Reveal>}
+        {view && (
+          <Reveal key={a}>
+            <Facts v={view} />
+          </Reveal>
+        )}
         {pay && view && <PayBox view={view} />}
       </div>
       {card && view !== undefined && (
-        <Cheque key={`${a}:${view?.lei}:${view?.status}:${view?.payout}`} state={chequeState(view)} payee={view?.legalName ?? a} lei={view?.lei} className="resolve-cheque" />
+        <Cheque key={a} state={chequeState(view)} payee={view?.legalName ?? a} lei={view?.lei} className="resolve-cheque" />
       )}
     </div>
   );
