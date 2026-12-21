@@ -10,10 +10,11 @@ const LINKS = [
   ["Limits", "/#limits"],
 ];
 
+/** The bar gets its background once the page's [data-nav-end] element scrolls away. */
 export function Nav() {
   const [pastHero, setPastHero] = useState(false);
   useEffect(() => {
-    const heroEnd = document.querySelector(".story-hero-end");
+    const heroEnd = document.querySelector("[data-nav-end]");
     if (!heroEnd) return;
     const io = new IntersectionObserver(([entry]) => setPastHero(!entry.isIntersecting), { rootMargin: "-64px 0px 0px 0px" });
     io.observe(heroEnd);

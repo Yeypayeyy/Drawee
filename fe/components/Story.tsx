@@ -185,7 +185,7 @@ export function Story({ children }: { children: React.ReactNode }) {
           </>
         )}
       </div>
-      <div className="story-hero-end" aria-hidden="true" />
+      <div data-nav-end className="story-hero-end" aria-hidden="true" />
     </div>
   );
 }
