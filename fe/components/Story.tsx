@@ -84,7 +84,9 @@ export function Story({ children }: { children: React.ReactNode }) {
     const chapters = () => Array.from(stage.current?.querySelectorAll<HTMLElement>(".chapter") ?? []);
     let shown = -1;
     const tick = () => {
-      const s = Math.max(0, (scrollY - root.current!.offsetTop) / innerHeight);
+      // Leaving the page empties the refs a moment before this effect is cleaned up.
+      if (!root.current) return;
+      const s = Math.max(0, (scrollY - root.current.offsetTop) / innerHeight);
       world.current?.scroll(s);
       chapters().forEach((el, i) => {
         // The screen's captions also leave just before the stage scrolls off, so the bar never sits on the

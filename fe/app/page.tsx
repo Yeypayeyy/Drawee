@@ -3,18 +3,20 @@ import Link from "next/link";
 import { Nav } from "@/components/Nav";
 import { Reveal } from "@/components/Reveal";
 import { Attacks } from "@/components/Attacks";
+import { Footer } from "@/components/Footer";
 import { HowItWorks } from "@/components/HowItWorks";
 import { LampButton } from "@/components/LampButton";
+import { Limits } from "@/components/Limits";
 import { Rules } from "@/components/Rules";
 import { Story } from "@/components/Story";
-import { CONTRACT_ID, REPO_URL, contractUrl, short } from "@/lib/drawee";
+import { CONTRACT_ID, contractUrl, short } from "@/lib/drawee";
 
 const Section = ({ children }: { children: React.ReactNode }) => (
   <section className="chapter relative flex min-h-screen items-center overflow-hidden pt-16">
     <div className="poster-only poster-frame">
       <div>
         <Image src="/story/hero-hd.webp" alt="" fill priority sizes="100vw" quality={90} />
-        <Image src="/story/hero-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="white-only" />
+        <Image src="/story/hero-white-2.webp" alt="" fill sizes="100vw" quality={90} className="white-only" />
         <LampButton style={{ left: "40.7%", top: "46.5%", width: "15.9%", height: "43.5%" }} />
       </div>
     </div>
@@ -22,13 +24,6 @@ const Section = ({ children }: { children: React.ReactNode }) => (
     <div className="pointer-events-none relative w-full px-16 py-10 *:pointer-events-auto">{children}</div>
   </section>
 );
-
-const LIMITS = [
-  ["Testnet only.", "Stellar testnet and Circle's test USDC. No real money moves."],
-  ["One verifier key, for now.", "In production a GLEIF LOU or a vLEI holder signs, so the signer can prove they act for the company."],
-  ["Not renewed is not fraud.", "A lapsed LEI often means a fee was not paid. Drawee stops automatic payment and asks you to check another way."],
-  ["It checks the address, not the invoice.", "A real company can still send a wrong invoice."],
-];
 
 export default function Home() {
   return (
@@ -84,58 +79,20 @@ export default function Home() {
       </section>
 
       {/* Limits: back at the desk from the opening, at night. */}
-      <section id="limits" className="relative h-screen min-h-[52rem] overflow-hidden bg-paper">
-        <Image src="/story/desk-night-off-hd.webp" alt="" fill sizes="100vw" quality={90} className="object-cover object-bottom" />
+      <section id="limits" className="relative min-h-screen overflow-hidden bg-[#111727]">
+        <Image src="/story/desk-end-off.webp" alt="" fill sizes="100vw" quality={90} className="object-cover object-bottom" />
         <Reveal className="pointer-events-none absolute inset-0">
-          <Image src="/story/desk-night-hd.webp" alt="" fill sizes="100vw" quality={90} className="lamp-on object-cover object-bottom" />
-          <Image src="/story/desk-night-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="lamp-on white-only object-cover object-bottom" />
+          <Image src="/story/desk-end.webp" alt="" fill sizes="100vw" quality={90} className="lamp-on object-cover object-bottom" />
+          <Image src="/story/desk-end-white.webp" alt="" fill sizes="100vw" quality={90} className="lamp-on white-only object-cover object-bottom" />
         </Reveal>
-        <div className="relative max-w-4xl px-16 pt-20">
-          <h2 className="font-display text-7xl leading-[1.02] tracking-tight">What it does not do.</h2>
+        <div className="relative px-5 pb-32 pt-28 md:px-16">
+          <h2 className="font-display text-5xl leading-[1.02] tracking-tight md:text-7xl">What it does not do.</h2>
           <Reveal>
-          <dl className="mt-5 max-w-2xl divide-y divide-white/10">
-            {LIMITS.map(([t, d], i) => (
-              <div key={t} className="rise py-2.5" style={{ "--i": i } as React.CSSProperties}>
-                <dt className="font-semibold">{t}</dt>
-                <dd className="mt-1 text-sm text-ink-2">{d}</dd>
-              </div>
-            ))}
-          </dl>
+            <Limits />
           </Reveal>
-          <p className="mt-4 text-xs text-ink-3">
-            Demo bindings on testnet. The addresses belong to the Drawee team, not to the companies named.
-          </p>
-          <div className="mt-6 flex gap-3">
-            <Link href="/app" className="btn btn-light">
-              Open the app
-            </Link>
-            <a href={`${REPO_URL}#readme`} className="btn btn-dark">
-              Read the README
-            </a>
-          </div>
         </div>
-        <Footer />
       </section>
+      <Footer lamp />
     </>
-  );
-}
-
-function Footer() {
-  // Sits on the dark strip under the desk.
-  return (
-    <footer className="absolute inset-x-0 bottom-0 flex items-center justify-between px-16 py-6 text-sm text-[var(--cream)]">
-      <span className="font-display text-xl">Drawee</span>
-      <a href={contractUrl} target="_blank" rel="noreferrer" className="font-mono text-xs text-[var(--sand)] hover:text-white">
-        registry {short(CONTRACT_ID, 6, 4)} · Stellar testnet
-      </a>
-      <span className="flex gap-6">
-        <a href={REPO_URL} className="hover:text-white">
-          GitHub
-        </a>
-        <a href="https://www.gleif.org/en/lei-data/gleif-api" className="hover:text-white">
-          GLEIF data
-        </a>
-      </span>
-    </footer>
   );
 }

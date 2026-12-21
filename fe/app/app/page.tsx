@@ -1,3 +1,4 @@
+import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { Resolve } from "@/components/Resolve";
 
@@ -12,10 +13,8 @@ export default function App() {
           sends to the bound address, never to a string from an email.
         </p>
         <Resolve pay />
-        <p className="mt-16 text-xs text-ink-3">
-          Stellar testnet. Demo bindings: the addresses belong to the Drawee team, not to the companies named.
-        </p>
       </main>
+      <Footer />
     </>
   );
 }
