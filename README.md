@@ -10,6 +10,9 @@ taken from the public LEI register (GLEIF).
 
 **Users:** finance staff paying vendor invoices in USDC, and AI agents that pay companies (they call `pay(lei)`, not an address).
 
+**Any industry.** The payee can be any company with an LEI: a factory, an agency, a software vendor. The demo uses a shipping
+company, Osprey Shipping, only as one concrete example; nothing in the contract is specific to shipping.
+
 > Testnet only. The demo bindings are **testnet bindings made by this project, not addresses owned by these companies.**
 
 ## Run it

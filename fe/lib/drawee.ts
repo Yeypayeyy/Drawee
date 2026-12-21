@@ -54,6 +54,8 @@ export function contractError(e: unknown): string {
 
 /** `pay` itself only fails with these codes; any other code comes from the USDC token (no balance, no trustline). */
 export function payError(e: unknown): string {
+  if (/Account not found/.test(String(e)))
+    return "this wallet is not active on testnet yet. Switch Freighter to Testnet, fund it with Friendbot, then add testnet USDC.";
   const m = String((e as Error)?.message ?? e).match(/Error\(Contract, #(\d+)\)/);
   return m && ![2, 5, 6, 11].includes(+m[1])
     ? `USDC token refused (#${m[1]}): the payer has no USDC balance or no trustline`

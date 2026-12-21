@@ -39,7 +39,7 @@ const CAPTIONS = [
   "The vendor's payout wallet has changed. Or so the email says.",
   "The wallet checks the format, not the owner.",
   "Drawee asks who is behind the address.",
-  "The 12,400 USDC go to the company, not to a stranger.",
+  "The USDC goes to the company. Any company with an LEI works.",
 ];
 
 /** Paper torn on both short ends. */

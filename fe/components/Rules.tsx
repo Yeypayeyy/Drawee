@@ -173,7 +173,9 @@ export function Rules() {
           </Reveal>
           <p className="mt-6 text-lg text-ink-2">
             Someone writes that {DEMO.vendor.name} has a new payout address. On
-            Drawee, that is not enough to move a single payment.
+            Drawee, that is not enough to move a single payment. The same rules
+            hold for any company with an LEI: a factory, an agency, a software
+            vendor.
           </p>
           <Reveal>
           <ul className="mt-10 space-y-5">
