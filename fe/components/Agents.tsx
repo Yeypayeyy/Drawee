@@ -7,7 +7,8 @@ import { steps } from "@/lib/story/steps";
 
 // Chapter 4, "Agents", played inside the pinned Rules section after chapter 3 is done, all by scroll: the screen
 // goes black, the night harbour appears with its lights off, the lights come on, then the text and the warm screen
-// arrive, the agent's pay(LEI) call types itself, and the contract's three possible answers land one by one.
+// arrive, the agent's pay(LEI) call types itself, the crane sets its container down as the
+// payment lands, and the contract's two refusals follow.
 // Its progress is --q, set by Rules on the section.
 
 /** Chapter 3 takes this many screens of scroll; chapter 4 takes the rest of the section. */
@@ -23,6 +24,7 @@ export function progress(el: HTMLElement) {
 }
 
 const { r } = steps(0, "--q");
+const LIGHT = r(0.16, 0.42);
 
 const CODE = `registry.pay(
   agent,
@@ -65,16 +67,41 @@ export function AgentsScene() {
 
   return (
     <div ref={ref} className="pointer-events-none absolute inset-0">
-      {/* The harbour appears out of the black, dark, and grows bright as you scroll, before any text arrives. */}
-      <Image src="/story/agents-harbour-off.webp" alt="" fill sizes="100vw" className="object-cover" style={{ opacity: r(0.02, 0.14) }} />
-      <Image
-        src="/story/agents-harbour.webp"
-        alt="A paper-cut container harbour at night, a crane lowering a container"
-        fill
-        sizes="100vw"
-        className="object-cover"
-        style={{ opacity: r(0.16, 0.42) }}
-      />
+      {/* The harbour appears out of the black, dark, and grows bright as you scroll, before any text arrives. This box
+          has the picture's own shape and covers the screen, so the load can be placed on it in percent. */}
+      <div className="absolute left-1/2 top-1/2 aspect-[1184/604] w-[max(100vw,calc(100vh*1184/604))] -translate-x-1/2 -translate-y-1/2">
+        <Image src="/story/agents-quay-off-hd.webp" alt="" fill sizes="100vw" quality={90} style={{ opacity: r(0.02, 0.14) }} />
+        <Image
+          src="/story/agents-quay-hd.webp"
+          alt="A paper-cut container harbour at night, a crane lowering a container"
+          fill
+          sizes="100vw"
+          quality={90}
+          style={{ opacity: LIGHT }}
+        />
+        <Image src="/story/agents-quay-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="white-only" style={{ opacity: LIGHT }} />
+        {/* The crane's load. It comes down onto the stack as the payment lands, and the two refusals after it move
+            nothing. The box starts at the tip of the crane and clips the cable there. */}
+        <div className="absolute left-[60.39%] top-[18.38%] h-[50%] w-[13.51%] overflow-hidden">
+          {["agents-load", "agents-load-white"].map((name, i) => (
+            <Image
+              key={name}
+              src={`/story/${name}.webp`}
+              alt=""
+              width={480}
+              height={672}
+              unoptimized
+              className={`${i ? "white-only" : "warm-only"} absolute left-0 w-full max-w-none will-change-transform`}
+              style={{
+                top: `${(-61 / 302) * 100}%`,
+                opacity: r(0.02, 0.14),
+                filter: `brightness(calc(0.32 + 0.68 * ${LIGHT}))`,
+                transform: `translateY(calc(${(-38 / 224) * 100}% + ${(74 / 224) * 100}% * ${r(0.7, 0.8)}))`,
+              }}
+            />
+          ))}
+        </div>
+      </div>
 
       <div className="absolute left-16 top-1/2 w-[38rem] -translate-y-1/2 pt-10 text-[#f2f4ff]">
         <h2 className="font-display text-7xl leading-[1.02] tracking-tight" style={appear(0.46)}>
@@ -85,7 +112,7 @@ export function AgentsScene() {
           the contract finds the bound address itself.
         </p>
         <div
-          className="mt-8 rounded-2xl bg-[#fff4dc] p-7 font-mono text-sm text-[#0b1026] shadow-[0_0_60px_#e9a54a55]"
+          className="mt-8 rounded-2xl bg-[var(--cream)] p-7 font-mono text-sm text-[#0b1026] shadow-[0_0_60px_var(--glow)]"
           style={appear(0.56)}
         >
           {/* Full height from the start, so the panel does not grow while the call types. */}
@@ -95,7 +122,7 @@ export function AgentsScene() {
             </pre>
             <pre ref={code} className="col-start-1 row-start-1" aria-label={CODE} />
           </div>
-          <div className="mt-5 space-y-1.5 border-t border-[#e8c88e] pt-5">
+          <div className="mt-5 space-y-1.5 border-t border-[var(--seam)] pt-5">
             {RESULTS.map(([t, c, a]) => (
               <p key={t} className={c} style={appear(a)}>
                 {t}

@@ -14,6 +14,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { isWhite } from "@/lib/lamp";
 import { MIN_FPS, flight, screenBox, smooth } from "./config";
 
 const FOV = 38;
@@ -64,6 +65,27 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
 
   let room: Mesh | undefined, lamp: Mesh | undefined, laptop: Mesh | undefined;
   const screen = host.querySelector<HTMLElement>("[data-screen]");
+  const lampButton = host.querySelector<HTMLElement>("[data-lamp-button]");
+
+  // The white light: each picture has a white-lit copy lying exactly on it, faded in by `white` (0 warm, 1 white).
+  // The copies load on the first switch, or at the start when white was saved.
+  let white = 0;
+  let flick = 1; // Seconds since the last switch; the bulb stutters in the first half second.
+  let wasWhite = isWhite();
+  let copies: Mesh[] | undefined;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const loadCopies = async () => {
+    const from = [room!, lamp!, laptop!];
+    const maps = await Promise.all(["desk-room", "desk-lamp", "desk-laptop"].map((n) => load(`/story/${n}-white.webp`)));
+    copies = from.map((m, i) => {
+      const c = new Mesh(m.geometry, new MeshBasicMaterial({ map: maps[i], transparent: true, depthWrite: false, opacity: 0 }));
+      c.renderOrder = m.renderOrder + 0.5;
+      m.add(c);
+      return c;
+    });
+    (copies[0].material as MeshBasicMaterial).color.set("#d6d6d6");
+  };
+  let loadingCopies: Promise<void> | undefined;
   let ready = false;
   let glassW = 1, glassH = 1;
 
@@ -104,7 +126,7 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     room.lookAt(DESK.p);
     room.renderOrder = -1;
     (room.material as MeshBasicMaterial).color.set("#d6d6d6");
-    // Lamp and laptop stand where public/story/hero.webp (the poster) has them, but nearer the camera, so they
+    // Lamp and laptop stand where public/story/hero-hd.webp (the poster) has them, but nearer the camera, so they
     // look the same at rest and move apart as the camera flies in. Pixel spots are in the 1376x768 room image.
     const rw = (room.geometry as PlaneGeometry).parameters.width * room.scale.x;
     const rh = (room.geometry as PlaneGeometry).parameters.height * room.scale.y;
@@ -120,6 +142,11 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     const lg = (laptop.geometry as PlaneGeometry).parameters;
     glassW = (GLASS.u1 - GLASS.u0) * lg.width * laptop.scale.x;
     glassH = (GLASS.v1 - GLASS.v0) * lg.height * laptop.scale.x;
+    lamp.renderOrder = 2;
+    if (wasWhite) {
+      await (loadingCopies = loadCopies());
+      white = 1;
+    }
     ready = true;
     o.ready();
   }
@@ -173,7 +200,37 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     const breathe = paused ? 0 : Math.sin(time * 0.6) * 0.04 * calm;
     cam.position.set(p.x + mouse.x * 0.3 * calm, p.y - mouse.y * 0.2 * calm + breathe, p.z);
     cam.lookAt(look.x + mouse.x * 0.1 * calm, look.y - mouse.y * 0.06 * calm, look.z);
+
+    const on = isWhite();
+    if (on !== wasWhite) {
+      wasWhite = on;
+      flick = 0;
+    }
+    if (on) loadingCopies ??= loadCopies().catch((e) => console.error("[story] white light:", e));
+    flick += dt;
+    if (copies) {
+      white = still ? Number(on) : white + (Number(on) - white) * Math.min(1, dt * 6);
+      for (const c of copies) (c.material as MeshBasicMaterial).opacity = white;
+    }
+    // Off, on, off, on: two short dips of the lamp as it switches.
+    const dip = !still && (flick < 0.09 || (flick > 0.17 && flick < 0.24)) ? 0.45 : 1;
+    for (const m of [lamp, copies?.[1]]) if (m) (m.material as MeshBasicMaterial).color.setScalar(dip);
     renderer.render(scene, cam);
+
+    if (lampButton && lamp) {
+      // Only while the desk is in view: once the camera moves the hero is over.
+      const near = u < 0.02;
+      lampButton.style.visibility = near ? "visible" : "hidden";
+      if (near) {
+        cam.updateMatrixWorld();
+        const lg = (lamp.geometry as PlaneGeometry).parameters;
+        const w = lg.width * lamp.scale.x, h = lg.height * lamp.scale.y;
+        tmp.copy(lamp.position).add(v3(-w / 2, h / 2, 0)).project(cam);
+        const x = ((tmp.x + 1) / 2) * innerWidth, y = ((1 - tmp.y) / 2) * innerHeight;
+        tmp.copy(lamp.position).add(v3(w / 2, -h / 2, 0)).project(cam);
+        lampButton.style.cssText = `visibility:visible;left:${x}px;top:${y}px;width:${((tmp.x + 1) / 2) * innerWidth - x}px;height:${((1 - tmp.y) / 2) * innerHeight - y}px`;
+      }
+    }
 
     // The HTML screen follows the glass: project its corners and move the box (laid out at its landed size,
     // SCREEN_BOX) onto them. The camera ends square on, so at landing this is the identity.

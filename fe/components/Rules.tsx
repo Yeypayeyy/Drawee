@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { DEMO } from "@/lib/demo";
 import { short } from "@/lib/drawee";
 import { steps } from "@/lib/story/steps";
 import { AgentsScene, progress } from "@/components/Agents";
+import { Reveal } from "@/components/Reveal";
 import type { Lock } from "@/lib/story/lock";
 
 // "Rules that hold", pinned while scroll plays it (the hellonear.xyz pattern): text left, a 3D two-key lock on the
@@ -144,7 +145,7 @@ export function Rules() {
     <section
       id="rules"
       ref={ref}
-      className="light relative h-[800vh] bg-[#fbf7ef] text-ink"
+      className="light relative h-[800vh] bg-[var(--page)] text-ink"
     >
       <div className="sticky top-0 h-screen overflow-hidden">
         {/* Left: the claim. Leaves to the left as the picture opens. */}
@@ -155,16 +156,29 @@ export function Rules() {
             opacity: `calc(1 - ${r(0.14, 0.26)})`,
           }}
         >
-          <h2 className="font-display text-7xl leading-[1.02] tracking-tight">
-            An address cannot change quietly.
-          </h2>
+          <Reveal>
+            <h2 className="font-display text-7xl leading-[1.02] tracking-tight">
+              <span className="sr-only">An address cannot change quietly.</span>
+              <span aria-hidden="true">
+                {/* The spaces stay between the masks: inside an inline-block they would collapse. */}
+                {"An address cannot change quietly.".split(" ").map((word, i) => (
+                  <Fragment key={word}>
+                    <span className="word-mask">
+                      <span className="word" style={{ "--i": i } as React.CSSProperties}>{word}</span>
+                    </span>{" "}
+                  </Fragment>
+                ))}
+              </span>
+            </h2>
+          </Reveal>
           <p className="mt-6 text-lg text-ink-2">
             Someone writes that {DEMO.vendor.name} has a new payout address. On
             Drawee, that is not enough to move a single payment.
           </p>
+          <Reveal>
           <ul className="mt-10 space-y-5">
-            {POINTS.map(([icon, text]) => (
-              <li key={icon} className="flex items-start gap-4">
+            {POINTS.map(([icon, text], i) => (
+              <li key={icon} className="rise flex items-start gap-4" style={{ "--i": i + 2 } as React.CSSProperties}>
                 <span
                   className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-lg shadow-sm"
                   aria-hidden
@@ -175,6 +189,7 @@ export function Rules() {
               </li>
             ))}
           </ul>
+          </Reveal>
         </div>
 
         {/* Right: the 3D lock. Clipped to a panel at first, then the full screen. */}
@@ -184,14 +199,21 @@ export function Rules() {
             clipPath: `inset(calc(12vh * (1 - ${open})) 0 calc(8vh * (1 - ${open})) calc(46vw * (1 - ${open})) round calc(2rem * (1 - ${open})) 0 0 calc(2rem * (1 - ${open})))`,
           }}
         >
-          <div ref={stage} className="absolute inset-0 bg-[#f3dfb4]">
+          <div ref={stage} className="absolute inset-0 bg-[var(--sand)]">
             {/* The paper scene sits on a white floor: multiply turns that white into the dune orange, the toys keep their colours. */}
             <Image
               src="/story/paper-harbour.webp"
               alt=""
               fill
               unoptimized
-              className="object-cover mix-blend-multiply brightness-[1.09]"
+              className="warm-only object-cover mix-blend-multiply brightness-[1.09]"
+            />
+            <Image
+              src="/story/paper-harbour-white.webp"
+              alt=""
+              fill
+              unoptimized
+              className="white-only object-cover mix-blend-multiply"
             />
           </div>
           {/* The cards: a layer wider than the screen that pans left as the picture opens. */}

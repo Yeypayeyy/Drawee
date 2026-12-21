@@ -50,7 +50,7 @@ Refusals for missing signatures (5, 6) are sent, so they have a failed transacti
 ```
 sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 19 unit tests in src/test.rs
 be/   verifier (verify.ts), demo script (demo.ts), real GLEIF records (data/gleif/*.json)
-fe/   Next.js app: landing, /app (paste an address, then pay), "Try to break it" tiles (server keys in fe/.env.local)
+fe/   Next.js app: landing, /app (paste an address, then pay), "Try to break it" attacks (server keys in fe/.env.local)
 ```
 
 The registry binds one LEI to one payout address:
@@ -80,6 +80,7 @@ Shared registry (used by the web app, real Circle testnet USDC `CBIELTK6YBZJU5UP
 |---|---|
 | Registry deployed (wasm sha256 `9a834e5e…bbf32d`) | [5ec39821…](https://stellar.expert/explorer/testnet/tx/5ec3982151a9c17b8e2ca8eb379837d7f98ab91fc7d02f650c53e744c749daf5) |
 | Bind Osprey Shipping Limited (648800H9FY4X3GLNAR55), vendor in the app | [c8613e14…](https://stellar.expert/explorer/testnet/tx/c8613e14adcdb5df02ff84837f255b05eb08284d95de7c14666f73ba08c04643) |
+| Pay Osprey 1 USDC by LEI from `/app` (demo account) | [5ea1dcf0…](https://stellar.expert/explorer/testnet/tx/5ea1dcf0683c376c41666e9d96be60337604d90baa66375e60a51dabfb7bab81) |
 | Bind PT Perdana Lintas Samudra (926900B3A5F7650E3741), keeps a change pending | [55e1b4fa…](https://stellar.expert/explorer/testnet/tx/55e1b4fa99cfc14ff87d182c7e2e5ae799b438d107c4db320683f25deef97d57) |
 | Bind PT Gedung Konstruksi Indonesia (926900DD8E2DBB318852), "claim twice" tile | [af87c6be…](https://stellar.expert/explorer/testnet/tx/af87c6be13f68731c502d17f960d24e4cbe821db03e3a919b38acda439bc0341) |
 | Second claim on it → `Frozen` | [361e6a4a…](https://stellar.expert/explorer/testnet/tx/361e6a4aff9dbf898ce48fcedc17577c8cb0e9708300142678da6c9e1eb8c8b4) |

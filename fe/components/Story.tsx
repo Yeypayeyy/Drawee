@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
 import { LAND, LENGTH, LOAD_LIMIT_MS, smooth, stepOf, textAlpha } from "@/lib/story/config";
+import { LampButton } from "@/components/LampButton";
 import type { World } from "@/lib/story/world";
 
 type Mode = "poster" | "loading" | "3d";
@@ -83,7 +84,9 @@ export function Story({ children }: { children: React.ReactNode }) {
     const chapters = () => Array.from(stage.current?.querySelectorAll<HTMLElement>(".chapter") ?? []);
     let shown = -1;
     const tick = () => {
-      const s = Math.max(0, (scrollY - root.current!.offsetTop) / innerHeight);
+      // Leaving the page empties the refs a moment before this effect is cleaned up.
+      if (!root.current) return;
+      const s = Math.max(0, (scrollY - root.current.offsetTop) / innerHeight);
       world.current?.scroll(s);
       chapters().forEach((el, i) => {
         // The screen's captions also leave just before the stage scrolls off, so the bar never sits on the
@@ -158,6 +161,10 @@ export function Story({ children }: { children: React.ReactNode }) {
     <div ref={root} className="story" data-mode={mode} style={mode === "3d" ? { height: `${LENGTH * 100}lvh` } : undefined}>
       <div ref={stage} className="stage">
         {children}
+        {/* Always in the page, so world.ts finds it when it starts; hidden outside 3D. */}
+        <div className="three-only">
+          <LampButton tracked />
+        </div>
         {mode === "3d" && (
           <>
             <div className="story-ui absolute bottom-6 inset-x-16 z-40 flex justify-between text-sm text-ink-2">
@@ -178,6 +185,7 @@ export function Story({ children }: { children: React.ReactNode }) {
           </>
         )}
       </div>
+      <div data-nav-end className="story-hero-end" aria-hidden="true" />
     </div>
   );
 }

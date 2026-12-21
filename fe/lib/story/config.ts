@@ -33,7 +33,7 @@ export const screenBox = (w: number, h: number) => {
   return { width, height: width / SCREEN_ASPECT, top: SCREEN_BOX.top };
 };
 /** Dunes along the bottom of the screen, as [top %, colour], and the height of one at x (both in %). */
-export const DUNES = [[74, "#f3dfb4"], [82, "#ead0a0"], [90, "#e2c08a"]] as const;
+export const DUNES = [[74, "var(--sand)"], [82, "var(--sand-2)"], [90, "var(--sand-3)"]] as const;
 export const dune = (x: number, top: number) => top + Math.sin(x / 9 + top) * 2.2;
 
 /** Give up on 3D and keep the poster after this long, or below this frame rate in the first 2 seconds. */

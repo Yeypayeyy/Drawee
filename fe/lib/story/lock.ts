@@ -21,6 +21,7 @@ import {
   TorusGeometry,
   WebGLRenderer,
 } from "three";
+import { isWhite } from "@/lib/lamp";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { smooth } from "./config";
@@ -216,6 +217,9 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
     // Cancelled: the body glows once.
     bodyMat.emissive.set(WHITE).multiplyScalar(0.12 * Math.sin(Math.PI * smooth(p, 0.68, 0.8)));
 
+    // The hero lamp lights the lock too: warm, or white.
+    key.color.set(isWhite() ? "#ffffff" : "#fff4dc");
+    rim.color.set(isWhite() ? "#dfe8ff" : "#ffe2b0");
     renderer.render(scene, cam);
   };
 
