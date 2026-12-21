@@ -4,14 +4,22 @@ import { Nav } from "@/components/Nav";
 import { Reveal } from "@/components/Reveal";
 import { Attacks } from "@/components/Attacks";
 import { HowItWorks } from "@/components/HowItWorks";
+import { LampButton } from "@/components/LampButton";
 import { Rules } from "@/components/Rules";
 import { Story } from "@/components/Story";
 import { CONTRACT_ID, REPO_URL, contractUrl, short } from "@/lib/drawee";
 
-const Section = ({ bg, children }: { bg: string; children: React.ReactNode }) => (
+const Section = ({ children }: { children: React.ReactNode }) => (
   <section className="chapter relative flex min-h-screen items-center overflow-hidden pt-16">
-    <Image src={bg} alt="" fill priority sizes="100vw" className="poster-only object-cover object-right" />
-    <div className="relative w-full px-16 py-10">{children}</div>
+    <div className="poster-only poster-frame">
+      <div>
+        <Image src="/story/hero-hd.webp" alt="" fill priority sizes="100vw" quality={90} />
+        <Image src="/story/hero-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="white-only" />
+        <LampButton style={{ left: "40.7%", top: "46.5%", width: "15.9%", height: "43.5%" }} />
+      </div>
+    </div>
+    {/* The lamp button lies under this full-width box, so only the text itself takes clicks. */}
+    <div className="pointer-events-none relative w-full px-16 py-10 *:pointer-events-auto">{children}</div>
   </section>
 );
 
@@ -28,7 +36,7 @@ export default function Home() {
       <Nav />
       <Story>
         {/* The promise */}
-        <Section bg="/story/hero.webp">
+        <Section>
           <div className="relative max-w-xl">
             <h1 className="font-display text-7xl leading-[1.02] tracking-tight">Check the company, not the address.</h1>
             <p className="mt-6 text-lg text-ink-2">
@@ -55,8 +63,9 @@ export default function Home() {
       <Rules />
 
       {/* Try to break it: live, on the bench in daylight. */}
-      <section id="break" className="light relative min-h-screen overflow-hidden bg-[#f3dfb4] text-ink">
-        <Image src="/story/bench-day.webp" alt="" fill sizes="100vw" className="object-cover object-right" />
+      <section id="break" className="light relative min-h-screen overflow-hidden bg-[var(--sand)] text-ink">
+        <Image src="/story/bench-day-hd.webp" alt="" fill sizes="100vw" quality={90} className="object-cover object-right" />
+        <Image src="/story/bench-day-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="white-only object-cover object-right" />
         <div className="relative px-16 pb-20 pt-32">
           <div className="mb-10 max-w-xl">
             <h2 className="font-display text-7xl leading-[1.02] tracking-tight">Don&apos;t trust us. Try to break it.</h2>
@@ -73,9 +82,10 @@ export default function Home() {
 
       {/* Limits: back at the desk from the opening, at night. */}
       <section id="limits" className="relative h-screen min-h-[52rem] overflow-hidden bg-paper">
-        <Image src="/story/desk-night-off.webp" alt="" fill sizes="100vw" className="object-cover object-bottom" />
+        <Image src="/story/desk-night-off-hd.webp" alt="" fill sizes="100vw" quality={90} className="object-cover object-bottom" />
         <Reveal className="pointer-events-none absolute inset-0">
-          <Image src="/story/desk-night.webp" alt="" fill sizes="100vw" className="lamp-on object-cover object-bottom" />
+          <Image src="/story/desk-night-hd.webp" alt="" fill sizes="100vw" quality={90} className="lamp-on object-cover object-bottom" />
+          <Image src="/story/desk-night-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="lamp-on white-only object-cover object-bottom" />
         </Reveal>
         <div className="relative max-w-4xl px-16 pt-20">
           <h2 className="font-display text-7xl leading-[1.02] tracking-tight">What it does not do.</h2>
@@ -110,9 +120,9 @@ export default function Home() {
 function Footer() {
   // Sits on the dark strip under the desk.
   return (
-    <footer className="absolute inset-x-0 bottom-0 flex items-center justify-between px-16 py-6 text-sm text-[#fff4dc]">
+    <footer className="absolute inset-x-0 bottom-0 flex items-center justify-between px-16 py-6 text-sm text-[var(--cream)]">
       <span className="font-display text-xl">Drawee</span>
-      <a href={contractUrl} target="_blank" rel="noreferrer" className="font-mono text-xs text-[#f3dfb4] hover:text-white">
+      <a href={contractUrl} target="_blank" rel="noreferrer" className="font-mono text-xs text-[var(--sand)] hover:text-white">
         registry {short(CONTRACT_ID, 6, 4)} · Stellar testnet
       </a>
       <span className="flex gap-6">

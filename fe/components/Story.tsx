@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
 import { LAND, LENGTH, LOAD_LIMIT_MS, smooth, stepOf, textAlpha } from "@/lib/story/config";
+import { LampButton } from "@/components/LampButton";
 import type { World } from "@/lib/story/world";
 
 type Mode = "poster" | "loading" | "3d";
@@ -158,6 +159,10 @@ export function Story({ children }: { children: React.ReactNode }) {
     <div ref={root} className="story" data-mode={mode} style={mode === "3d" ? { height: `${LENGTH * 100}lvh` } : undefined}>
       <div ref={stage} className="stage">
         {children}
+        {/* Always in the page, so world.ts finds it when it starts; hidden outside 3D. */}
+        <div className="three-only">
+          <LampButton tracked />
+        </div>
         {mode === "3d" && (
           <>
             <div className="story-ui absolute bottom-6 inset-x-16 z-40 flex justify-between text-sm text-ink-2">

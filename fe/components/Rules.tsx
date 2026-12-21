@@ -145,7 +145,7 @@ export function Rules() {
     <section
       id="rules"
       ref={ref}
-      className="light relative h-[800vh] bg-[#fbf7ef] text-ink"
+      className="light relative h-[800vh] bg-[var(--page)] text-ink"
     >
       <div className="sticky top-0 h-screen overflow-hidden">
         {/* Left: the claim. Leaves to the left as the picture opens. */}
@@ -199,14 +199,21 @@ export function Rules() {
             clipPath: `inset(calc(12vh * (1 - ${open})) 0 calc(8vh * (1 - ${open})) calc(46vw * (1 - ${open})) round calc(2rem * (1 - ${open})) 0 0 calc(2rem * (1 - ${open})))`,
           }}
         >
-          <div ref={stage} className="absolute inset-0 bg-[#f3dfb4]">
+          <div ref={stage} className="absolute inset-0 bg-[var(--sand)]">
             {/* The paper scene sits on a white floor: multiply turns that white into the dune orange, the toys keep their colours. */}
             <Image
               src="/story/paper-harbour.webp"
               alt=""
               fill
               unoptimized
-              className="object-cover mix-blend-multiply brightness-[1.09]"
+              className="warm-only object-cover mix-blend-multiply brightness-[1.09]"
+            />
+            <Image
+              src="/story/paper-harbour-white.webp"
+              alt=""
+              fill
+              unoptimized
+              className="white-only object-cover mix-blend-multiply"
             />
           </div>
           {/* The cards: a layer wider than the screen that pans left as the picture opens. */}

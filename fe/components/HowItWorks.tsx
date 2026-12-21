@@ -79,7 +79,7 @@ function Wallet({ children }: { children: React.ReactNode }) {
 }
 
 const Amount = () => (
-  <p className="mt-[1.1cqw] flex items-baseline justify-between rounded-[0.5cqw] bg-[#fff4dc] px-[1.4cqw] py-[1cqw] text-[#1e2656]">
+  <p className="mt-[1.1cqw] flex items-baseline justify-between rounded-[0.5cqw] bg-[var(--cream)] px-[1.4cqw] py-[1cqw] text-[#1e2656]">
     <span className="font-display text-[2.75cqw] leading-none">
       12,400.00 USDC
     </span>
@@ -124,7 +124,7 @@ export function HowItWorks() {
         {DUNES.map(([top, fill]) => (
           <path
             key={top}
-            fill={fill}
+            style={{ fill }}
             d={`M0 100 ${Array.from({ length: 101 }, (_, x) => `L${x} ${dune(x, top).toFixed(2)}`).join(" ")} L100 100Z`}
           />
         ))}
@@ -149,7 +149,7 @@ export function HowItWorks() {
           {DUNES.map(([top, fill]) => (
             <path
               key={top}
-              fill={fill}
+              style={{ fill }}
               d={`M0 100 ${Array.from({ length: 101 }, (_, x) => `L${x} ${dune(x, top).toFixed(2)}`).join(" ")} L100 100Z`}
             />
           ))}
@@ -167,7 +167,7 @@ export function HowItWorks() {
             style={{ ...at(EMAIL.envelope), opacity: `calc(1 - ${toWallet})` }}
           />
           <div
-            className="absolute bg-[#fffaf0] px-[2.4cqw] py-[2.2cqw]"
+            className="absolute bg-[var(--sheet)] px-[2.4cqw] py-[2.2cqw]"
             style={{ ...at(EMAIL.letter), boxShadow: shadow }}
           >
             <p className="font-display text-[2.75cqw] leading-tight">
@@ -180,12 +180,12 @@ export function HowItWorks() {
             <p className="text-[1.5cqw] font-semibold">
               Updated wallet for INV-2026-0438
             </p>
-            <p className="mt-[0.8cqw] text-[1.38cqw] leading-snug text-[#3a2a12]">
+            <p className="mt-[0.8cqw] text-[1.38cqw] leading-snug text-[var(--body-ink)]">
               Hi, our payout wallet has changed. Please pay INV-2026-0438
               (12,400.00 USDC) to our new address:
             </p>
             <div className="relative mt-[1cqw]">
-              <p className="absolute inset-0 rounded-[0.3cqw] border border-dashed border-[#8a7a60] bg-[#ead8b4]" />
+              <p className="absolute inset-0 rounded-[0.3cqw] border border-dashed border-[var(--soft-ink)] bg-[var(--sand-2)]" />
               <Strip className="relative">
                 <span style={{ opacity: `calc(1 - ${r(0.2, 0.26)})` }}>
                   {DEMO.attacker}
@@ -211,7 +211,7 @@ export function HowItWorks() {
                 top: "62%",
                 width: "9%",
                 height: "30%",
-                outline: "0.2cqw dashed #fff4dc",
+                outline: "0.2cqw dashed var(--cream)",
                 outlineOffset: "-0.5cqw",
               }}
             >
@@ -219,7 +219,7 @@ export function HowItWorks() {
             </div>
           </div>
           <div
-            className="absolute bg-[#fffaf0] p-[1.8cqw]"
+            className="absolute bg-[var(--sheet)] p-[1.8cqw]"
             style={{
               ...at(EMAIL.invoice),
               boxShadow: shadow,
@@ -292,7 +292,7 @@ export function HowItWorks() {
 
         {/* Step 3: Drawee reads the binding. */}
         <div
-          className="absolute overflow-hidden rounded-[0.6cqw] bg-[#fffaf0]"
+          className="absolute overflow-hidden rounded-[0.6cqw] bg-[var(--sheet)]"
           style={{
             ...at([34, 7, 58, 76]),
             boxShadow: shadow,
@@ -335,7 +335,7 @@ export function HowItWorks() {
                 <p className="font-display text-[2.12cqw] leading-tight text-[#9a2a18]">
                   No company behind this address
                 </p>
-                <p className="text-[1.25cqw] text-[#3a2a12]">
+                <p className="text-[1.25cqw] text-[var(--body-ink)]">
                   No LEI, no registered owner, no verifier.
                 </p>
               </div>
@@ -414,7 +414,7 @@ export function HowItWorks() {
           </Strip>
         </div>
         <div
-          className="absolute bg-[#fffaf0] p-[1.8cqw]"
+          className="absolute bg-[var(--sheet)] p-[1.8cqw]"
           style={{
             left: "74%",
             top: "17%",
@@ -464,7 +464,7 @@ export function HowItWorks() {
               </span>
               <span className="relative mt-2 block">
                 <span
-                  className="text-[var(--cap-dim,#7a6a50)]"
+                  className="text-[var(--cap-dim,var(--soft-ink))]"
                   style={{ opacity: `calc(1 - ${between(a + 0.02, b)})` }}
                 >
                   {label}

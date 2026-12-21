@@ -18,8 +18,97 @@
   --font-mono: var(--font-plex-mono);
 }
 
+/* Everything the lamp lights. Clicking the lamp in the hero sets data-lamp="white" on <html> (lib/lamp.ts): paper
+   and dunes go from cream to white, and pictures swap to their white-lit copy (.white-only). Registered as
+   colours so they fade. */
+@property --cream { syntax: "<color>"; inherits: true; initial-value: #fff4dc; }
+@property --page { syntax: "<color>"; inherits: true; initial-value: #fbf7ef; }
+@property --sheet { syntax: "<color>"; inherits: true; initial-value: #fffaf0; }
+@property --sand { syntax: "<color>"; inherits: true; initial-value: #f3dfb4; }
+@property --sand-2 { syntax: "<color>"; inherits: true; initial-value: #ead0a0; }
+@property --sand-3 { syntax: "<color>"; inherits: true; initial-value: #e2c08a; }
+@property --seam { syntax: "<color>"; inherits: true; initial-value: #e8c88e; }
+@property --body-ink { syntax: "<color>"; inherits: true; initial-value: #3a2a12; }
+@property --soft-ink { syntax: "<color>"; inherits: true; initial-value: #7a6a50; }
+@property --glow { syntax: "<color>"; inherits: true; initial-value: #e9a54a55; }
+html[data-lamp="white"] {
+  --cream: #ffffff;
+  --page: #f8f9fc;
+  --sheet: #ffffff;
+  --sand: #eceff5;
+  --sand-2: #dfe4ee;
+  --sand-3: #d0d7e5;
+  --seam: #cbd2e4;
+  --body-ink: #2b3358;
+  --soft-ink: #5d668a;
+  --glow: #dfe8ff44;
+}
+.white-only {
+  display: none;
+}
+html[data-lamp="white"] .white-only {
+  display: block;
+}
+html[data-lamp="white"] .warm-only {
+  display: none;
+}
+
+/* The lamp's own button: invisible over the picture, its label shows on hover and focus. */
+.lamp-button {
+  position: absolute;
+  z-index: 30;
+  border-radius: 45% 45% 12% 12%;
+}
+.lamp-button:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 4px;
+}
+.lamp-button span {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  background: var(--cream);
+  color: #0b1026;
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+.lamp-button:is(:hover, :focus-visible) span {
+  opacity: 1;
+}
+/* Poster hero: a box with the picture's own shape, placed like object-cover object-right, so the lamp button can
+   sit on the lamp in percent. */
+.poster-frame {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+}
+.poster-frame > div {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  width: max(100cqw, 100cqh * 1376 / 768);
+  aspect-ratio: 1376 / 768;
+}
+.poster-frame button {
+  pointer-events: auto;
+}
+
 html {
   scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    transition: --cream 0.7s, --page 0.7s, --sheet 0.7s, --sand 0.7s, --sand-2 0.7s, --sand-3 0.7s, --seam 0.7s, --body-ink 0.7s, --soft-ink 0.7s, --glow 0.7s;
+  }
 }
 body {
   background: var(--color-paper);
@@ -90,7 +179,7 @@ button:disabled {
   pointer-events: none;
 }
 .story .chapter.light {
-  background: #fff4dc;
+  background: var(--cream);
 }
 .story[data-mode="3d"] .stage {
   position: sticky;
@@ -119,7 +208,7 @@ button:disabled {
 }
 /* In 3D the screen is its own lit glass, with its own cream and dunes. */
 .story[data-mode="3d"] [data-screen] {
-  background: #fff4dc;
+  background: var(--cream);
   overflow: hidden;
 }
 /* In 3D the captions sit under the laptop screen, on a solid dark bar as wide as the screen, so the busy
@@ -135,8 +224,8 @@ button:disabled {
   background: rgb(11 15 36 / 0.92);
   box-shadow: 0 0 0 1px rgb(255 244 220 / 0.08), 0 20px 40px -12px rgb(0 0 0 / 0.6);
   backdrop-filter: blur(12px);
-  color: #fff4dc;
-  --cap-ink: #fff4dc;
+  color: var(--cream);
+  --cap-ink: var(--cream);
   --cap-track: rgb(255 244 220 / 0.25);
   --cap-dim: #b9b2a2;
   --cap-ok: #8fd1a8;
@@ -162,14 +251,14 @@ button:disabled {
   transform: none;
   clip-path: inset(0 round 999px);
 }
-html[data-light] .site-nav.past-hero .nav-pill { background: rgb(255 244 220 / 0.9); }
+html[data-light] .site-nav.past-hero .nav-pill { background: rgb(from var(--cream) r g b / 0.9); }
 html:not([data-light]) .site-nav.past-hero nav,
-html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: #fff4dc; }
+html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream); }
 
 /* Dark ink pill, for buttons on the light chapters. */
 .btn-ink {
   background: #0b1026;
-  color: #fff4dc;
+  color: var(--cream);
 }
 .btn-ink:hover:not(:disabled) {
   background: #3a4380;
@@ -252,11 +341,11 @@ html[data-light] .story-ui li span:last-child {
 /* Light chapters (inside the laptop screen): the same tokens, in dark ink on cream paper. */
 .light {
   --color-ink: #0b1026;
-  --color-ink-2: #3a2a12;
-  --color-ink-3: #7a6a50;
-  --color-line: #e8c88e;
+  --color-ink-2: var(--body-ink);
+  --color-ink-3: var(--soft-ink);
+  --color-line: var(--seam);
   --color-panel: #ffffff;
-  --color-card: #fff4dc;
+  --color-card: var(--cream);
   --color-accent: #2f7a4f;
   --color-danger: #b8321f;
   --color-warn: #a8620a;
