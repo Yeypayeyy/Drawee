@@ -74,7 +74,7 @@ export default function Home() {
       {/* Limits: back at the desk from the opening, at night. */}
       <section id="limits" className="relative h-screen min-h-[52rem] overflow-hidden bg-paper">
         <Image src="/story/desk-night-off.webp" alt="" fill sizes="100vw" className="object-cover object-bottom" />
-        <Reveal className="lamp-reveal pointer-events-none absolute inset-0">
+        <Reveal className="pointer-events-none absolute inset-0">
           <Image src="/story/desk-night.webp" alt="" fill sizes="100vw" className="lamp-on object-cover object-bottom" />
         </Reveal>
         <div className="relative max-w-4xl px-16 pt-20">

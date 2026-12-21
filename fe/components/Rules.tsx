@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { DEMO } from "@/lib/demo";
 import { short } from "@/lib/drawee";
@@ -156,12 +156,17 @@ export function Rules() {
             opacity: `calc(1 - ${r(0.14, 0.26)})`,
           }}
         >
-          <Reveal className="chapter-title">
+          <Reveal>
             <h2 className="font-display text-7xl leading-[1.02] tracking-tight">
               <span className="sr-only">An address cannot change quietly.</span>
-              <span aria-hidden="true" className="word-line">
+              <span aria-hidden="true">
+                {/* The spaces stay between the masks: inside an inline-block they would collapse. */}
                 {"An address cannot change quietly.".split(" ").map((word, i) => (
-                  <span className="word-mask" key={word}><span className="word" style={{ "--i": i } as React.CSSProperties}>{word}{i < 4 ? " " : ""}</span></span>
+                  <Fragment key={word}>
+                    <span className="word-mask">
+                      <span className="word" style={{ "--i": i } as React.CSSProperties}>{word}</span>
+                    </span>{" "}
+                  </Fragment>
                 ))}
               </span>
             </h2>
