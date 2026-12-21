@@ -265,11 +265,27 @@ html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream)
   transform: translateY(-2px);
 }
 
-/* Try to break it: a refused card shakes once, and each new attempt prints onto the receipt. */
+/* Try to break it (components/Attacks.tsx). .fold opens the picked attack, .slip is the record's torn paper edge,
+   .struck crosses out the refused attempt. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.fold[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.slip {
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+}
+.struck span {
+  background: linear-gradient(currentColor, currentColor) 0 55% / 100% 2px no-repeat;
+}
+
+/* Each answer prints onto the record, then the attempt is crossed out and the stamp lands. */
 @media (prefers-reduced-motion: no-preference) {
-  .shake {
-    animation: shake 0.42s ease-out;
-  }
+  .fold { transition: grid-template-rows 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+  .struck span { animation: strike 0.35s ease-out 0.25s both; }
+  .stamp { animation: stamp-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both; }
   .print {
     animation: print 0.6s ease-out;
   }
@@ -315,10 +331,7 @@ html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream)
 @keyframes drop {
   from { opacity: 0; transform: translate(40px, -32px) rotate(8deg); }
 }
-@keyframes shake {
-  20%, 60% { transform: translateX(-5px); }
-  40%, 80% { transform: translateX(5px); }
-}
+@keyframes strike { from { background-size: 0 2px; } }
 @keyframes print {
   from { clip-path: inset(0 0 100% 0); transform: translateY(-0.5rem); }
   to { clip-path: inset(0 0 0 0); transform: none; }

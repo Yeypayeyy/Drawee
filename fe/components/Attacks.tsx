@@ -1,44 +1,97 @@
 "use client";
-import { useEffect, useState } from "react";
-import { DEPLOY_TX, FIRST_BIND_TX, short, txUrl } from "@/lib/drawee";
+import { useCallback, useEffect, useState } from "react";
+import { DEPLOY_TX, FIRST_BIND_TX, resolve, short, txUrl, type View } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 
-type Answer = { hash?: string; refused?: string; result?: string; error?: string; onChain?: string };
+// "Try to break it": four attacks on the left, and on the bench the registry's own record of the company under
+// attack, read from the contract. Picking an attack writes it on the record in red. Running it sends it to the live
+// contract; when the contract refuses, the red line is struck out, the stamp lands and the answer prints below.
 
-const TILES = [
+type Answer = { hash?: string; refused?: string; result?: string; error?: string };
+type Field = "payout" | "renewal";
+
+const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const clock = (d: Date) => `${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`;
+const attacker = short(DEMO.attacker, 6, 6);
+
+const ATTACKS: {
+  action: string;
+  title: string;
+  body: string;
+  button: string;
+  call: string;
+  target: { name: string; address: string };
+  field: Field;
+  attempt: string;
+}[] = [
   {
     action: "swap",
     title: "Swap the payout address",
-    body: `Ask to move ${DEMO.vendor.name}'s payout to the attacker key, without the owner's signature.`,
-    call: `request_change(${DEMO.vendor.name}, ${short(DEMO.attacker)})`,
+    body: `Move ${DEMO.vendor.name}'s payout to the attacker's address, without the owner's signature.`,
+    button: "Swap it",
+    call: `request_change(lei, ${short(DEMO.attacker)})`,
+    target: DEMO.vendor,
+    field: "payout",
+    attempt: `change to ${attacker}`,
   },
   {
     action: "claim",
     title: "Claim the LEI a second time",
-    body: "A new address claims an LEI that is already bound, with a real verifier signature. The registry freezes it instead of overwriting.",
-    call: `register(LEI, ${short(DEMO.attacker)})`,
+    body: "Bind the attacker's address to a company that already has one, even with a real verifier signature.",
+    button: "Claim it",
+    call: `register(lei, ${short(DEMO.attacker)})`,
+    target: DEMO.claimed,
+    field: "payout",
+    attempt: `replace with ${attacker}`,
   },
   {
     action: "finalize",
     title: "Skip the waiting period",
-    body: `${DEMO.pending.name} has a payout change pending. Make it take effect now, before its public delay ends.`,
-    call: `finalize_change(${DEMO.pending.name})`,
+    body: `${DEMO.pending.name} has a signed address change waiting. Make it take effect before the public delay ends.`,
+    button: "Skip the wait",
+    call: "finalize_change(lei)",
+    target: DEMO.pending,
+    field: "payout",
+    attempt: "use the new address now",
   },
   {
     action: "lapsed",
     title: "Pay a company that did not renew",
-    body: `${DEMO.lapsed.name}: its GLEIF record lapsed, so the contract will not pay it.`,
-    call: "pay(payer, LEI, 0.0000001)",
+    body: `${DEMO.lapsed.name} let its GLEIF record lapse. Pay it anyway.`,
+    button: "Pay it",
+    call: "pay(payer, lei, 0.0000001)",
+    target: DEMO.lapsed,
+    field: "renewal",
+    attempt: "pay it anyway",
   },
-] as const;
+];
 
-const verdict = (a: Answer) =>
-  a.error ? a.error : a.refused ? `Refused · ${a.refused}` : a.result === "Frozen" ? "LEI frozen · not overwritten" : `Accepted · ${a.result ?? ""}`;
+/** The registry stopped the attack. A refusal by the USDC token (empty demo balance) proves nothing, so it does not count. */
+const stopped = (a?: Answer) => (a?.result === "Frozen" ? "Frozen" : a?.refused && !a.refused.startsWith("USDC token") ? "Refused" : null);
+
+const says = (a: Answer) => {
+  if (a.error) return a.error;
+  if (a.result === "Frozen") return "LEI frozen. The bound address was not overwritten.";
+  if (a.refused) return a.refused.startsWith("#") ? `Error ${a.refused}` : a.refused[0].toUpperCase() + a.refused.slice(1);
+  return `Accepted: ${a.result ?? "no reason given"}`;
+};
 
 export function Attacks() {
+  const [picked, setPicked] = useState(0);
+  const [views, setViews] = useState<Record<string, View | null>>({});
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [busy, setBusy] = useState("");
-  const last = Object.values(answers).at(-1);
+
+  const read = useCallback(
+    (address: string) =>
+      resolve(address)
+        .then((v) => setViews((s) => ({ ...s, [address]: v })))
+        .catch(() => {}), // The record keeps its placeholders; running an attack still reports its own errors.
+    [],
+  );
+  useEffect(() => {
+    ATTACKS.forEach((t) => read(t.target.address));
+  }, [read]);
 
   // The bench is light: the fixed header turns dark ink while it sits over this section (Rules does the same).
   useEffect(() => {
@@ -52,83 +105,141 @@ export function Attacks() {
     return () => removeEventListener("scroll", on);
   }, []);
 
-  async function run(action: string) {
+  async function run(action: string, address: string) {
     setBusy(action);
+    setAnswers(({ [action]: _, ...rest }) => rest);
+    let a: Answer;
     try {
       const r = await fetch("/api/demo", { method: "POST", body: JSON.stringify({ action }) });
-      const a = (await r.json()) as Answer;
-      setAnswers((s) => ({ ...s, [action]: a }));
+      a = await r.json();
     } catch (e) {
-      setAnswers((s) => ({ ...s, [action]: { error: String(e) } }));
+      a = { error: String(e) };
     }
+    await read(address); // The stamp lands on what the contract holds after the attack.
+    setAnswers((s) => ({ ...s, [action]: a }));
     setBusy("");
   }
 
+  const attack = ATTACKS[picked];
+  const view = views[attack.target.address];
   return (
-    <>
-      <div className="grid w-[54rem] grid-cols-2 items-start gap-5">
-        {TILES.map((t, i) => {
-          const a = answers[t.action];
-          const bad = a && (a.refused || a.result === "Frozen");
-          return (
-            <div
-              key={t.action}
-              className="rise rounded-3xl bg-white/20 p-2 ring-1 ring-white/50 backdrop-blur-md"
-              style={{ "--i": i } as React.CSSProperties}
-            >
-              {/* Keyed by the answer, so a refusal shakes the card each time it comes back. */}
-              <div
-                key={a?.hash ?? a?.error ?? "idle"}
-                className={`rounded-[1.1rem] border bg-[#f4f3f0]/95 p-6 ${bad ? "shake border-danger" : "border-transparent"}`}
-              >
-                <h3 className="font-display text-2xl leading-tight">{t.title}</h3>
-                <p className="mt-2 text-sm text-ink-2">{t.body}</p>
-                {a && (
-                  <div className="mt-4 rounded-lg bg-[#0b1026]/5 p-3 font-mono text-xs">
-                    <p className="text-ink-3">&gt; {t.call}</p>
-                    <p className={bad ? "text-danger" : "text-warn"}>&gt; {verdict(a)}</p>
-                    {a.hash && (
-                      <a className="text-primary underline" href={txUrl(a.hash)} target="_blank" rel="noreferrer">
-                        &gt; tx {short(a.hash, 8, 6)} {a.onChain ? `(${a.onChain.toLowerCase()} on-chain)` : ""}
-                      </a>
-                    )}
+    <div className="grid gap-14 xl:grid-cols-[33rem_minmax(0,31rem)] xl:gap-[5vw]">
+      <div>
+        <ul className="border-b border-ink/15">
+          {ATTACKS.map((t, i) => {
+            const open = i === picked;
+            const v = views[t.target.address];
+            // The lapse is a date on chain. Until it passes there is nothing to refuse, so say when instead.
+            const early = t.action === "lapsed" && v && v.status !== "Lapsed" ? v.nextRenewal : null;
+            const mark = stopped(answers[t.action]);
+            return (
+              <li key={t.action} className="rise border-t border-ink/15" style={{ "--i": i } as React.CSSProperties}>
+                <h3>
+                  <button
+                    onClick={() => setPicked(i)}
+                    aria-expanded={open}
+                    aria-controls={`attack-${t.action}`}
+                    className="flex w-full items-baseline justify-between gap-4 py-3.5 text-left font-display text-[1.65rem] leading-tight transition-colors hover:text-primary"
+                  >
+                    {t.title}
+                    {mark && <span className="font-sans text-sm font-semibold text-danger">{mark}</span>}
+                  </button>
+                </h3>
+                <div id={`attack-${t.action}`} inert={!open} className="fold" data-open={open}>
+                  <div className="overflow-hidden">
+                    <p className="max-w-md text-ink-2">
+                      {early
+                        ? `${t.target.name} has not renewed its GLEIF record yet. It lapses on ${day(early)} at ${clock(early)}; from then the contract refuses to pay it.`
+                        : t.body}
+                    </p>
+                    <button className="btn btn-ink mb-5 mt-4" disabled={!!busy || !!early} onClick={() => run(t.action, t.target.address)}>
+                      {early ? `Opens ${day(early)}, ${clock(early)}` : busy === t.action ? "Asking the contract…" : answers[t.action] ? "Try again" : t.button}
+                    </button>
                   </div>
-                )}
-                <button className="btn btn-ink mt-5" disabled={!!busy} onClick={() => run(t.action)}>
-                  {busy === t.action ? "Calling the contract…" : a ? "Try again" : "Try it"}
-                </button>
-              </div>
-            </div>
-          );
-        })}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-5 text-sm text-ink-2">
+          Check it without us:{" "}
+          <Tx hash={DEPLOY_TX}>contract deployed</Tx>, <Tx hash={FIRST_BIND_TX}>first company bound</Tx>.
+        </p>
       </div>
-      <Receipt last={last} />
-    </>
+      <Record key={attack.action} attack={attack} view={view} answer={answers[attack.action]} busy={busy === attack.action} />
+    </div>
   );
 }
 
-/** A paper receipt lying among the tools on the bench. Each new attempt prints as a fresh line. */
-function Receipt({ last }: { last?: Answer }) {
-  const row = (label: string, hash?: string, text?: string) => (
-    <div className="mt-3">
-      <p className="text-[10px] text-ink-3">{label}</p>
-      {hash && (
-        <a className="underline decoration-ink-3 hover:text-primary" href={txUrl(hash)} target="_blank" rel="noreferrer">
-          {short(hash, 8, 8)}
-        </a>
-      )}
-      {text && <p className={last?.refused || last?.result === "Frozen" ? "text-danger" : ""}>{text}</p>}
-    </div>
-  );
+const Tx = ({ hash, children }: { hash: string; children: React.ReactNode }) => (
+  <a className="underline decoration-ink-3 underline-offset-2 hover:text-primary" href={txUrl(hash)} target="_blank" rel="noreferrer">
+    {children}
+  </a>
+);
+
+/** The company's record as the contract holds it, on paper, with the attack written on it. */
+function Record({ attack, view, answer, busy }: { attack: (typeof ATTACKS)[number]; view?: View | null; answer?: Answer; busy: boolean }) {
+  const mark = stopped(answer);
+  const wait = "reading the contract…";
+  const attempt = (f: Field) =>
+    attack.field === f && (
+      <p className={`mt-1 font-sans text-base font-semibold text-danger ${mark ? "struck" : ""}`}>
+        <span>{attack.attempt}</span>
+      </p>
+    );
   return (
-    <div className="drop absolute right-[13vw] top-[17vh] w-[17rem] -rotate-3 bg-[var(--sheet)] p-6 font-mono text-xs text-[#0b1026] shadow-[0_14px_30px_rgb(90_52_12/0.25)]">
-      <p className="border-b border-[#0b1026]/20 pb-2 text-[13px] font-semibold">Drawee testnet receipt</p>
-      {row("Contract deployed", DEPLOY_TX)}
-      {row("First LEI bound", FIRST_BIND_TX)}
-      <div key={last?.hash ?? last?.error ?? "idle"} className={last ? "print" : ""}>
-        {last ? row("Your attempt", last.hash, verdict(last)) : row("Your attempt", undefined, "press Try it")}
+    <div className="drop self-start drop-shadow-[0_16px_22px_rgb(20_24_48/0.22)] xl:-mt-52">
+      <div className="slip rotate-[1.2deg] bg-[var(--sheet)] px-9 pb-12 pt-8 text-[#0b1026]">
+        <p className="text-sm text-ink-3">Drawee registry, read from Stellar testnet</p>
+        <p className="mt-2 font-display text-[2.1rem] leading-tight">{attack.target.name}</p>
+
+        <dl className="mt-5 text-sm [&_dt]:text-ink-3 [&>div]:border-t [&>div]:border-[#0b1026]/12 [&>div]:py-3">
+          <div>
+            <dt>Company number (LEI)</dt>
+            <dd className="mt-0.5 font-mono text-base">{view?.lei ?? wait}</dd>
+          </div>
+          <div className="min-h-[6.6rem]">
+            <dt>Pays to</dt>
+            <dd className="mt-0.5 font-mono text-base">
+              {short(attack.target.address, 10, 10)}
+              {view?.pendingPayout && view.readyAt && (
+                <span className="block font-sans text-sm text-ink-2">
+                  {short(view.pendingPayout, 6, 6)} takes over at {clock(view.readyAt)}
+                </span>
+              )}
+              {attempt("payout")}
+            </dd>
+          </div>
+          <div className="flex gap-10">
+            <div>
+              <dt>GLEIF renewal due</dt>
+              <dd className="mt-0.5 text-base">{view ? day(view.nextRenewal) : wait}</dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd className="mt-0.5 text-base">{view?.status ?? "…"}</dd>
+            </div>
+            {attempt("renewal")}
+          </div>
+        </dl>
+
+        <div className="relative min-h-[8.5rem] border-t-2 border-dashed border-[#0b1026]/25 pt-4 font-mono text-[13px] leading-relaxed" aria-live="polite">
+          <p className="text-ink-3">{attack.call}</p>
+          {answer ? (
+            <div className="print pr-36">
+              <p className={mark ? "text-danger" : "text-warn"}>{says(answer)}</p>
+              {answer.hash ? <Tx hash={answer.hash}>tx {short(answer.hash, 8, 6)}</Tx> : mark && <p className="text-ink-3">Stopped in simulation, so nothing was sent.</p>}
+            </div>
+          ) : (
+            <p className="text-ink-2">{busy ? "Waiting for the contract…" : "Not sent yet."}</p>
+          )}
+          {mark && (
+            <p className="stamp absolute right-0 top-5 -rotate-[8deg] rounded-md border-[3px] border-danger px-3 py-1 font-display text-2xl font-bold text-danger">
+              {mark}
+            </p>
+          )}
+        </div>
       </div>
-      <p className="mt-4 border-t border-[#0b1026]/20 pt-2 text-[10px] text-ink-3">Open any hash on stellar.expert</p>
     </div>
   );
 }

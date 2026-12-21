@@ -50,7 +50,7 @@ Refusals for missing signatures (5, 6) are sent, so they have a failed transacti
 ```
 sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 19 unit tests in src/test.rs
 be/   verifier (verify.ts), demo script (demo.ts), real GLEIF records (data/gleif/*.json)
-fe/   Next.js app: landing, /app (paste an address, then pay), "Try to break it" tiles (server keys in fe/.env.local)
+fe/   Next.js app: landing, /app (paste an address, then pay), "Try to break it" attacks (server keys in fe/.env.local)
 ```
 
 The registry binds one LEI to one payout address:

@@ -64,14 +64,17 @@ export default function Home() {
 
       {/* Try to break it: live, on the bench in daylight. */}
       <section id="break" className="light relative min-h-screen overflow-hidden bg-[var(--sand)] text-ink">
-        <Image src="/story/bench-day-hd.webp" alt="" fill sizes="100vw" quality={90} className="object-cover object-right" />
-        <Image src="/story/bench-day-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="white-only object-cover object-right" />
-        <div className="relative px-16 pb-20 pt-32">
-          <div className="mb-10 max-w-xl">
+        {/* Below xl the text needs the whole width: bare bench, no tools. */}
+        <div className="absolute inset-0 max-xl:hidden">
+          <Image src="/story/bench-day-hd.webp" alt="" fill sizes="100vw" quality={90} className="object-cover object-right" />
+          <Image src="/story/bench-day-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="white-only object-cover object-right" />
+        </div>
+        <div className="relative px-5 pb-16 pt-28 md:px-16">
+          <div className="mb-8 max-w-[33rem]">
             <h2 className="font-display text-7xl leading-[1.02] tracking-tight">Don&apos;t trust us. Try to break it.</h2>
             <p className="mt-5 text-lg text-ink-2">
-              Each tile calls the live contract on Stellar testnet from a shared demo key. No wallet needed. You see
-              exactly what the contract answered.
+              Pick an attack. It runs against the live contract on Stellar testnet from a shared demo key, so you need no
+              wallet, and you see exactly what the contract answered.
             </p>
           </div>
           <Reveal>
