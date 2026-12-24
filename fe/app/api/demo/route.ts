@@ -8,7 +8,7 @@ const server = new rpc.Server(RPC_URL);
 
 const key = (name: string) => {
   const s = process.env[name];
-  if (!s) throw new Error(`${name} is not set on this server`);
+  if (!s) throw new Error(`Not run: this copy of the app has no demo keys (${name}). \`npm run demo\` attacks a fresh registry without any.`);
   return Keypair.fromSecret(s);
 };
 
@@ -54,7 +54,9 @@ export async function POST(req: Request) {
   try {
     return await handle(req, (a) => (action = a));
   } catch (e) {
-    return Response.json({ refused: action === "pay" || action === "lapsed" ? payError(e) : contractError(e) });
+    const message = action === "pay" || action === "lapsed" ? payError(e) : contractError(e);
+    // Only an answer from a contract is a refusal. A missing key or a dead RPC must never look like one.
+    return /Error\(Contract, #\d+\)/.test(String(e)) ? Response.json({ refused: message }) : Response.json({ error: message }, { status: 500 });
   }
 }
 
@@ -73,7 +75,8 @@ async function handle(req: Request, seen: (a: string) => void) {
       case "swap": {
         const attacker = key("DRAWEE_ATTACKER_SECRET");
         const tx = await built((await clientFor(attacker)).request_change({ lei: await leiOf(DEMO.vendor.address), new_payout: attacker.publicKey() }));
-        return Response.json({ refused: "owner did not sign", ...(await submitUnsigned(tx, attacker)) });
+        const r = await submitUnsigned(tx, attacker);
+        return Response.json(r.onChain === "FAILED" ? { refused: "owner did not sign", ...r } : { error: `No refusal recorded on-chain (${r.onChain ?? "not accepted by the network"})`, ...r });
       }
       // A second address claims a bound LEI, with a real verifier signature. The contract freezes, never overwrites.
       case "claim": {
