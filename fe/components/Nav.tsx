@@ -24,7 +24,10 @@ export function Nav() {
     <header className={`site-nav fixed inset-x-0 top-0 z-50 ${pastHero ? "past-hero" : ""}`}>
       <div className="nav-pill" aria-hidden="true" />
       <nav className="relative flex h-16 items-center justify-between px-7 md:px-16">
-        <Link href="/" className="font-display text-xl">
+        <Link href="/" className="flex items-center gap-2 font-display text-xl">
+          <svg viewBox="10 10 86 80" className="h-6 w-auto" fill="currentColor" aria-hidden="true">
+            <path d="M10 10H42C66 10 80 34 96 47.5H60.6A11 11 0 1 0 60.6 52.5H96C80 66 66 90 42 90H10Z" />
+          </svg>
           Drawee
         </Link>
         <div className="hidden gap-8 text-sm text-ink-2 md:flex">
