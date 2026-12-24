@@ -21,7 +21,7 @@ Node 22.18+ (it runs the TypeScript in `be/` directly).
 
 ```sh
 npm run demo     # every rule, live on testnet, prints a stellar.expert link per step. Needs no keys. About 2 minutes.
-npm run dev      # the web app on http://localhost:3000 (fe/), reading the shared registry
+npm run dev      # the web app on http://localhost:3000 (fe/), reading the shared registry.
 npm test         # contract unit tests (Rust, needs the Stellar toolchain)
 ```
 
@@ -30,23 +30,25 @@ token in place of USDC (so no Circle faucet is needed), then runs:
 
 | # | Step | Expected |
 |---|---|---|
-| 1 | Verifier binds Osprey Shipping's LEI from its real GLEIF record, vendor co-signs | `Bound` |
-| 2 | `resolve(vendor address)` | company name, `Verified` |
-| 3 | `pay(lei, 1)` | paid to the bound address |
-| 4 | `resolve` an address from a fake email | nothing bound: not verified |
-| 5 | Attacker registers an LEI to itself without the verifier | fails on-chain (missing signature) |
-| 6 | Attacker moves the vendor's payout to itself | fails on-chain (owner did not sign) |
-| 7 | Real address change, both addresses sign | pending for 300 s |
-| 8 | `finalize_change` before the delay | `#9 DelayNotOver` |
-| 9 | Pay during the delay | still paid to the current address |
-| 10 | Current owner cancels the change | cancelled |
-| 11 | Second address claims a bound LEI, even with the verifier's signature | `Frozen`, not overwritten |
-| 12 | Pay a frozen LEI | `#5 Frozen` |
-| 13 | Verifier unfreezes for the original owner | payable again |
-| 14 | Register a company whose GLEIF status is LAPSED | `#4 NotIssued` |
+| 1-3 | Fund accounts, issue the DEMO token, deploy the registry | contract links |
+| 4 | Verifier binds Osprey Shipping's LEI from its real GLEIF record, vendor co-signs | `Bound` |
+| 5 | `resolve(vendor address)` | company name, `Verified` |
+| 6 | `pay(lei, 1)` | paid to the bound address |
+| 7 | `resolve` an address from a fake email | nothing bound: not verified |
+| 8 | Attacker registers an LEI to itself without the verifier | fails on-chain (missing signature) |
+| 9 | Attacker moves the vendor's payout to itself | fails on-chain (owner did not sign) |
+| 10 | Real address change, both addresses sign | pending for 300 s |
+| 11 | `finalize_change` before the delay | `#9 DelayNotOver` |
+| 12 | Pay during the delay | still paid to the current address |
+| 13 | Current owner cancels the change | cancelled |
+| 14 | Bind a second company, PT Gedung Konstruksi Indonesia | `Bound` |
+| 15 | Second address claims that LEI, even with the verifier's signature | `Frozen`, not overwritten |
+| 16 | Pay the frozen LEI | `#5 Frozen` |
+| 17 | Verifier unfreezes for the original owner | payable again |
+| 18 | Register a company whose GLEIF status is LAPSED | `#4 NotIssued` |
 
-Refusals that a contract check catches (8, 12, 14) are shown from simulation, as a wallet would see them; nothing is sent.
-Refusals for missing signatures (5, 6) are sent, so they have a failed transaction hash.
+Refusals that a contract check catches (11, 16, 18) are shown from simulation, as a wallet would see them; nothing is sent.
+Refusals for missing signatures (8, 9) are sent, so they have a failed transaction hash.
 
 ## How it works
 
