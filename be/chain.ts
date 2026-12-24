@@ -1,6 +1,23 @@
 // Testnet plumbing shared by the verifier and the demo.
 import { authorizeEntry, contract, Keypair, Networks, rpc, xdr } from "@stellar/stellar-sdk";
 
+// One dropped connection must not end a two-minute demo: try a request that got no answer up to 4 times in all.
+// A transaction is only sent again when the connection was never made, so it cannot be submitted twice.
+const once = globalThis.fetch;
+const NEVER_CONNECTED = /UND_ERR_CONNECT_TIMEOUT|ECONNREFUSED|ENOTFOUND|EAI_AGAIN/;
+globalThis.fetch = async (input, init) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await once(input, init);
+    } catch (e) {
+      const sending = String(init?.body).includes('"sendTransaction"');
+      const code = String((e as { cause?: { code?: string } }).cause?.code);
+      if (attempt === 4 || init?.signal?.aborted || (sending && !NEVER_CONNECTED.test(code))) throw e;
+      await new Promise((r) => setTimeout(r, attempt * 1000));
+    }
+  }
+};
+
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;
 /** The registry the web app uses (real Circle testnet USDC). */
