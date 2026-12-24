@@ -218,6 +218,10 @@ button:disabled {
   height: 1px;
   pointer-events: none;
 }
+/* Phones: the header gets its bar just before the headline slides under it. */
+@media (max-width: 63.99rem) {
+  .story-hero-end { top: 5rem; }
+}
 .story .chapter.light {
   background: var(--cream);
 }
