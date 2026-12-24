@@ -15,3 +15,14 @@ jobs:
       - run: |
           curl -sL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | tar -xz
           ./stellar contract build
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node be/evidence.test.ts
+      - run: node --test fe/lib/limit.test.mjs
+      - run: npm --prefix fe ci
+      - run: npm --prefix fe run build # also type-checks
