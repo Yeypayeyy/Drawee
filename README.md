@@ -1,7 +1,7 @@
 # Drawee
 
-**Check the company, not the address.** Before a finance team pays a vendor in USDC on Stellar, Drawee shows the verified legal
-company behind the address, and the company's payout address cannot be swapped quietly.
+**Check the company, not the address.** Before you pay a company in USDC on Stellar, whether a $5 subscription or a $50,000
+invoice, Drawee shows the verified legal company behind the address, and that address cannot be swapped quietly.
 
 A Stellar address is just a string. When a "we changed our wallet" email arrives (business email compromise), the payer has no way
 to see who owns the new address. The FBI counted 24,768 such complaints and $3.05 billion in losses in 2025, across all payment types
@@ -15,9 +15,11 @@ LOBSTR wallet. Only 2 were listed back by that domain's `stellar.toml`. Most rec
 what a payer can see about an address, not how many companies are missing. Rerun it with `npm --prefix be install`, then
 `npm --prefix be run measure` (no key, under a minute; it reads the latest week, so numbers will differ).
 
-**Users:** finance staff paying vendor invoices in USDC, and AI agents that pay companies (they call `pay(lei)`, not an address).
+**Users:** anyone who pays companies in USDC: finance staff with vendor invoices, people and teams with subscriptions, and AI agents
+(they call `pay(lei)`, not an address). The payer needs only a wallet; the payee needs an LEI, so this is not for paying friends or
+shops without one.
 
-**Any industry.** The payee can be any company with an LEI: a factory, an agency, a software vendor. The demo uses a shipping
+**Any amount, any industry.** The contract sets no minimum, and payments are never delayed: only a change of payout address waits. The payee can be any company with an LEI: a factory, an agency, a software vendor. The demo uses a shipping
 company, Osprey Shipping, only as one concrete example; nothing in the contract is specific to shipping.
 
 > Testnet only. The demo bindings are **testnet bindings made by this project, not addresses owned by these companies.**

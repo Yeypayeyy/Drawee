@@ -20,8 +20,8 @@ export default function App() {
             Check before you pay.
           </h1>
           <p className="rise mb-8 mt-3 max-w-xl text-ink-2" style={{ "--i": 1 } as React.CSSProperties}>
-            See which company is behind a payout address. Then pay by its LEI: the contract sends to the bound address,
-            never to a string from an email.
+            See which company is behind a payout address, for a $5 subscription or a $50,000 invoice. Then pay by its LEI: the
+            contract sends to the bound address, never to a string from an email.
           </p>
         </Reveal>
         <Resolve />

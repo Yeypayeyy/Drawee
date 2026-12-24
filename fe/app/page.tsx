@@ -61,8 +61,8 @@ export default function Home() {
           <div className="relative max-w-xl lg:max-w-[calc(36*var(--fit))]">
             <h1 className="font-display text-7xl leading-[1.02] tracking-tight">Check the company, not the address.</h1>
             <p className="mt-6 text-lg text-ink-2">
-              Drawee binds a Stellar payout address to a registered company, using its LEI from GLEIF. Before you pay a vendor
-              in USDC, you see who is behind the address, and nobody can swap it quietly.
+              Drawee binds a Stellar payout address to a registered company, using its LEI from GLEIF. Before you pay a
+              company any amount of USDC, you see who is behind the address, and nobody can swap it quietly.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/app" className="btn btn-light">

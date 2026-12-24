@@ -111,7 +111,7 @@ export function AgentsScene() {
           Agents pay the company, not a string.
         </h2>
         <p className="mt-5 text-lg text-[#c3c9ef]" style={appear(0.5)}>
-          An AI agent that pays invoices should never copy an address out of an email. With Drawee it pays by LEI, and
+          An AI agent that pays for services or invoices should never copy an address out of an email. With Drawee it pays by LEI, and
           the contract finds the bound address itself.
         </p>
         <div
