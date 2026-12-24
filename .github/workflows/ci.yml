@@ -8,13 +8,33 @@ jobs:
         working-directory: sc
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32v1-none
+      - run: rustup toolchain install # version from sc/rust-toolchain.toml
       - run: cargo test
       - run: |
           curl -sL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | tar -xz
           ./stellar contract build
+  # The wasm on testnet was built on Windows, and the same source gives other bytes on Linux. So rebuild it there.
+  wasm-hash:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: sc
+        shell: bash
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-gnu
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install $RUSTUP_TOOLCHAIN --profile minimal --target wasm32v1-none --no-self-update
+      - run: |
+          curl -sL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-pc-windows-msvc.tar.gz | tar -xz
+          ./stellar.exe contract build
+      - name: Same hashes as the deployed contracts (be/chain.ts)
+        run: |
+          for name in registry treasury; do
+            hash=$(sha256sum target/wasm32v1-none/release/drawee_$name.wasm | cut -d' ' -f1)
+            echo "$name $hash"
+            grep "$hash" ../be/chain.ts
+          done
   app:
     runs-on: ubuntu-latest
     steps:

@@ -162,8 +162,12 @@ LAPSED; `verify -- refresh` recorded that for Norba only, so the two spares stil
 npm --prefix be install
 npm --prefix be run verify -- check 648800H9FY4X3GLNAR55   # hashes the committed GLEIF file, compares with the chain. No key needed.
 npm --prefix be run verify -- evidence LBQ3CAGQB6M55WHL3G85 www.paypal.com GB3SODHFOHR6RA5GZA6H5WEFQFTYMWDB3SQOES7IYZCVZ7643LMWTN7E   # does PayPal's own site name our address? It must say no (exit 1). No key needed.
-cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee_registry.wasm   # 9a834e5e…bbf32d
+stellar contract fetch --id CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY --network testnet | sha256sum   # the wasm on testnet: 9a834e5e…bbf32d
 ```
+
+To rebuild that wasm from source, use Windows, Rust `1.100.1-x86_64-pc-windows-gnu` and Stellar CLI 30.0.1: `cd sc && stellar contract build`.
+The same source gives different bytes on Linux or with another Rust version, so [CI](.github/workflows/ci.yml) rebuilds it on
+Windows (job `wasm-hash`) and fails if either contract differs from the deployed one.
 
 ## What is not done, and what is simulated
 
