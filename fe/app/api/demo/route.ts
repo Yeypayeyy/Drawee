@@ -2,8 +2,13 @@
 import { contract, Keypair, rpc } from "@stellar/stellar-sdk";
 import { CONTRACT_ID, PASSPHRASE, RPC_URL, contractError, getLei, payError, resolve, toUnits } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
+import { limiter } from "@/lib/limit";
 
 const MAX_DEMO_PAY = toUnits("1"); // per click, so the shared balance lasts
+// Room for a visitor to try everything a few times; at most 5 USDC an hour per network.
+const TEN_MINUTES = 600_000;
+const waitForAny = limiter(20, TEN_MINUTES);
+const waitForPay = limiter(5, 6 * TEN_MINUTES);
 const server = new rpc.Server(RPC_URL);
 
 const key = (name: string) => {
@@ -55,6 +60,11 @@ export async function POST(req: Request) {
     return await handle(req, (a) => (action = a));
   } catch (e) {
     const message = action === "pay" || action === "lapsed" ? payError(e) : contractError(e);
+    if (message.startsWith("USDC token"))
+      return Response.json(
+        { error: "The shared demo account is out of testnet USDC. Pay from your own wallet, or run `npm run demo`, which needs no USDC." },
+        { status: 503 },
+      );
     // Only an answer from a contract is a refusal. A missing key or a dead RPC must never look like one.
     return /Error\(Contract, #\d+\)/.test(String(e)) ? Response.json({ refused: message }) : Response.json({ error: message }, { status: 500 });
   }
@@ -63,6 +73,14 @@ export async function POST(req: Request) {
 async function handle(req: Request, seen: (a: string) => void) {
   const { action, lei, amount } = (await req.json()) as { action: string; lei?: string; amount?: string };
   seen(action);
+  // Vercel sets this header itself, so a visitor cannot spoof it there.
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+  const wait = waitForAny(ip) || (action === "pay" ? waitForPay(ip) : 0);
+  if (wait)
+    return Response.json(
+      { error: `Not run: too many demo requests from your network. Try again in ${Math.ceil(wait / 60)} min, or run \`npm run demo\`, which has no limit.` },
+      { status: 429, headers: { "Retry-After": String(wait) } },
+    );
     switch (action) {
       case "pay": {
         const units = toUnits(amount ?? "0");
