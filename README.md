@@ -4,8 +4,9 @@
 company behind the address, and the company's payout address cannot be swapped quietly.
 
 A Stellar address is just a string. When a "we changed our wallet" email arrives (business email compromise), the payer has no way
-to see who owns the new address. Banks solved this with Confirmation of Payee (UK) and verification of payee (EU Regulation
-2024/886, Art. 5c). Stablecoin payments have nothing like it. Drawee is that check, enforced by a Soroban contract, with identity
+to see who owns the new address. The FBI counted 24,768 such complaints and $3.05 billion in losses in 2025, across all payment types
+([IC3 2025 report](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)). Banks solved this with Confirmation of Payee (UK) and verification of payee (EU Regulation
+2024/886, Art. 5c). Stablecoin payments have no standard equivalent. Drawee is that check, enforced by a Soroban contract, with identity
 taken from the public LEI register (GLEIF).
 
 **Users:** finance staff paying vendor invoices in USDC, and AI agents that pay companies (they call `pay(lei)`, not an address).
@@ -16,7 +17,17 @@ company, Osprey Shipping, only as one concrete example; nothing in the contract 
 > Testnet only. The demo bindings are **testnet bindings made by this project, not addresses owned by these companies.**
 
 **Live app (testnet):** https://drawee-weld.vercel.app has the "Try to break it" attacks; paste an address and pay at
-[/app](https://drawee-weld.vercel.app/app). No wallet or keys needed.
+[/app](https://drawee-weld.vercel.app/app). No wallet or keys needed. The shared demo account is limited to 5 payments an hour and
+20 actions per 10 minutes per network; `npm run demo` has no limit.
+
+## Where to check each criterion
+
+| Criterion | Check it here |
+|---|---|
+| Working product | `npm run demo` prints a testnet link per step; the [live app](https://drawee-weld.vercel.app) needs no wallet; [transactions](#proof-on-testnet) |
+| Innovation | An LEI bound to a Stellar address by contract, with a public change delay, a freeze on a second claim, and automatic lapse: [how it works](#how-it-works), [`lib.rs`](sc/contracts/registry/src/lib.rs) |
+| Market fit | The problem, its size and the users above; the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
+| Code quality | One contract with 19 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), [CI](.github/workflows/ci.yml), and [what is not done](#what-is-not-done-and-what-is-simulated) |
 
 ## Run it
 
@@ -124,10 +135,17 @@ cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee
   the lapse by ledger time alone. Norba's file in `be/data/gleif` is now the LAPSED record; the ISSUED one it was bound with is in
   the git history. We did not fabricate an earlier ISSUED snapshot for an already-lapsed company.
 - **Not built:** domain or `stellar.toml` checks, national registries (Indonesia's AHU/OSS sit behind a CAPTCHA or login), fuzzy
-  name matching, mainnet, binding contract (C...) addresses in the demo (the contract accepts them; no demo binding yet), mobile layout.
+  name matching, mainnet, binding contract (C...) addresses in the demo (the contract accepts them; no demo binding yet), alerts to
+  the owner when a change is requested (it is an on-chain event, and the app shows it to anyone who looks up the address).
 - The change delay is 300 s on testnet so the demo can show it; production would use 72 h.
 
 ## FAQ
+
+**What stops someone from binding a company that is not theirs?** In this demo, only the verifier, and it checks the public record, not
+the person. In production the verifier should be a party that already checks authority: the LEI issuer, or one that accepts a
+[vLEI](https://www.gleif.org/en/vlei/introducing-the-verifiable-lei-vlei) role credential, which is issued after the person's identity and
+role are verified. If a wrong address does get bound first, the real company's claim (also signed by the verifier) freezes the LEI, so
+payments stop until it is resolved.
 
 **Why LEI and not `stellar.toml`?** A toml file is written by the address owner, has no history, and a contract address (C...)
 cannot have a home domain. An LEI is issued by an accredited issuer, has a renewal date, and links to the national registration number.
@@ -140,7 +158,8 @@ plug in as more verifiers where their data is open.
 
 **Is this KYC?** No. It matches public company data to an address, the way bank payee checks match a name to an account.
 
-**When was it built?** All code in this repo was written from 19 Dec 2026, for Stellar Hacks: Full Orbit.
+**When was it built?** All code in this repo was written from 19 Dec 2026, for Stellar Hacks: Full Orbit. The idea and early research
+come from the author's own Stellar Instaward proposal, drafted in November 2026 and never submitted; it had no code.
 
 ## License
 
