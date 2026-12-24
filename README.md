@@ -15,6 +15,9 @@ company, Osprey Shipping, only as one concrete example; nothing in the contract 
 
 > Testnet only. The demo bindings are **testnet bindings made by this project, not addresses owned by these companies.**
 
+**Live app (testnet):** https://drawee-weld.vercel.app has the "Try to break it" attacks; paste an address and pay at
+[/app](https://drawee-weld.vercel.app/app). No wallet or keys needed.
+
 ## Run it
 
 Node 22.18+ (it runs the TypeScript in `be/` directly).
