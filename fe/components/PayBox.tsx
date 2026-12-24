@@ -63,7 +63,8 @@ export function PayBox({ address, view, show }: { address: string; view: View | 
       const sent = await tx.signAndSend();
       setRes({ hash: sent.sendTransactionResponse?.hash });
     } catch (e) {
-      setRes({ refused: payError(e) });
+      // Only a contract's answer is a refusal; a missing or declined wallet is not.
+      setRes(/Error\(Contract, #\d+\)/.test(String(e)) ? { refused: payError(e) } : { error: payError(e) });
     }
     setBusy("");
   }
