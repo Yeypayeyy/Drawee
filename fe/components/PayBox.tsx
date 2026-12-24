@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { contract, rpc } from "@stellar/stellar-sdk";
-import { requestAccess, signTransaction } from "@stellar/freighter-api";
+import { isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { Cheque, type ChequeState } from "@/components/Cheque";
 import { CONTRACT_ID, PASSPHRASE, RPC_URL, payError, short, toUnits, type View } from "@/lib/drawee";
 
@@ -13,6 +13,14 @@ function chequeState(v: View | null | undefined): ChequeState {
   if (v.status === "Frozen") return "frozen";
   if (v.status === "Lapsed") return "lapsed";
   return v.pendingPayout ? "pending" : "verified";
+}
+
+/** The browser extension, when there is one. */
+async function varialExtension() {
+  if (!(await isConnected()).isConnected) throw new Error("The Varial extension was not found in this browser. Install it, or pay from the demo account.");
+  const { address, error } = await requestAccess();
+  if (error || !address) throw new Error(error?.message ?? "Varial did not share an address. Is it on testnet?");
+  return { address, signTransaction: (xdr: string, opts?: object) => signTransaction(xdr, { ...opts, address }) };
 }
 
 /** The cheque for one address, and paying it by LEI: the contract looks up the bound address itself.
@@ -49,14 +57,13 @@ export function PayBox({ address, view, show }: { address: string; view: View | 
     setBusy("wallet");
     setRes(null);
     try {
-      const { address, error } = await requestAccess();
-      if (error || !address) throw new Error(error?.message ?? "Varial did not share an address. Is it installed and on testnet?");
+      const { address, signTransaction } = await varialExtension();
       const c = (await contract.Client.from({
         contractId: CONTRACT_ID,
         networkPassphrase: PASSPHRASE,
         rpcUrl: RPC_URL,
         publicKey: address,
-        signTransaction: (xdr, opts) => signTransaction(xdr, { ...opts, address }) as never,
+        signTransaction: signTransaction as never,
       })) as unknown as Record<string, (a: object) => Promise<contract.AssembledTransaction<unknown>>>;
       const tx = await c.pay({ from: address, lei: view.lei, amount: toUnits(amount) });
       if (tx.simulation && rpc.Api.isSimulationError(tx.simulation)) throw new Error(tx.simulation.error);
