@@ -5,7 +5,7 @@ import { Reveal } from "@/components/Reveal";
 
 export default function App() {
   return (
-    <div className="bg-[#111727]">
+    <div className="bg-[#1b2345]">
       <Nav />
       <main className="relative mx-auto overflow-x-clip min-h-screen max-w-[78rem] px-5 pb-24 pt-24 md:px-16 md:pt-28">
         {/* The header gets its bar just before the headline slides under it. */}
