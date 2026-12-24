@@ -9,6 +9,12 @@ to see who owns the new address. The FBI counted 24,768 such complaints and $3.0
 2024/886, Art. 5c). Stablecoin payments have no standard equivalent. Drawee is that check, enforced by a Soroban contract, with identity
 taken from the public LEI register (GLEIF).
 
+**We measured the gap on Stellar mainnet.** The only identity an account carries is its `home_domain`. Of 1,178 distinct accounts that
+received USDC in 8 short windows between 18 and 24 Dec 2026 (8,000 transfers), 51 (4.3%) had one, and 37 of those just name the
+LOBSTR wallet. Only 2 were listed back by that domain's `stellar.toml`. Most receivers are probably people, not vendors, so this shows
+what a payer can see about an address, not how many companies are missing. Rerun it with `npm --prefix be install`, then
+`npm --prefix be run measure` (no key, under a minute; it reads the latest week, so numbers will differ).
+
 **Users:** finance staff paying vendor invoices in USDC, and AI agents that pay companies (they call `pay(lei)`, not an address).
 
 **Any industry.** The payee can be any company with an LEI: a factory, an agency, a software vendor. The demo uses a shipping
@@ -26,7 +32,7 @@ company, Osprey Shipping, only as one concrete example; nothing in the contract 
 |---|---|
 | Working product | `npm run demo` prints a testnet link per step; the [live app](https://drawee-weld.vercel.app) needs no wallet; [transactions](#proof-on-testnet) |
 | Innovation | An LEI bound to a Stellar address by contract, with a public change delay, a freeze on a second claim, and automatic lapse: [how it works](#how-it-works), [`lib.rs`](sc/contracts/registry/src/lib.rs) |
-| Market fit | The problem, its size and the users above; the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
+| Market fit | The problem, its size, our mainnet measurement (`npm --prefix be run measure`) and the users above; the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
 | Code quality | One contract with 19 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), [CI](.github/workflows/ci.yml), and [what is not done](#what-is-not-done-and-what-is-simulated) |
 
 ## Run it
@@ -72,7 +78,7 @@ Refusals for missing signatures (8, 9) are sent, so they have a failed transacti
 
 ```
 sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 19 unit tests in src/test.rs
-be/   verifier (verify.ts), demo script (demo.ts), real GLEIF records (data/gleif/*.json)
+be/   verifier (verify.ts), demo script (demo.ts), mainnet measurement (measure.ts), real GLEIF records (data/gleif/*.json)
 fe/   Next.js app: landing, /app (paste an address, then pay), "Try to break it" attacks (server keys in fe/.env.local)
 ```
 

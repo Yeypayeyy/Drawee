@@ -5,6 +5,7 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "demo": "node demo.ts",
+    "measure": "node measure.ts",
     "verify": "node --env-file-if-exists=.env verify.ts"
   },
   "dependencies": {
