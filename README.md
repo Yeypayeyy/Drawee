@@ -21,9 +21,13 @@ Node 22.18+ (it runs the TypeScript in `be/` directly).
 
 ```sh
 npm run demo     # every rule, live on testnet, prints a stellar.expert link per step. Needs no keys. About 2 minutes.
-npm run dev      # the web app on http://localhost:3000 (fe/), reading the shared registry.
+npm run dev      # the web app on http://localhost:3000 (fe/), reading the shared registry. See the note below.
 npm test         # contract unit tests (Rust, needs the Stellar toolchain)
 ```
+
+In a fresh clone the web app checks addresses and pays from your own wallet. The "Try to break it" attacks and the demo account need
+this project's testnet keys (`fe/.env.example`), so without them they say "Not run"; `npm run demo` runs the first three
+attacks with no keys, and `npm --prefix be run verify -- check 648810HE41ESD87U4P30` shows the fourth company as `Lapsed`.
 
 `npm run demo` funds fresh accounts with friendbot, deploys its own registry from the same wasm as the shared one, issues a DEMO
 token in place of USDC (so no Circle faucet is needed), then runs:
