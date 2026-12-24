@@ -13,6 +13,7 @@ const LINKS = [
 /** The bar gets its background once the page's [data-nav-end] element scrolls away. */
 export function Nav() {
   const [pastHero, setPastHero] = useState(false);
+  const [away, setAway] = useState(false);
   const inApp = usePathname() === "/app";
   useEffect(() => {
     const heroEnd = document.querySelector("[data-nav-end]");
@@ -21,8 +22,19 @@ export function Nav() {
     io.observe(heroEnd);
     return () => io.disconnect();
   }, []);
+  // Out of the way while reading down, back on the first scroll up.
+  useEffect(() => {
+    let from = scrollY;
+    const on = () => {
+      if (Math.abs(scrollY - from) < 8 && scrollY > 80) return;
+      setAway(scrollY > 80 && scrollY > from);
+      from = scrollY;
+    };
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
   return (
-    <header className={`site-nav fixed inset-x-0 top-0 z-50 ${pastHero ? "past-hero" : ""}`}>
+    <header className={`site-nav ${away ? "away" : ""} fixed inset-x-0 top-0 z-50 ${pastHero ? "past-hero" : ""}`}>
       <div className="nav-pill" aria-hidden="true" />
       <nav className="relative flex h-16 items-center justify-between px-7 md:px-16">
         <Link href="/" className="flex items-center gap-2 font-display text-xl">

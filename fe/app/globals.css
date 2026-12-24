@@ -329,6 +329,8 @@ button:disabled {
   clip-path: inset(50% 0 round 999px);
   background: rgb(11 15 36 / 0.97);
 }
+.site-nav { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.site-nav.away:not(:has(:focus-visible)) { transform: translateY(-110%); }
 .site-nav.past-hero .nav-pill {
   opacity: 1;
   transform: none;
