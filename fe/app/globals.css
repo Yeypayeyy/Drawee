@@ -104,8 +104,12 @@ html[data-lamp="white"] .warm-only {
   transition: opacity 0.15s;
   pointer-events: none;
 }
-.lamp-button:is(:hover, :focus-visible) span {
+.lamp-button:focus-visible span {
   opacity: 1;
+}
+/* A tap leaves :hover stuck on touch screens, where the label would cover the text above the lamp. */
+@media (hover: hover) {
+  .lamp-button:hover span { opacity: 1; }
 }
 /* Poster hero: a box with the picture's own shape, placed like object-cover object-right, so the lamp button can
    sit on the lamp in percent. */
