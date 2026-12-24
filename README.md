@@ -114,6 +114,13 @@ The verifier (`be/verify.ts`) reads `https://api.gleif.org/api/v1/lei-records/<L
 to `be/data/gleif/<LEI>.json`, and signs `register` or `update_record`. `npm --prefix be run verify -- refresh <LEI>` refetches GLEIF
 and calls `update_record` when the status, renewal date, name or registration number changed.
 
+**Does the company itself name this address?** `verify -- evidence <LEI> <domain> <address>` is a check a verifier can run before binding. It passes
+only if the company's site has an Extended Validation certificate whose registration number, country and name match GLEIF, and the
+site's `stellar.toml` lists the payout address. The certificate authority must verify the signer's authority before issuing one
+([EV Guidelines](https://cabforum.org/working-groups/server/extended-validation/documents/CA-Browser-Forum-EV-Guidelines-2.0.4.pdf), 3.2.2.8).
+PayPal, DBS, Barclays and DigiCert pass the four identity checks today; the full pass is covered by `be/evidence.test.ts`. It proves control
+of the site, not a board decision, and does not check certificate revocation.
+
 ## Proof on testnet
 
 Shared registry (used by the web app, real Circle testnet USDC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`):
@@ -143,6 +150,11 @@ Shared registry (used by the web app, real Circle testnet USDC `CBIELTK6YBZJU5UP
 | `finalize_change` after the 300 s delay | [24b3cb32…](https://stellar.expert/explorer/testnet/tx/24b3cb3292200a56a7362275dcc6212bd8e6479679d11464204fb4773b750f89) |
 | Pay it again → the new address receives, with no change on the payer's side | [0c71cb99…](https://stellar.expert/explorer/testnet/tx/0c71cb993ffb9948cf7400c4b634fc898a3bd7254dc74fc880baf7307c77f3af) |
 
+**A real lapse, with no transaction from us.** The three UK companies above were bound with their real ISSUED records a few days before
+their renewal date (21 Dec 2026). Once ledger time passed it, the contract reported `Lapsed` by itself. GLEIF has since marked all three
+LAPSED; `verify -- refresh` recorded that for Norba only, so the two spares still show the lapse by ledger time alone. Norba's file in
+`be/data/gleif` is now the LAPSED record; the ISSUED one it was bound with is in the git history.
+
 **Recheck it yourself**
 
 ```sh
@@ -154,34 +166,15 @@ cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee
 
 ## What is not done, and what is simulated
 
-- **Testnet only**, no real money. `npm run demo` pays with a DEMO token it issues itself; the web app uses Circle's testnet USDC.
-- **One verifier**, run by this project. A production registry needs several independent verifiers (quorum). Deliberate limit.
-  Its key is fixed at deploy, with no rotation, and the contract has no upgrade function.
-- **A dishonest first owner can block the way out.** If a wrong address was bound first, or a payout key is stolen, a second claim
-  freezes the LEI and payments stop. But `unfreeze` towards the real address lifts the freeze at once and starts a normal change: until
-  it is finalized the old address is paid again, and it can cancel. So while someone hostile holds that address, the verifier's only safe
-  choice is to keep the LEI frozen. That is the price of not letting one verifier key redirect money. A next version should keep the LEI
-  frozen until the change is final, and let a quorum of verifiers overrule the old address. A key that is only lost does not
-  have this problem: nobody is there to cancel.
-- **Not proof that the signer represents the company.** The demo addresses are this project's keys, not the companies', and the
-  contract cannot tell: it trusts the verifier. `verify -- evidence <LEI> <domain>` is a first check a verifier can run before
-  binding. It passes only if the company's site has an Extended Validation certificate whose registration number, country and name
-  match GLEIF, and the site's `stellar.toml` lists the payout address. The certificate authority must verify the
-  signer's authority before issuing one ([EV Guidelines](https://cabforum.org/working-groups/server/extended-validation/documents/CA-Browser-Forum-EV-Guidelines-2.0.4.pdf), 3.2.2.8).
-  Its limits: `bind` does not require it, because our demo companies would fail it; we found no company that passes all five checks
-  today (PayPal, DBS, Barclays and DigiCert pass the four identity checks, so the full pass is covered only by `be/evidence.test.ts`);
-  many companies have no such certificate; it proves control of the site, not a board decision; it does not check revocation.
-- **Lapsed on the shared registry:** the three UK companies above were bound with their real, current ISSUED records, a few days
-  before their renewal date (21 Dec 2026). Once ledger time passed it, the contract reported `Lapsed` by itself, with no transaction
-  from us. GLEIF has since marked all three LAPSED; `verify -- refresh` recorded that for Norba only, so the two spares still show
-  the lapse by ledger time alone. Norba's file in `be/data/gleif` is now the LAPSED record; the ISSUED one it was bound with is in
-  the git history. We did not fabricate an earlier ISSUED snapshot for an already-lapsed company.
-- **Not built:** national registries (Indonesia's AHU/OSS sit behind a CAPTCHA or login), fuzzy
-  name matching, mainnet, alerts to
-  the owner when a change is requested (it is an on-chain event, and the app shows it to anyone who looks up the address).
-- **The treasury contract is an example**, not a product: its officers are fixed at deploy, with no key rotation or recovery. Both demo
-  officers are this project's keys.
-- The change delay is 300 s on testnet so the demo can show it; production would use 72 h.
+- **Testnet only.** The CLI demo pays with its own DEMO token; the web app uses Circle's testnet USDC.
+- **The demo addresses are this project's keys**, not the companies'. The contract trusts the verifier on who is behind an address.
+- **One verifier**, with a key fixed at deploy and no contract upgrade. Production needs a quorum of independent verifiers.
+- **A hostile first owner can stall a correction.** A second claim freezes payments, but the old address can still cancel the change, and
+  lifting the freeze pays that address again until the change is final. Next version: stay frozen until then, with a quorum able to overrule.
+- **The domain evidence check is optional.** `bind` does not require it, and we found no company that passes all five checks today.
+- **The treasury contract is an example**: fixed officers, no key rotation or recovery.
+- **The change delay is 300 s here** so the demo can show it; production would use 72 h.
+- **Not built:** national registries (Indonesia's sit behind a CAPTCHA or login), fuzzy name matching, owner alerts, mainnet.
 
 ## FAQ
 
