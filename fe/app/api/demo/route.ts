@@ -1,4 +1,5 @@
 // Server side of the demo: the shared demo payer and the attack tiles. Keys come from env (see .env.example).
+import { after } from "next/server";
 import { contract, Keypair, rpc } from "@stellar/stellar-sdk";
 import { CONTRACT_ID, PASSPHRASE, RPC_URL, contractError, getLei, payError, resolve, toUnits } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
@@ -10,6 +11,11 @@ const TEN_MINUTES = 600_000;
 const waitForAny = limiter(20, TEN_MINUTES);
 const waitForPay = limiter(5, 6 * TEN_MINUTES);
 const server = new rpc.Server(RPC_URL);
+
+/** How long a claimed LEI stays frozen on show before the verifier lifts it for the next visitor. */
+const SHOW_FREEZE_MS = 60_000;
+export const maxDuration = 120; // the claim itself, plus the wait above
+let lastClaim = 0;
 
 const key = (name: string) => {
   const s = process.env[name];
@@ -43,6 +49,15 @@ async function built<T>(p: Promise<contract.AssembledTransaction<T>>) {
 /** Methods that return `Result<T, Error>` come back wrapped in `Ok`. */
 const unwrap = (r: unknown) => (r as { unwrap?: () => unknown })?.unwrap?.() ?? r;
 const sent = (s: contract.SentTransaction<unknown>) => ({ hash: s.sendTransactionResponse?.hash, result: unwrap(s.result) });
+
+/** The verifier keeps the bound address, so the claim tile starts from Verified again. */
+async function liftFreeze(lei: string) {
+  const v = await getLei(lei);
+  if (v?.status !== "Frozen") return;
+  const c = await clientFor(key("DRAWEE_VERIFIER_SECRET"));
+  await (await built(c.unfreeze({ lei, keep: v.payout }))).signAndSend();
+}
+const logLift = (e: unknown) => console.error("unfreeze after the claim demo failed:", e);
 
 /** Submits a transaction that lacks a signature the contract needs, so the refusal is on-chain with a hash. */
 async function submitUnsigned(tx: contract.AssembledTransaction<unknown>, kp: Keypair) {
@@ -102,10 +117,18 @@ async function handle(req: Request, seen: (a: string) => void) {
         const attacker = key("DRAWEE_ATTACKER_SECRET");
         const c = await clientFor(verifier);
         const lei = await leiOf(DEMO.claimed.address);
+        const mine = ++lastClaim;
+        // Normally a no-op. If it fails the claim below still answers Frozen, so it must not stop the demo.
+        await liftFreeze(lei).catch(logLift);
         const raw = (await c.get({ lei })).result as { record: object };
         const tx = await built(c.register({ lei, payout: attacker.publicKey(), record: raw.record }));
         await tx.signAuthEntries({ address: attacker.publicKey(), ...contract.basicNodeSigner(attacker, PASSPHRASE) });
         const s = sent(await tx.signAndSend());
+        // ponytail: best effort, and only this instance's claims are counted. If it is lost, the next claim lifts the freeze first.
+        after(async () => {
+          await new Promise((r) => setTimeout(r, SHOW_FREEZE_MS));
+          if (mine === lastClaim) await liftFreeze(lei).catch(logLift);
+        });
         return Response.json({ ...s, result: (s.result as { tag: string }).tag });
       }
       // Finalize a payout change before its public delay ends. The server keeps one change pending on the

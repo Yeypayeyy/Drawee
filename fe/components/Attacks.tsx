@@ -38,7 +38,7 @@ const ATTACKS: {
   {
     action: "claim",
     title: "Claim the LEI a second time",
-    body: "Bind the attacker's address to a company that already has one, even with a real verifier signature.",
+    body: "Bind the attacker's address to a company that already has one, even with a real verifier signature. The demo verifier lifts the freeze a minute later.",
     button: "Claim it",
     call: `register(lei, ${short(DEMO.attacker)})`,
     target: DEMO.claimed,
