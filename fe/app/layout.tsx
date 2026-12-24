@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { LAMP_SCRIPT } from "@/lib/lamp";
-import { Curtain } from "@/components/Curtain";
+import { Opening } from "@/components/Opening";
 import { SmoothScroll } from "@/components/SmoothScroll";
 
 const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"] });
@@ -23,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="font-sans">
         <SmoothScroll />
         {children}
-        <Curtain />
+        <Opening />
       </body>
     </html>
   );

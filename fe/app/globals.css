@@ -473,37 +473,25 @@ html[data-light] .story-ui li span:last-child {
   --color-primary: #3a4380;
 }
 
-/* The curtain (components/Curtain.tsx). Opening: a drop of ink falls, the nib grows around it, the name rises, and the
-   strips open from the middle. Between pages the same strips close and open; the logo shows only if the page is slow. */
-.curtain { display: none; }
+/* The opening screen (components/Opening.tsx). */
+.opening { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .curtain { position: fixed; inset: 0; z-index: 100; display: flex; overflow: hidden; }
-  .curtain[data-state="intro"] { animation: curtain-gone 2250ms both; }
-  .curtain[data-state="open"] { animation: curtain-gone 720ms both; }
-  .strip { flex: 1; margin-right: -1px; background: var(--color-panel); }
-  [data-state="intro"] .strip { animation: strip-open 480ms cubic-bezier(0.65, 0, 0.35, 1) calc(1500ms + var(--d) * 22ms) both; }
-  [data-state="open"] .strip { animation: strip-open 420ms cubic-bezier(0.65, 0, 0.35, 1) calc(80ms + var(--d) * 18ms) both; }
-  [data-state="close"] .strip { animation: strip-close 300ms cubic-bezier(0.65, 0, 0.35, 1) calc((11.5 - var(--d)) * 12ms) both; }
-
-  .curtain-logo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 0.9rem; color: #fff4dc; }
-  [data-state="intro"] .curtain-logo { animation: fade-out 160ms ease-in 1400ms forwards; }
-  [data-state="close"] .curtain-logo { animation: fade-in 250ms ease-out 900ms both; }
-  [data-state="open"] .curtain-logo { opacity: 0; }
-  .curtain-mark { position: relative; }
-  .curtain-mark svg { display: block; height: 3.5rem; width: auto; }
+  .opening {
+    position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; gap: 0.9rem;
+    background: var(--color-panel); color: #fff4dc;
+    animation: opening-out 350ms ease-in-out 1450ms both;
+  }
+  .opening-mark { position: relative; }
+  .opening-mark svg { display: block; height: 3.5rem; width: auto; animation: nib-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) 480ms both; }
   /* The drop sits exactly in the nib's hole: centre (50, 50), radius 11 in the logo's own units. */
-  .curtain-mark i { position: absolute; left: 46.5%; top: 50%; height: 27.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: currentColor; opacity: 0; }
-  [data-state="intro"] .curtain-mark svg { animation: nib-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) 480ms both; }
-  [data-state="intro"] .curtain-mark i { animation: ink-drop 480ms cubic-bezier(0.5, 0, 0.75, 0.4) both, ink-in 260ms ease-out 480ms forwards; }
-  .curtain-word { overflow: hidden; font-family: var(--font-display); font-size: 2.75rem; line-height: 1.25; }
-  .curtain-word b { display: inline-block; font-weight: 400; }
-  [data-state="intro"] .curtain-word b { animation: word-rise 450ms cubic-bezier(0.22, 1, 0.36, 1) calc(700ms + var(--i) * 45ms) both; }
+  .opening-mark i {
+    position: absolute; left: 46.5%; top: 50%; height: 27.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: currentColor;
+    animation: ink-drop 480ms cubic-bezier(0.5, 0, 0.75, 0.4) both, ink-in 260ms ease-out 480ms forwards;
+  }
+  .opening-word { overflow: hidden; font-family: var(--font-display); font-size: 2.75rem; line-height: 1.25; }
+  .opening-word b { display: inline-block; font-weight: 400; animation: word-rise 450ms cubic-bezier(0.22, 1, 0.36, 1) calc(700ms + var(--i) * 45ms) both; }
 }
-@keyframes curtain-gone { from { visibility: visible; } to { visibility: hidden; } }
-@keyframes strip-open { from { transform: none; } to { transform: scaleX(0); } }
-@keyframes strip-close { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes opening-out { from { visibility: visible; } to { opacity: 0; visibility: hidden; } }
 @keyframes ink-drop { from { opacity: 0; transform: translateY(-38vh); } 25%, to { opacity: 1; } to { transform: none; } }
 @keyframes ink-in { to { transform: scale(0); } }
 @keyframes nib-grow { from { clip-path: circle(0 at 46.5% 50%); } to { clip-path: circle(75% at 46.5% 50%); } }
-@keyframes fade-in { from { opacity: 0; } }
-@keyframes fade-out { to { opacity: 0; } }
