@@ -89,6 +89,10 @@ const Amount = () => (
   </p>
 );
 
+// Phones: tying ~40 styles to every scroll frame stutters, so scroll only picks a stop ([from, value of --p]) and CSS
+// (.how-step in globals.css) plays the way there. Each stop is a point where its step is fully written out.
+const STOPS = [[0, 0.12], [0.24, 0.43], [0.47, 0.625], [0.62, 0.69], [0.76, 1]];
+
 /** Below lg every step is one phone-wide card in the same spot; scroll swaps them (the ruler is .screen-box). */
 const CARD = "max-lg:left-0! max-lg:top-0! max-lg:h-auto! max-lg:w-full!";
 
@@ -101,20 +105,20 @@ export function HowItWorks() {
       .then((v) => v && setVendor({ name: v.legalName, lei: v.lei }))
       .catch(() => {});
   }, []);
-  // Below lg there is no 3D stage to set --p: the section pins its own screen and scroll plays the steps here.
+  // Below lg there is no 3D stage to set --p: the section pins its own screen and scroll steps through it.
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current!;
     const narrow = matchMedia("(max-width: 63.99rem)");
-    let mine = false;
+    let mine = 0;
     const on = () => {
       if (narrow.matches) {
         const done = -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight);
-        el.style.setProperty("--p", String(Math.min(1, Math.max(0, done))));
-        mine = true;
+        const p = STOPS.findLast(([from]) => done >= from)?.[1] ?? STOPS[0][1];
+        if (p !== mine) el.style.setProperty("--p", String((mine = p)));
       } else if (mine) {
         el.style.removeProperty("--p");
-        mine = false;
+        mine = 0;
       }
     };
     on();
@@ -134,7 +138,7 @@ export function HowItWorks() {
       id="how"
       ref={ref}
       data-keep
-      className="chapter light relative max-lg:h-[480svh] lg:h-screen lg:overflow-hidden text-[#1e2656]"
+      className="how-step chapter light relative max-lg:h-[480svh] lg:h-screen lg:overflow-hidden text-[#1e2656]"
       style={
         {
           "--screen-w": `min(100vw - ${2 * SCREEN_BOX.side}px, (100lvh - ${SCREEN_BOX.top + SCREEN_BOX.bottom}px) * ${SCREEN_ASPECT})`,

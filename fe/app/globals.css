@@ -422,6 +422,12 @@ html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream)
   /* Once the seal has landed, its rosette is engraved line by line. */
   .seal-line { stroke-dasharray: 1; animation: engrave 800ms ease-out calc(450ms + var(--i) * 120ms) both; }
 }
+/* Phones: HowItWorks.tsx moves --p in stops; these play the change. */
+@media (max-width: 63.99rem) and (prefers-reduced-motion: no-preference) {
+  .how-step [style*="--p"] {
+    transition: opacity 0.35s ease-out, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), clip-path 0.45s ease-out;
+  }
+}
 /* One corner gives first, then the rest of the perforation. */
 @keyframes tear {
   0% { transform: none; }
