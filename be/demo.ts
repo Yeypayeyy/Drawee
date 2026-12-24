@@ -65,7 +65,7 @@ async function ensureWasm(funder: Keypair, name: "registry" | "treasury", hash: 
   console.log(`  (${name} wasm uploaded: ${txUrl(await submit(tx, funder))})`);
 }
 
-console.log("\nDrawee demo on Stellar testnet\n");
+console.log("\nDrawee demo on Stellar testnet\n✓ done   ✗ refused, as expected\n");
 
 // 1. Accounts: one friendbot call, then the funder creates the rest and issues the DEMO token.
 const funder = Keypair.random();
