@@ -61,6 +61,7 @@ export function Resolve() {
           </label>
           <input
             id="addr"
+            data-check={view === undefined ? undefined : (view?.status ?? "Unknown")}
             value={address}
             onChange={(e) => pick(e.target.value)}
             spellCheck={false}
