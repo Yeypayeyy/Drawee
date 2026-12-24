@@ -6,7 +6,6 @@ import { Attacks } from "@/components/Attacks";
 import { Footer } from "@/components/Footer";
 import { HowItWorks } from "@/components/HowItWorks";
 import { LampButton } from "@/components/LampButton";
-import { Limits } from "@/components/Limits";
 import { Rules } from "@/components/Rules";
 import { Story } from "@/components/Story";
 import { DEMO } from "@/lib/demo";
@@ -72,7 +71,7 @@ export default function Home() {
                 Skip to the proof
               </Link>
             </div>
-            <a href={contractUrl} target="_blank" rel="noreferrer" className="mt-6 inline-block font-mono text-xs text-ink-3 hover:text-ink max-lg:text-ink-2">
+            <a href={contractUrl} target="_blank" rel="noreferrer" className="mt-6 inline-block font-mono text-xs text-ink-3 underline-offset-4 hover:text-ink hover:underline max-lg:text-ink-2">
               Live on Stellar testnet · registry {short(CONTRACT_ID, 6, 4)}
             </a>
           </div>
@@ -104,23 +103,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Limits: back at the desk from the opening, at night. */}
-      <section id="limits" className="relative min-h-screen overflow-hidden bg-[#111727]">
-        {/* Below lg the desk is a band under the cheque, fading up into the wall. */}
-        <div className="absolute inset-0 max-lg:top-auto max-lg:h-[80vw] max-lg:[mask:linear-gradient(#0000,#000_45%)] [&_img]:max-lg:object-right-bottom">
-          <Image src="/story/desk-end-off.webp" alt="" fill sizes="100vw" quality={90} className="object-cover object-bottom" />
-          <Reveal className="pointer-events-none absolute inset-0">
-            <Image src="/story/desk-end.webp" alt="" fill sizes="100vw" quality={90} className="lamp-on object-cover object-bottom" />
-            <Image src="/story/desk-end-white.webp" alt="" fill sizes="100vw" quality={90} className="lamp-on white-only object-cover object-bottom" />
-          </Reveal>
-        </div>
-        <div className="relative px-5 pb-[66vw] pt-20 md:px-16 lg:pb-[calc(8*var(--fit))] lg:pt-[calc(7*var(--fit))]">
-          <h2 className="font-display text-balance text-5xl leading-[1.02] tracking-tight md:text-7xl">What it does not do.</h2>
-          <Reveal>
-            <Limits />
-          </Reveal>
-        </div>
-      </section>
       <Footer lamp />
     </>
   );

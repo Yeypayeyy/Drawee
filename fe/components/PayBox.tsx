@@ -109,8 +109,10 @@ export function PayBox({ address, view, show }: { address: string; view: View | 
       )}
       {view?.pendingPayout && view.readyAt && (
         <p className="mt-6 max-w-xl text-warn">
-          Moving to {short(view.pendingPayout, 4, 4)} on {view.readyAt.toUTCString()}. Until then every payment still goes to{" "}
-          {short(view.payout, 4, 4)}.
+          {view.readyAt > new Date()
+            ? `Moving to ${short(view.pendingPayout, 4, 4)} on ${view.readyAt.toUTCString()}. Until then`
+            : `The wait for ${short(view.pendingPayout, 4, 4)} is over, so anyone can now finalize the change. Until someone does,`}{" "}
+          every payment still goes to {short(view.payout, 4, 4)}.
         </p>
       )}
       {payable && (

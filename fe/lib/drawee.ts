@@ -8,7 +8,6 @@ export const USDC_DECIMALS = 7;
 export const DEPLOY_TX = "5ec3982151a9c17b8e2ca8eb379837d7f98ab91fc7d02f650c53e744c749daf5";
 export const FIRST_BIND_TX = "55e1b4fa99cfc14ff87d182c7e2e5ae799b438d107c4db320683f25deef97d57";
 
-// ponytail: assumed repo URL, no remote yet. Fix when the repo is pushed.
 export const REPO_URL = "https://github.com/Yeypayeyy/Drawee";
 
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;

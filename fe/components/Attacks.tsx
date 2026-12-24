@@ -239,7 +239,7 @@ function Record({ attack, view, answer, busy }: { attack: (typeof ATTACKS)[numbe
               {short(attack.target.address, 10, 10)}
               {view?.pendingPayout && view.readyAt && (
                 <span className="block font-sans text-sm text-ink-2">
-                  {short(view.pendingPayout, 6, 6)} takes over at {clock(view.readyAt)}
+                  {short(view.pendingPayout, 6, 6)} {view.readyAt > new Date() ? `takes over at ${clock(view.readyAt)}` : "can take over now"}
                 </span>
               )}
               {attempt("payout")}

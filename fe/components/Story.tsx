@@ -178,9 +178,12 @@ export function Story({ children }: { children: React.ReactNode }) {
         {mode === "3d" && (
           <>
             <div className="story-ui absolute bottom-6 inset-x-16 z-40 flex justify-between text-sm text-ink-2">
-              <button onClick={skip} className="hover:text-ink">
-                ↓ Skip the story
-              </button>
+              {/* From "How it works" on, the link sits in the caption bar (HowItWorks.tsx), clear of the step labels. */}
+              {active === 0 && (
+                <button onClick={skip} className="underline-offset-4 hover:text-ink hover:underline">
+                  ↓ Skip the story
+                </button>
+              )}
               {active === 0 && (
                 <button
                   onClick={() => setPaused((p) => !p)}

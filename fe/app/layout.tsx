@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { LAMP_SCRIPT } from "@/lib/lamp";
+import { Curtain } from "@/components/Curtain";
 import { SmoothScroll } from "@/components/SmoothScroll";
 
 const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"] });
@@ -15,13 +16,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${inter.variable} ${plex.variable} antialiased`}>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${fraunces.variable} ${inter.variable} ${plex.variable} antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: LAMP_SCRIPT }} />
       </head>
       <body className="font-sans">
         <SmoothScroll />
         {children}
+        <Curtain />
       </body>
     </html>
   );

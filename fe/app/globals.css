@@ -180,12 +180,12 @@ button:disabled {
   box-shadow: 0 6px 18px #0006;
 }
 .btn-light:hover:not(:disabled) {
-  background: #ffffff;
+  background: #8fa2ff;
   transform: translateY(-2px);
   box-shadow: 0 10px 24px #0009;
 }
 .btn-light:active:not(:disabled) {
-  background: #c9cdea;
+  background: #7f93f5;
   transform: none;
   box-shadow: none;
 }
@@ -317,6 +317,9 @@ button:disabled {
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
 }
 .note[aria-pressed="true"] { rotate: none; background: var(--sand); }
+@media (hover: hover) {
+  .note:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--sand) 55%, var(--sheet)); }
+}
 /* /app: the cheque hangs from its book; once paid it is torn off. */
 .leaf { transform-origin: 0 0; }
 .leaf[data-paid="true"] { transform: translateY(14px) rotate(-1.1deg); }
@@ -328,14 +331,14 @@ button:disabled {
   opacity: 0;
   transform: translateY(-8px) scale(0.96);
   clip-path: inset(50% 0 round 999px);
-  background: rgb(11 15 36 / 0.9);
+  background: rgb(11 15 36 / 0.97);
 }
 .site-nav.past-hero .nav-pill {
   opacity: 1;
   transform: none;
   clip-path: inset(0 round 999px);
 }
-html[data-light] .site-nav.past-hero .nav-pill { background: rgb(from var(--cream) r g b / 0.9); }
+html[data-light] .site-nav.past-hero .nav-pill { background: rgb(from var(--cream) r g b / 0.97); }
 html:not([data-light]) .site-nav.past-hero nav,
 html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream); }
 
@@ -349,11 +352,6 @@ html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream)
   transform: translateY(-2px);
 }
 
-/* Limits: a cheque part and its note share a row once there is room for both side by side. */
-@media (min-width: 64rem) {
-  .cheque-part { grid-row-start: var(--r); }
-}
-.lead { transform-origin: left; }
 /* Security paper: engraved rings, and the torn stub along the left edge. */
 .cheque-paper {
   background: repeating-radial-gradient(ellipse at 85% 115%, transparent 0 9px, color-mix(in srgb, var(--seam) 38%, transparent) 9px 10px) var(--sheet);
@@ -408,10 +406,6 @@ html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream)
   [data-reveal="in"] .word { animation: word-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 40ms) both; }
   .word-mask { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.15em; margin-bottom: -0.15em; }
   .word { display: inline-block; }
-  [data-reveal="wait"] .lead { transform: scaleX(0); }
-  [data-reveal="in"] .lead { animation: lead 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 90ms) both; }
-  [data-reveal="wait"] .lamp-on { opacity: 0; }
-  [data-reveal="in"] .lamp-on { animation: lamp-light 900ms ease-out both; }
   .leaf { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
   .leaf[data-paid="true"] { animation: tear 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
   .note { transition: rotate 0.2s ease-out, translate 0.2s ease-out, background-color 0.15s; }
@@ -436,12 +430,6 @@ html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream)
 }
 @keyframes engrave { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes word-rise { from { transform: translateY(110%); } }
-@keyframes lamp-light {
-  0% { opacity: 0; filter: brightness(1.5); }
-  12% { opacity: 0.55; filter: brightness(1.2); }
-  20% { opacity: 0.35; filter: brightness(1.05); }
-  34%, 100% { opacity: 1; filter: none; }
-}
 @keyframes cheque-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
 /* The stamp already rests at -12deg (Tailwind rotate), so this only adds the extra tilt it lands from. */
 @keyframes stamp-in { 0% { opacity: 0; transform: scale(1.4) rotate(-10deg); } 75% { opacity: 1; transform: scale(0.96); } }
@@ -451,7 +439,6 @@ html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream)
 @keyframes drop {
   from { opacity: 0; transform: translate(40px, -32px) rotate(8deg); }
 }
-@keyframes lead { from { transform: scaleX(0); } }
 @keyframes strike { from { background-size: 0 2px; } }
 @keyframes print {
   from { clip-path: inset(0 0 100% 0); transform: translateY(-0.5rem); }
@@ -485,3 +472,38 @@ html[data-light] .story-ui li span:last-child {
   --color-warn: #a8620a;
   --color-primary: #3a4380;
 }
+
+/* The curtain (components/Curtain.tsx). Opening: a drop of ink falls, the nib grows around it, the name rises, and the
+   strips open from the middle. Between pages the same strips close and open; the logo shows only if the page is slow. */
+.curtain { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .curtain { position: fixed; inset: 0; z-index: 100; display: flex; overflow: hidden; }
+  .curtain[data-state="intro"] { animation: curtain-gone 2250ms both; }
+  .curtain[data-state="open"] { animation: curtain-gone 720ms both; }
+  .strip { flex: 1; margin-right: -1px; background: var(--color-panel); }
+  [data-state="intro"] .strip { animation: strip-open 480ms cubic-bezier(0.65, 0, 0.35, 1) calc(1500ms + var(--d) * 22ms) both; }
+  [data-state="open"] .strip { animation: strip-open 420ms cubic-bezier(0.65, 0, 0.35, 1) calc(80ms + var(--d) * 18ms) both; }
+  [data-state="close"] .strip { animation: strip-close 300ms cubic-bezier(0.65, 0, 0.35, 1) calc((11.5 - var(--d)) * 12ms) both; }
+
+  .curtain-logo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 0.9rem; color: #fff4dc; }
+  [data-state="intro"] .curtain-logo { animation: fade-out 160ms ease-in 1400ms forwards; }
+  [data-state="close"] .curtain-logo { animation: fade-in 250ms ease-out 900ms both; }
+  [data-state="open"] .curtain-logo { opacity: 0; }
+  .curtain-mark { position: relative; }
+  .curtain-mark svg { display: block; height: 3.5rem; width: auto; }
+  /* The drop sits exactly in the nib's hole: centre (50, 50), radius 11 in the logo's own units. */
+  .curtain-mark i { position: absolute; left: 46.5%; top: 50%; height: 27.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: currentColor; opacity: 0; }
+  [data-state="intro"] .curtain-mark svg { animation: nib-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) 480ms both; }
+  [data-state="intro"] .curtain-mark i { animation: ink-drop 480ms cubic-bezier(0.5, 0, 0.75, 0.4) both, ink-in 260ms ease-out 480ms forwards; }
+  .curtain-word { overflow: hidden; font-family: var(--font-display); font-size: 2.75rem; line-height: 1.25; }
+  .curtain-word b { display: inline-block; font-weight: 400; }
+  [data-state="intro"] .curtain-word b { animation: word-rise 450ms cubic-bezier(0.22, 1, 0.36, 1) calc(700ms + var(--i) * 45ms) both; }
+}
+@keyframes curtain-gone { from { visibility: visible; } to { visibility: hidden; } }
+@keyframes strip-open { from { transform: none; } to { transform: scaleX(0); } }
+@keyframes strip-close { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes ink-drop { from { opacity: 0; transform: translateY(-38vh); } 25%, to { opacity: 1; } to { transform: none; } }
+@keyframes ink-in { to { transform: scale(0); } }
+@keyframes nib-grow { from { clip-path: circle(0 at 46.5% 50%); } to { clip-path: circle(75% at 46.5% 50%); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }

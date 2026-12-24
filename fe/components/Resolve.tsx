@@ -78,7 +78,7 @@ export function Resolve() {
               <button
                 onClick={() => pick(v)}
                 aria-pressed={a === v}
-                className={`note h-full w-full bg-[var(--sheet)] px-3 pb-4 pt-2.5 text-left text-ink hover:bg-white sm:px-4 ${tilt}`}
+                className={`note h-full w-full bg-[var(--sheet)] px-3 pb-4 pt-2.5 text-left text-ink sm:px-4 ${tilt}`}
               >
                 <span className="block text-[13px] font-semibold leading-snug sm:text-sm">{label}</span>
                 <span className="mt-1 block font-mono text-xs text-ink-3 max-sm:hidden">{short(v, 6, 6)}</span>
@@ -107,34 +107,20 @@ function Facts({ v }: { v: View }) {
     </div>
   );
   return (
-    <Reveal className="rounded-xl border border-line bg-panel/95 px-5 pb-4 pt-5 text-sm">
+    <Reveal className="rounded-xl border border-line bg-panel/95 px-5 pb-5 pt-5 text-sm">
       <h2 className="font-display text-xl">What the registry holds</h2>
       <dl className="mt-3 divide-y divide-line border-y border-line">
         {(
           [
             ["GLEIF status", v.regStatus],
             [v.status === "Lapsed" ? "Renewal was due" : "Next renewal", day(v.nextRenewal)],
-            ["Pays to", short(v.payout, 8, 8)],
+            ["National registration number", v.registeredAs],
+            ["Hash of the GLEIF record", short(v.sourceHash, 8, 8)],
           ] as [string, string][]
-        ).map(Row)}
+        )
+          .filter(([, value]) => value)
+          .map(Row)}
       </dl>
-      <details className="group mt-3">
-        <summary className="flex list-none justify-between py-1 text-ink-2 transition-colors hover:text-ink">
-          Details
-          <span aria-hidden className="text-lg leading-none group-open:rotate-45">
-            +
-          </span>
-        </summary>
-        <dl className="mt-1 divide-y divide-line">
-          {(
-            [
-              ["Company number (LEI)", v.lei],
-              ["Registered as", v.registeredAs],
-              ["Hash of the GLEIF record", short(v.sourceHash, 8, 8)],
-            ] as [string, string][]
-          ).map(Row)}
-        </dl>
-      </details>
     </Reveal>
   );
 }

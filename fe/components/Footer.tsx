@@ -8,7 +8,6 @@ const GROUPS: [string, [string, string][]][] = [
     [
       ["How it works", "/#how"],
       ["Try to break it", "/#break"],
-      ["What it does not do", "/#limits"],
     ],
   ],
   [
@@ -31,8 +30,7 @@ const GROUPS: [string, [string, string][]][] = [
 
 const link = "underline-offset-4 hover:text-white hover:underline";
 
-/** Under the desk: the front edge of the desk (the bottom of desk-end.webp) is the top edge of the footer.
- *  `lamp` adds the light switch, for pages the lamp lights. */
+/** `lamp` adds the light switch, for pages the lamp lights. */
 export function Footer({ lamp = false }: { lamp?: boolean }) {
   return (
     <footer className="relative bg-[#111727] px-5 pb-8 pt-16 text-[var(--cream)] md:px-16">

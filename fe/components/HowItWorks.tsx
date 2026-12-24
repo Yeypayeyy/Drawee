@@ -362,10 +362,10 @@ export function HowItWorks() {
               <span className="text-[2.25cqw] text-[#b8321f]">⊗</span>
               <div>
                 <p className="font-display text-[2.12cqw] leading-tight text-[#9a2a18]">
-                  No company behind this address
+                  Not registered to any company
                 </p>
                 <p className="text-[1.25cqw] text-[var(--body-ink)]">
-                  No LEI, no registered owner, no verifier.
+                  No LEI and no verifier signature.
                 </p>
               </div>
             </div>
@@ -433,7 +433,7 @@ export function HowItWorks() {
           }}
         >
           <p className="inline-block rounded-[0.3cqw] bg-[#c4402a] px-[1cqw] py-[0.5cqw] text-[1.25cqw] font-semibold text-white">
-            ⊘ Blocked: belongs to no company
+            ⊘ Blocked: not registered
           </p>
           <Strip className="mt-[1cqw] w-[85%] text-[#8a8aa0]">
             {DEMO.attacker.slice(0, 19)}
@@ -482,6 +482,9 @@ export function HowItWorks() {
               {c}
             </p>
           ))}
+          <a href="#rules" className="three-only absolute right-0 top-1 font-sans text-sm underline-offset-4 hover:underline">
+            Skip the story
+          </a>
         </div>
         <ol className="mt-3 grid grid-cols-4 gap-3 text-sm">
           {STEPS.map(([label, a, b]) => (
