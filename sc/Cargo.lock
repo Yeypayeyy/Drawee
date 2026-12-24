@@ -603,6 +603,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "drawee-treasury"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "dtor"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

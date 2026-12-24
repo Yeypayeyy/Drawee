@@ -13,6 +13,7 @@ const EXAMPLES: [string, string, string][] = [
   ["The vendor's address", DEMO.vendor.address, "-rotate-1"],
   ["The one from the email", DEMO.attacker, "rotate-[0.8deg]"],
   ["A company that did not renew", DEMO.lapsed.address, "-rotate-[0.6deg]"],
+  ["A company treasury contract", DEMO.treasury.address, "rotate-1"],
 ];
 
 /** Paste an address, read its binding from the registry contract, and pay the company behind it. */
@@ -71,7 +72,7 @@ export function Resolve() {
         <p className="rise mt-4 text-sm text-ink-2" style={{ "--i": 3 } as React.CSSProperties}>
           Or try one of these:
         </p>
-        <div className="light mt-2 grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="light mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
           {EXAMPLES.map(([label, v, tilt], i) => (
             <div key={v} className="rise" style={{ "--i": 4 + i } as React.CSSProperties}>
               <button

@@ -2,12 +2,14 @@
 //
 //   npm run verify -- check  <LEI>   record built from data/gleif/<LEI>.json vs what the chain holds
 //   npm run verify -- bind   <LEI>   register <LEI> to the address of PAYOUT_SECRET (payout co-signs)
+//   npm run verify -- bind-treasury <LEI>   deploy a two-officer treasury contract and register <LEI> to it
 //   npm run verify -- refresh <LEI>  fetch GLEIF now; if the facts changed, save the file and call update_record
 //
-// bind and refresh need DRAWEE_VERIFIER_SECRET (and PAYOUT_SECRET for bind) in be/.env; check needs nothing. Contract: DRAWEE_CONTRACT or the shared one.
+// bind and refresh need DRAWEE_VERIFIER_SECRET (and PAYOUT_SECRET for bind, OFFICER_1_SECRET and
+// OFFICER_2_SECRET for bind-treasury) in be/.env; check needs nothing. Contract: DRAWEE_CONTRACT or the shared one.
 import { writeFileSync } from "node:fs";
 import { contract } from "@stellar/stellar-sdk";
-import { PASSPHRASE, RPC_URL, SHARED_CONTRACT, built, type Methods, clientFor, contractError, cosign, secret, send, txUrl } from "./chain.ts";
+import { PASSPHRASE, RPC_URL, SHARED_CONTRACT, built, type Methods, clientFor, contractError, cosign, cosignTreasury, deployTreasury, secret, send, txUrl } from "./chain.ts";
 import { dataFile, fetchGleif, sameFacts, snapshot, toRecord } from "./gleif.ts";
 
 const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
@@ -21,7 +23,7 @@ async function onChain(lei: string) {
 
 const [cmd, lei] = process.argv.slice(2);
 if (!cmd || !lei) {
-  console.log("usage: npm run verify -- <check|bind|refresh> <LEI>");
+  console.log("usage: npm run verify -- <check|bind|bind-treasury|refresh> <LEI>");
   process.exit(1);
 }
 
@@ -43,6 +45,15 @@ try {
     await cosign(tx, payout);
     const s = await send(tx);
     console.log(`register ${lei} -> ${payout.publicKey()}: ${(s.result as { tag: string }).tag}\n${txUrl(s.hash)}`);
+  } else if (cmd === "bind-treasury") {
+    const verifier = secret("DRAWEE_VERIFIER_SECRET");
+    const officers = [secret("OFFICER_1_SECRET"), secret("OFFICER_2_SECRET")];
+    const record = toRecord(await snapshot(lei));
+    const treasury = await deployTreasury(verifier, officers);
+    console.log(`treasury ${treasury.id}\n${txUrl(treasury.hash)}`);
+    const tx = await built((await clientFor(verifier, SHARED_CONTRACT)).register({ lei, payout: treasury.id, record }));
+    const s = await send(await cosignTreasury(tx, treasury.id, officers));
+    console.log(`register ${lei} -> ${treasury.id}: ${(s.result as { tag: string }).tag}\n${txUrl(s.hash)}`);
   } else if (cmd === "refresh") {
     const v = await onChain(lei);
     if (!v) throw new Error(`${lei} is not bound`);

@@ -31,16 +31,16 @@ company, Osprey Shipping, only as one concrete example; nothing in the contract 
 | Criterion | Check it here |
 |---|---|
 | Working product | `npm run demo` prints a testnet link per step; the [live app](https://drawee-weld.vercel.app) needs no wallet; [transactions](#proof-on-testnet) |
-| Innovation | An LEI bound to a Stellar address by contract, with a public change delay, a freeze on a second claim, and automatic lapse: [how it works](#how-it-works), [`lib.rs`](sc/contracts/registry/src/lib.rs) |
+| Innovation | An LEI bound to a Stellar address by contract, with a public change delay, a freeze on a second claim, and automatic lapse. It also works for contract (C...) addresses, which `stellar.toml` cannot identify: [how it works](#how-it-works), [`lib.rs`](sc/contracts/registry/src/lib.rs) |
 | Market fit | The problem, its size, our mainnet measurement (`npm --prefix be run measure`) and the users above; the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
-| Code quality | One contract with 19 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), [CI](.github/workflows/ci.yml), and [what is not done](#what-is-not-done-and-what-is-simulated) |
+| Code quality | A registry contract with 19 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), a small example treasury with 5, [CI](.github/workflows/ci.yml), and [what is not done](#what-is-not-done-and-what-is-simulated) |
 
 ## Run it
 
 Node 22.18+ (it runs the TypeScript in `be/` directly).
 
 ```sh
-npm run demo     # every rule, live on testnet, prints a stellar.expert link per step. Needs no keys. About 2 minutes.
+npm run demo     # every rule, live on testnet, prints a stellar.expert link per step. Needs no keys. About 2-3 minutes.
 npm run dev      # the web app on http://localhost:3000 (fe/), reading the shared registry. See the note below.
 npm test         # contract unit tests (Rust, needs the Stellar toolchain)
 ```
@@ -70,14 +70,19 @@ token in place of USDC (so no Circle faucet is needed), then runs:
 | 16 | Pay the frozen LEI | `#5 Frozen` |
 | 17 | Verifier unfreezes for the original owner | payable again |
 | 18 | Register a company whose GLEIF status is LAPSED | `#4 NotIssued` |
+| 19 | Deploy a company treasury: a contract account (C...) with two officers | contract address |
+| 20 | Bind it with one officer's signature | refused by the treasury contract |
+| 21 | Bind it with both officers' signatures | `Bound` |
+| 22 | `pay(lei, 1)` | paid to the treasury contract |
 
-Refusals that a contract check catches (11, 16, 18) are shown from simulation, as a wallet would see them; nothing is sent.
+Refusals that a contract check catches (11, 16, 18, 20) are shown from simulation, as a wallet would see them; nothing is sent.
 Refusals for missing signatures (8, 9) are sent, so they have a failed transaction hash.
 
 ## How it works
 
 ```
 sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 19 unit tests in src/test.rs
+      Example contract account for a payee: sc/contracts/treasury/src/lib.rs, 5 unit tests
 be/   verifier (verify.ts), demo script (demo.ts), mainnet measurement (measure.ts), real GLEIF records (data/gleif/*.json)
 fe/   Next.js app: landing, /app (paste an address, then pay), "Try to break it" attacks (server keys in fe/.env.local)
 ```
@@ -117,6 +122,9 @@ Shared registry (used by the web app, real Circle testnet USDC `CBIELTK6YBZJU5UP
 | Attacker swaps Osprey's payout without the owner → failed | [4b5edfb8…](https://stellar.expert/explorer/testnet/tx/4b5edfb8cc7b255e3b6ef33999f21c36f63f7a4b03bd2233c31e10e3215f23e5) |
 | Bind NORBA SERVICES LTD (648810HE41ESD87U4P30) while ISSUED, renewal due 21 Dec 2026 | [743132d5…](https://stellar.expert/explorer/testnet/tx/743132d517979deec4d54ad6eec1adac94551e6aff057232bc59a0e79e33ba04) |
 | GLEIF marked Norba LAPSED: verifier records it with `update_record` (24 Dec 2026) | [4255ce21…](https://stellar.expert/explorer/testnet/tx/4255ce21c4ea6e343b90bbe847adb87cec26bf9b7d2787f10be248912d714a3b) |
+| Deploy a two-officer treasury contract, [`CCNAAIYE…`](https://stellar.expert/explorer/testnet/contract/CCNAAIYEQWFTC5GYTRBZS6KBVV3DJQ7YBNN4QMJUPQKON4OIGK57DHQZ) (wasm sha256 `08a8b9ce…91ed8e`) | [ee748712…](https://stellar.expert/explorer/testnet/tx/ee748712d4c54c7f2a87f382979f2166302d19f20f136a0d582e28f876da5177) |
+| Bind PT Arfadia Digital Indonesia (984500D3BAB6EC508B98) to that contract, signed by both officers | [4f0645ee…](https://stellar.expert/explorer/testnet/tx/4f0645ee0904aba4b07e0d4228752840977bef3a5246cc3955b9d73fbffa9b10) |
+| Pay it 0.1 USDC by LEI, received by the contract | [c693c9c2…](https://stellar.expert/explorer/testnet/tx/c693c9c276063500340b013d4c4875aaaef319928481568cdf79c85fa6635f68) |
 | Bind ETMABOUTIQUE LTD (6488GZG3U07ME549F175), same, spare | [1f91c79c…](https://stellar.expert/explorer/testnet/tx/1f91c79cfece708e94909451f7fe091eba022dc44693dfb382163e4e72f4eeb3) |
 | Bind SPACE RACE PROJECT LIMITED (98450054Q403C4011474), same, spare | [10a2f629…](https://stellar.expert/explorer/testnet/tx/10a2f629eb4537d68b758b24bb5d57a46551d5dfe8ce6f02e6f509909e389307) |
 
@@ -141,8 +149,10 @@ cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee
   the lapse by ledger time alone. Norba's file in `be/data/gleif` is now the LAPSED record; the ISSUED one it was bound with is in
   the git history. We did not fabricate an earlier ISSUED snapshot for an already-lapsed company.
 - **Not built:** domain or `stellar.toml` checks, national registries (Indonesia's AHU/OSS sit behind a CAPTCHA or login), fuzzy
-  name matching, mainnet, binding contract (C...) addresses in the demo (the contract accepts them; no demo binding yet), alerts to
+  name matching, mainnet, alerts to
   the owner when a change is requested (it is an on-chain event, and the app shows it to anyone who looks up the address).
+- **The treasury contract is an example**, not a product: its officers are fixed at deploy, with no key rotation or recovery. Both demo
+  officers are this project's keys.
 - The change delay is 300 s on testnet so the demo can show it; production would use 72 h.
 
 ## FAQ
@@ -155,6 +165,9 @@ payments stop until it is resolved.
 
 **Why LEI and not `stellar.toml`?** A toml file is written by the address owner, has no history, and a contract address (C...)
 cannot have a home domain. An LEI is issued by an accredited issuer, has a renewal date, and links to the national registration number.
+
+**Can a company be paid at a contract address?** Yes, and nothing in the registry is special for it. The demo treasury
+([`treasury/src/lib.rs`](sc/contracts/treasury/src/lib.rs)) needs two officers to sign, so one stolen key cannot bind it or move its payout.
 
 **How is this different from payeecheck?** payeecheck builds an off-chain directory from `stellar.toml`. Drawee keeps the binding,
 the change delay and the freeze in a Soroban contract, with the legal identity from GLEIF.

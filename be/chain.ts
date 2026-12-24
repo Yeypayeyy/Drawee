@@ -1,5 +1,5 @@
 // Testnet plumbing shared by the verifier and the demo.
-import { contract, Keypair, Networks, rpc } from "@stellar/stellar-sdk";
+import { authorizeEntry, contract, Keypair, Networks, rpc, xdr } from "@stellar/stellar-sdk";
 
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;
@@ -7,6 +7,8 @@ export const PASSPHRASE = Networks.TESTNET;
 export const SHARED_CONTRACT = process.env.DRAWEE_CONTRACT ?? "CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY";
 /** sha256 of sc/target/wasm32v1-none/release/drawee_registry.wasm, as built by `stellar contract build`. */
 export const WASM_HASH = "9a834e5e40565d5eb859b85b048483dd290a3b45a2ba953e06becf816ebbf32d";
+/** Same for sc/contracts/treasury: a company account (C...) where every officer must sign. */
+export const TREASURY_WASM_HASH = "08a8b9cecffc1851f52d1e1d69be2e8e118d3bcdd3059ffbf10219920791ed8e";
 
 export const server = new rpc.Server(RPC_URL);
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
@@ -52,6 +54,35 @@ export async function built(p: Promise<Tx>) {
 /** Adds the signature of a non-source address the call needs (e.g. the payout in `register`). */
 export const cosign = (tx: Tx, kp: Keypair) =>
   tx.signAuthEntries({ address: kp.publicKey(), ...contract.basicNodeSigner(kp, PASSPHRASE) });
+
+/** Deploys a treasury contract account whose officers are `officers`. `payer` only pays the fee. */
+export async function deployTreasury(payer: Keypair, officers: Keypair[]) {
+  const tx = await contract.Client.deploy(
+    { officers: officers.map((k) => k.rawPublicKey()) },
+    { wasmHash: TREASURY_WASM_HASH, networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, publicKey: payer.publicKey(), ...contract.basicNodeSigner(payer, PASSPHRASE) },
+  );
+  const s = await tx.signAndSend();
+  return { id: s.result.options.contractId, hash: s.sendTransactionResponse!.hash };
+}
+
+/** `cosign` for a treasury: its officers sign the same payload, in the order the contract stores them. */
+export async function cosignTreasury(tx: Tx, treasury: string, officers: Keypair[]) {
+  await tx.signAuthEntries({
+    address: treasury,
+    authorizeEntry: (entry, _signer, validUntil, passphrase) =>
+      authorizeEntry(
+        entry,
+        async (_preimage, payload) => ({
+          signatureScVal: xdr.ScVal.scvVec(officers.map((k) => xdr.ScVal.scvBytes(k.sign(payload)))),
+        }),
+        validUntil,
+        passphrase,
+      ),
+  });
+  // Simulate again with the signatures, so the ledger entries `__check_auth` reads are in the footprint.
+  await tx.simulate();
+  return built(Promise.resolve(tx));
+}
 
 /** Methods that return `Result<T, Error>` come back wrapped in `Ok`. */
 export const unwrap = (r: unknown) => (r as { unwrap?: () => unknown })?.unwrap?.() ?? r;

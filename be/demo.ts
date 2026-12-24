@@ -9,7 +9,8 @@ import {
   Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, contract, rpc, type Transaction,
 } from "@stellar/stellar-sdk";
 import {
-  PASSPHRASE, RPC_URL, WASM_HASH, built, clientFor, contractError, contractUrl, cosign, send, sendUnsigned, server, txUrl,
+  PASSPHRASE, RPC_URL, TREASURY_WASM_HASH, WASM_HASH, built, clientFor, contractError, contractUrl, cosign, cosignTreasury, deployTreasury, send,
+  sendUnsigned, server, txUrl,
 } from "./chain.ts";
 import { snapshot, toRecord } from "./gleif.ts";
 
@@ -50,18 +51,18 @@ async function submit(tx: Transaction, ...signers: Keypair[]) {
 const builder = async (source: Keypair) =>
   new TransactionBuilder(await server.getAccount(source.publicKey()), { fee: BASE_FEE, networkPassphrase: PASSPHRASE }).setTimeout(60);
 
-/** The registry wasm is installed on testnet once; a testnet reset wipes it, so upload the local build then. */
-async function ensureWasm(funder: Keypair) {
+/** Each wasm is installed on testnet once; a testnet reset wipes it, so upload the local build then. */
+async function ensureWasm(funder: Keypair, name: "registry" | "treasury", hash: string) {
   try {
-    await server.getContractWasmByHash(WASM_HASH, "hex");
+    await server.getContractWasmByHash(hash, "hex");
     return;
   } catch {}
-  const path = new URL("../sc/target/wasm32v1-none/release/drawee_registry.wasm", import.meta.url);
-  if (!existsSync(path)) throw new Error("Registry wasm is not on testnet. Build it first: cd sc && stellar contract build");
+  const path = new URL(`../sc/target/wasm32v1-none/release/drawee_${name}.wasm`, import.meta.url);
+  if (!existsSync(path)) throw new Error(`The ${name} wasm is not on testnet. Build it first: cd sc && stellar contract build`);
   const wasm = readFileSync(path);
-  if (createHash("sha256").update(wasm).digest("hex") !== WASM_HASH) throw new Error("Local wasm differs from WASM_HASH in be/chain.ts");
+  if (createHash("sha256").update(wasm).digest("hex") !== hash) throw new Error(`Local ${name} wasm differs from its hash in be/chain.ts`);
   const tx = await server.prepareTransaction((await builder(funder)).addOperation(Operation.uploadContractWasm({ wasm })).build());
-  ok("Registry wasm uploaded", await submit(tx, funder));
+  console.log(`  (${name} wasm uploaded: ${txUrl(await submit(tx, funder))})`);
 }
 
 console.log("\nDrawee demo on Stellar testnet\n");
@@ -83,7 +84,7 @@ const sac = await server.prepareTransaction((await builder(funder)).addOperation
 ok(`DEMO token contract ${demo.contractId(PASSPHRASE)}`, await submit(sac, funder));
 
 // 2. Deploy the registry: verifier, token, 300 s change delay.
-await ensureWasm(funder);
+await ensureWasm(funder, "registry", WASM_HASH);
 const deploy = await contract.Client.deploy(
   { verifier: verifier.publicKey(), usdc: demo.contractId(PASSPHRASE), delay_secs: 300n },
   { wasmHash: WASM_HASH, networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, publicKey: verifier.publicKey(), ...contract.basicNodeSigner(verifier, PASSPHRASE) },
@@ -159,5 +160,25 @@ await mustRefuse(
   `register ${lapsed.legal_name}, GLEIF status ${lapsed.reg_status}`,
   built((await as(verifier)).register({ lei: LAPSED_LEI, payout: attacker.publicKey(), record: lapsed })),
 );
+
+// 8. The payout can be a contract account, which has no home domain to say whose it is.
+console.log("\nA company treasury that is a contract (C...) with two officers");
+await ensureWasm(funder, "treasury", TREASURY_WASM_HASH);
+const officers = [Keypair.random(), Keypair.random()];
+const treasury = await deployTreasury(funder, officers);
+ok(`Treasury deployed ${treasury.id}`, treasury.hash);
+const bindTreasury = async () => built((await as(verifier)).register({ lei: OTHER_LEI, payout: treasury.id, record: otherRecord }));
+try {
+  await cosignTreasury(await bindTreasury(), treasury.id, officers.slice(0, 1));
+  throw new Error("one officer was enough to bind the treasury");
+} catch (e) {
+  if (!/Error\(Auth, InvalidAction\)/.test(String(e))) throw e;
+  refused("bind it with one officer's signature", "the treasury contract wants both officers");
+}
+s = await send(await cosignTreasury(await bindTreasury(), treasury.id, officers));
+ok(`bind it with both officers: ${otherRecord.legal_name} ${(s.result as { tag: string }).tag}`, s.hash);
+s = await send(await built((await as(payer)).pay({ from: payer.publicKey(), lei: OTHER_LEI, amount: ONE })));
+if (s.result !== treasury.id) throw new Error("payment did not reach the treasury");
+ok("pay(LEI, 1 DEMO) → paid to the treasury contract", s.hash);
 
 console.log(`\nDone: ${step} steps, ${proofs.length} transactions. Registry ${id}\n`);
