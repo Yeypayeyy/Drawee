@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   DUNES,
   EMAIL,
@@ -55,7 +55,7 @@ const Strip = ({
   className?: string;
 }) => (
   <p
-    className={`bg-white px-[1.2cqw] py-[0.7cqw] font-mono text-[1.19cqw] text-[#1e2656] ${className}`}
+    className={`bg-white px-[1.2cqw] py-[0.7cqw] font-mono text-[1.19cqw] text-[#1e2656] max-lg:break-all ${className}`}
     style={{
       clipPath: TORN,
       filter: "drop-shadow(0 0.2cqw 0.4cqw rgb(58 34 8 / 0.3))",
@@ -79,7 +79,7 @@ function Wallet({ children }: { children: React.ReactNode }) {
 }
 
 const Amount = () => (
-  <p className="mt-[1.1cqw] flex items-baseline justify-between rounded-[0.5cqw] bg-[var(--cream)] px-[1.4cqw] py-[1cqw] text-[#1e2656]">
+  <p className="mt-[1.1cqw] flex items-baseline justify-between gap-x-4 max-lg:flex-wrap rounded-[0.5cqw] bg-[var(--cream)] px-[1.4cqw] py-[1cqw] text-[#1e2656]">
     <span className="font-display text-[2.75cqw] leading-none">
       12,400.00 USDC
     </span>
@@ -88,6 +88,9 @@ const Amount = () => (
     </span>
   </p>
 );
+
+/** Below lg every step is one phone-wide card in the same spot; scroll swaps them (the ruler is .screen-box). */
+const CARD = "max-lg:left-0! max-lg:top-0! max-lg:h-auto! max-lg:w-full!";
 
 export function HowItWorks() {
   const [vendor, setVendor] = useState<{ name: string; lei: string } | null>(
@@ -98,6 +101,30 @@ export function HowItWorks() {
       .then((v) => v && setVendor({ name: v.legalName, lei: v.lei }))
       .catch(() => {});
   }, []);
+  // Below lg there is no 3D stage to set --p: the section pins its own screen and scroll plays the steps here.
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    const narrow = matchMedia("(max-width: 63.99rem)");
+    let mine = false;
+    const on = () => {
+      if (narrow.matches) {
+        const done = -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight);
+        el.style.setProperty("--p", String(Math.min(1, Math.max(0, done))));
+        mine = true;
+      } else if (mine) {
+        el.style.removeProperty("--p");
+        mine = false;
+      }
+    };
+    on();
+    addEventListener("scroll", on, { passive: true });
+    addEventListener("resize", on);
+    return () => {
+      removeEventListener("scroll", on);
+      removeEventListener("resize", on);
+    };
+  }, []);
   const name = vendor?.name ?? DEMO.vendor.name;
   const lei = vendor?.lei ?? "…";
   const [el, et, ew, eh] = EMAIL.envelope;
@@ -105,8 +132,9 @@ export function HowItWorks() {
   return (
     <section
       id="how"
+      ref={ref}
       data-keep
-      className="chapter light relative h-screen overflow-hidden text-[#1e2656]"
+      className="chapter light relative max-lg:h-[480svh] lg:h-screen lg:overflow-hidden text-[#1e2656]"
       style={
         {
           "--screen-w": `min(100vw - ${2 * SCREEN_BOX.side}px, (100lvh - ${SCREEN_BOX.top + SCREEN_BOX.bottom}px) * ${SCREEN_ASPECT})`,
@@ -114,6 +142,7 @@ export function HowItWorks() {
       }
       aria-label="How it works"
     >
+      <div className="pin lg:contents">
       {/* Dunes across the page (poster); in 3D the page around the screen is the room, and the dunes sit in the screen. */}
       <svg
         className="poster-only absolute inset-0 size-full"
@@ -132,14 +161,10 @@ export function HowItWorks() {
 
       <div
         data-screen
-        className="absolute inset-x-0 mx-auto origin-top-left"
-        style={{
-          top: SCREEN_BOX.top,
-          width: "var(--screen-w)",
-          aspectRatio: SCREEN_ASPECT,
-          containerType: "size",
-        }}
+        className="screen-box origin-top-left"
+        style={{ "--top": `${SCREEN_BOX.top}px`, "--aspect": SCREEN_ASPECT } as React.CSSProperties}
       >
+       <div className="contents max-lg:absolute max-lg:top-[4.75rem] max-lg:block max-lg:w-[var(--col)]">
         <svg
           className="three-only absolute inset-0 size-full"
           viewBox="0 0 100 100"
@@ -163,11 +188,11 @@ export function HowItWorks() {
           }}
         >
           <div
-            className="absolute bg-[#2a3270]"
+            className="absolute bg-[#2a3270] max-lg:hidden"
             style={{ ...at(EMAIL.envelope), opacity: `calc(1 - ${toWallet})` }}
           />
           <div
-            className="absolute bg-[var(--sheet)] px-[2.4cqw] py-[2.2cqw]"
+            className={`absolute bg-[var(--sheet)] px-[2.4cqw] py-[2.2cqw] ${CARD}`}
             style={{ ...at(EMAIL.letter), boxShadow: shadow }}
           >
             <p className="font-display text-[2.75cqw] leading-tight">
@@ -197,7 +222,7 @@ export function HowItWorks() {
             </p>
           </div>
           <div
-            className="absolute bg-[#1e2656]"
+            className="absolute bg-[#1e2656] max-lg:hidden"
             style={{
               ...at(EMAIL.envelope),
               clipPath: `polygon(0 0, 50% ${FLAP}%, 100% 0, 100% 100%, 0 100%)`,
@@ -219,7 +244,7 @@ export function HowItWorks() {
             </div>
           </div>
           <div
-            className="absolute bg-[var(--sheet)] p-[1.8cqw]"
+            className="absolute bg-[var(--sheet)] p-[1.8cqw] max-lg:hidden"
             style={{
               ...at(EMAIL.invoice),
               boxShadow: shadow,
@@ -241,7 +266,7 @@ export function HowItWorks() {
 
         {/* Step 2: copied into the wallet. In step 3 it moves aside for Drawee. */}
         <svg
-          className="pointer-events-none absolute inset-0 size-full"
+          className="pointer-events-none absolute inset-0 size-full max-lg:hidden"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           aria-hidden
@@ -257,7 +282,7 @@ export function HowItWorks() {
           />
         </svg>
         <div
-          className="absolute"
+          className={`absolute ${CARD}`}
           style={{
             ...at([50, 10, 42, 56]),
             transform: `translateX(calc((1 - ${toWallet}) * 60cqw - ${toDrawee} * 60cqw))`,
@@ -292,7 +317,7 @@ export function HowItWorks() {
 
         {/* Step 3: Drawee reads the binding. */}
         <div
-          className="absolute overflow-hidden rounded-[0.6cqw] bg-[var(--sheet)]"
+          className={`absolute overflow-hidden rounded-[0.6cqw] bg-[var(--sheet)] ${CARD}`}
           style={{
             ...at([34, 7, 58, 76]),
             boxShadow: shadow,
@@ -309,15 +334,15 @@ export function HowItWorks() {
             </span>
           </p>
           <div className="px-[2.4cqw] py-[2cqw]">
-            <div className="flex items-start justify-between gap-[2cqw]">
-              <div className="min-w-0">
+            <div className="flex items-start justify-between gap-[2cqw] max-lg:flex-col">
+              <div className="min-w-0 max-lg:w-full">
                 <p className="text-[1.19cqw] text-[#5a6090]">
                   Pasted from the email
                 </p>
                 <Strip className="mt-[0.5cqw] truncate">{DEMO.attacker}</Strip>
               </div>
               <p
-                className="shrink-0 rounded-[0.3cqw] border-[0.18cqw] border-[#b8321f] px-[0.9cqw] py-[0.4cqw] text-[1.31cqw] font-bold tracking-wide text-[#b8321f]"
+                className="shrink-0 rounded-[0.3cqw] border-[0.18cqw] max-lg:hidden border-[#b8321f] px-[0.9cqw] py-[0.4cqw] text-[1.31cqw] font-bold tracking-wide text-[#b8321f]"
                 style={{
                   opacity: r(0.56, 0.58),
                   transform: `scale(calc(1.6 - 0.6 * ${r(0.56, 0.6)}))`,
@@ -340,12 +365,12 @@ export function HowItWorks() {
                 </p>
               </div>
             </div>
-            <hr className="my-[1.6cqw] border-[#e8dcc4]" />
+            <hr className="my-[1.6cqw] border-[#e8dcc4] max-lg:my-[1.2cqw]" />
             <div
-              className="flex items-center gap-[3cqw]"
+              className="flex items-center gap-[3cqw] max-lg:flex-col max-lg:items-stretch"
               style={{ opacity: r(0.63, 0.67) }}
             >
-              <div>
+              <div className="max-lg:hidden">
                 <p className="text-[1.19cqw] text-[#5a6090]">
                   Its bound address
                 </p>
@@ -373,7 +398,7 @@ export function HowItWorks() {
 
         {/* Step 4: the wallet pays the bound address; the pasted one is torn up. */}
         <div
-          className="absolute"
+          className={`absolute ${CARD}`}
           style={{
             ...at([30, 10, 40, 56]),
             opacity: toPay,
@@ -381,8 +406,8 @@ export function HowItWorks() {
           }}
         >
           <Wallet>
-            <div className="mt-[0.5cqw] flex items-center gap-[1.4cqw] rounded-[0.6cqw] bg-[#141a3a] p-[0.5cqw] pr-[1.4cqw]">
-              <Strip className="flex-1">{short(DEMO.vendor.address)}</Strip>
+            <div className="mt-[0.5cqw] flex items-center gap-[1.4cqw] max-lg:flex-wrap rounded-[0.6cqw] bg-[#141a3a] p-[0.5cqw] pr-[1.4cqw]">
+              <Strip className="flex-1 max-lg:flex-none">{short(DEMO.vendor.address)}</Strip>
               <span className="text-[1.31cqw] font-semibold">✓ {name}</span>
             </div>
             <p className="mt-[1cqw] inline-block rounded-[0.3cqw] bg-[#3d7a55] px-[1cqw] py-[0.5cqw] text-[1.25cqw] font-semibold text-white">
@@ -395,7 +420,7 @@ export function HowItWorks() {
           </Wallet>
         </div>
         <div
-          className="absolute"
+          className="absolute max-lg:hidden"
           style={{
             left: "4%",
             top: "58%",
@@ -414,7 +439,7 @@ export function HowItWorks() {
           </Strip>
         </div>
         <div
-          className="absolute bg-[var(--sheet)] p-[1.8cqw]"
+          className="absolute bg-[var(--sheet)] p-[1.8cqw] max-lg:hidden"
           style={{
             left: "74%",
             top: "17%",
@@ -435,18 +460,19 @@ export function HowItWorks() {
           </p>
           <p className="mt-[0.6cqw] text-[1.19cqw] leading-snug">To {name}</p>
         </div>
+       </div>
       </div>
 
       {/* One line per step, and where we are. */}
       <div
-        className="screen-caps absolute inset-x-16 bottom-12"
+        className="screen-caps absolute inset-x-5 bottom-5 md:inset-x-16 lg:bottom-12"
         style={{ opacity: "var(--a, 1)" }}
       >
-        <div className="relative h-8">
+        <div className="relative h-14 lg:h-8">
           {CAPTIONS.map((c, i) => (
             <p
               key={c}
-              className="absolute inset-0 font-display text-2xl"
+              className="absolute inset-0 flex items-end font-display text-[min(5.1vw,1.25rem)] leading-tight lg:block lg:text-2xl"
               style={{ opacity: between(STEPS[i][1] + 0.02, STEPS[i][2]) }}
             >
               {c}
@@ -486,6 +512,7 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
+      </div>
       </div>
     </section>
   );

@@ -178,10 +178,11 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
 
     // Where the lock sits on screen: in the right panel at first, then left of the cards once the picture opens.
     const open = smooth(p, 0.14, 0.5);
-    const fx = 0.86 - 0.7 * open;
-    const fy = 0.53;
+    const stacked = w < 1024; // phones: the lock sits above the cards, sized so its ring fits the width
+    const fx = stacked ? 0.5 : 0.86 - 0.7 * open;
+    const fy = stacked ? (h < 620 ? 0.28 : 0.32) : 0.53;
     cam.setViewOffset(w, h, (0.5 - fx) * w, (0.5 - fy) * h, w, h);
-    lock.scale.setScalar(0.95 + 0.1 * open); // smaller in the panel, beside the first card
+    lock.scale.setScalar(stacked ? Math.min(h < 620 ? 0.62 : 0.76, (1.64 * w) / h) : 0.95 + 0.1 * open); // smaller in the panel, beside the first card
     halo.scale.copy(lock.scale);
     halo.position.y = 0.25 * lock.scale.y;
 

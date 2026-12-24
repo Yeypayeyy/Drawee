@@ -31,6 +31,25 @@ const POINTS: [string, string][] = [
   ],
 ];
 
+/** Below lg only the lock is pinned (data-pin), and the harbour lights up as it scrolls in. [scroll, p]: one card
+ *  shows at a time, so this holds on each card and hurries between them. It stops at 0.85: the last card leaves with
+ *  the page instead of fading. */
+const PACE = [[0, 0], [0.22, 0.17], [0.34, 0.46], [0.42, 0.53], [0.66, 0.6], [0.76, 0.7], [1, 0.85]];
+function pace(t: number) {
+  const i = Math.max(1, PACE.findIndex(([x]) => t <= x));
+  const [[x0, y0], [x1, y1]] = [PACE[i - 1], PACE[i]];
+  return y0 + ((t - x0) / (x1 - x0)) * (y1 - y0);
+}
+function stackedProgress(el: HTMLElement) {
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  const pin = el.querySelector("[data-pin]")!.getBoundingClientRect();
+  const harbour = el.querySelector("[data-agents]")!.getBoundingClientRect();
+  return {
+    p: pace(clamp(-pin.top / (pin.height - innerHeight))),
+    q: clamp((innerHeight * 0.9 - harbour.top) / (innerHeight * 0.9)),
+  };
+}
+
 /** 72 hours, counting down from when the page opened. */
 function Countdown() {
   const [left, setLeft] = useState(72 * 3600 - 108);
@@ -46,7 +65,7 @@ function Countdown() {
 
 /** Each card: a frosted rim over the picture around a near solid card, for reading. */
 const FRAME =
-  "rounded-[1.75rem] bg-white/20 p-3 shadow-[0_30px_70px_-30px_rgb(90_52_12/0.45)] ring-1 ring-white/50 backdrop-blur-md";
+  "rounded-[1.75rem] bg-white/20 p-2 lg:p-3 shadow-[0_30px_70px_-30px_rgb(90_52_12/0.45)] ring-1 ring-white/50 backdrop-blur-md";
 
 const Glass = ({
   title,
@@ -60,7 +79,7 @@ const Glass = ({
   className?: string;
 }) => (
   <div className={`${FRAME} ${className}`} style={style}>
-    <div className="h-full rounded-2xl bg-[#f4f3f0]/95 px-8 py-9 text-ink">
+    <div className="h-full rounded-2xl bg-[#f4f3f0]/95 px-5 py-5 text-ink lg:px-8 lg:py-9">
       <p className="text-base text-ink-2">{title}</p>
       {children}
     </div>
@@ -95,7 +114,8 @@ export function Rules() {
     const el = ref.current!;
     const on = () => {
       // Chapter 3 plays on --p, then chapter 4 (Agents) on --q, in the same pinned screen.
-      const { p: rules, q } = progress(el);
+      const stacked = innerWidth < 1024;
+      const { p: rules, q } = stacked ? stackedProgress(el) : progress(el);
       p.current = rules;
       el.style.setProperty("--p", String(rules));
       el.style.setProperty("--q", String(q));
@@ -105,7 +125,10 @@ export function Rules() {
       if (box.top < innerHeight / 2 && box.bottom > 0)
         document.documentElement.toggleAttribute(
           "data-light",
-          box.top <= 32 && p.current < 0.92,
+          // Stacked, "How it works" right above is light too, so only the dark harbour below matters.
+          stacked
+            ? el.querySelector("[data-agents]")!.getBoundingClientRect().top > 32
+            : box.top <= 32 && p.current < 0.92,
         );
     };
     on();
@@ -145,12 +168,13 @@ export function Rules() {
     <section
       id="rules"
       ref={ref}
-      className="light relative h-[800vh] bg-[var(--page)] text-ink"
+      className="light relative bg-[var(--sand)] text-ink lg:bg-[var(--page)] lg:h-[800vh]"
     >
-      <div className="sticky top-0 h-screen overflow-hidden">
+      {/* Below lg the claim scrolls by, then the lock pins on its own and its cards swap in place. */}
+      <div className="lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden">
         {/* Left: the claim. Leaves to the left as the picture opens. */}
         <div
-          className="absolute left-16 top-1/2 max-w-[max(31rem,36*var(--fit))] pt-16"
+          className="max-lg:transform-none! max-lg:px-5 max-lg:pb-10 max-lg:pt-20 max-lg:[--p:0] md:max-lg:px-16 lg:absolute lg:left-16 lg:top-1/2 lg:max-w-[max(31rem,36*var(--fit))] lg:pt-16"
           style={{
             transform: `translate(calc(${open} * -30vw), -50%)`,
             opacity: `calc(1 - ${r(0.14, 0.26)})`,
@@ -196,11 +220,13 @@ export function Rules() {
 
         {/* Right: the 3D lock. Clipped to a panel at first, then the full screen. */}
         <div
-          className="absolute inset-0"
+          data-pin
+          className="max-lg:h-[380svh] max-lg:[clip-path:none]! lg:absolute lg:inset-0"
           style={{
             clipPath: `inset(calc(12vh * (1 - ${open})) 0 calc(8vh * (1 - ${open})) calc(46vw * (1 - ${open})) round calc(2rem * (1 - ${open})) 0 0 calc(2rem * (1 - ${open})))`,
           }}
         >
+          <div className="pin lg:contents">
           <div ref={stage} className="absolute inset-0 bg-[var(--sand)]">
             {/* The paper scene sits on a white floor: multiply turns that white into the dune orange, the toys keep their colours. */}
             <Image
@@ -220,16 +246,16 @@ export function Rules() {
           </div>
           {/* The cards: a layer wider than the screen that pans left as the picture opens. */}
           <div
-            className="absolute inset-y-0 left-0 w-[130vw]"
+            className="absolute inset-0 max-lg:mx-auto max-lg:max-w-lg max-lg:transform-none! lg:right-auto lg:left-0 lg:w-[130vw]"
             style={{ transform: `translateX(calc(${pan} * -30vw))` }}
           >
             {/* First moment: an email alone. */}
             <Glass
               title="Payout change request"
-              className="absolute left-[47vw] top-[30vh] w-[max(22.5rem,25.5*var(--fit))]"
+              className="absolute max-lg:inset-x-5 max-lg:bottom-6 lg:left-[47vw] lg:top-[30vh] lg:w-[max(22.5rem,25.5*var(--fit))]"
               style={{ opacity: `calc(1 - ${r(0.18, 0.28)})` }}
             >
-              <p className="mt-1 font-display text-2xl leading-tight">
+              <p className="mt-1 font-display text-[min(6vw,1.5rem)] leading-tight lg:text-2xl">
                 {DEMO.vendor.name}
               </p>
               <p className="mt-2 font-mono text-sm text-ink-2">
@@ -253,21 +279,22 @@ export function Rules() {
 
             {/* Inside the opened picture: the next two moments, side by side under one headline. */}
             <div
-              className="absolute left-[67vw] top-[16vh]"
+              className="absolute max-lg:inset-x-5 max-lg:bottom-6 lg:left-[67vw] lg:top-[16vh]"
               style={{ opacity: between(0.42, 0.9) }}
             >
-              <h3 className="font-display text-6xl leading-tight">
+              <h3 className="font-display text-[min(6.4vw,2rem)] leading-tight lg:text-6xl">
                 Even a signed change waits.
               </h3>
-              <p className="mt-3 text-xl text-ink-2">
+              <p className="mt-3 text-xl text-ink-2 max-lg:hidden">
                 A stolen key can sign. It still cannot be paid tomorrow.
               </p>
-              <div className="mt-10 flex items-stretch gap-6">
+              <div className="mt-4 grid items-stretch gap-6 *:max-lg:col-start-1 *:max-lg:row-start-1 lg:mt-10 lg:flex">
                 <Glass
                   title="Both addresses signed"
-                  className="w-[max(20rem,25*var(--fit))]"
+                  className="max-lg:[--swap:1] lg:w-[max(20rem,25*var(--fit))]"
                   style={{
-                    opacity: r(0.48, 0.52),
+                    // On phones the next card takes this one's place (--swap is 1 there).
+                    opacity: `calc(${r(0.48, 0.52)} * (1 - var(--swap, 0) * ${r(0.6, 0.64)}))`,
                     transform: `translateY(calc((1 - ${r(0.48, 0.56)}) * 2rem))`,
                   }}
                 >
@@ -285,7 +312,7 @@ export function Rules() {
                 </Glass>
                 <Glass
                   title="Spotted in the wait"
-                  className="w-[max(20rem,25*var(--fit))]"
+                  className="lg:w-[max(20rem,25*var(--fit))]"
                   style={{
                     opacity: r(0.62, 0.66),
                     transform: `translateY(calc((1 - ${r(0.62, 0.7)}) * 2rem))`,
@@ -306,11 +333,12 @@ export function Rules() {
               </div>
             </div>
           </div>
+          </div>
         </div>
 
         {/* Chapter 3 fades to black, and chapter 4 plays out of the black in the same pinned screen. */}
         <div
-          className="pointer-events-none absolute inset-0 bg-paper"
+          className="pointer-events-none absolute inset-0 bg-paper max-lg:hidden"
           style={{ opacity: r(0.9, 1) }}
         />
         <AgentsScene />

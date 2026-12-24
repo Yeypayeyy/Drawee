@@ -31,6 +31,8 @@ const CODE = `registry.pay(
   "648800H9FY4X3GLNAR55",   // ${DEMO.vendor.name}
   124_000_000_000          // 12,400 USDC
 )`;
+/** On phones the notes sit above their line instead of beside it. */
+const CODE_NARROW = CODE.replace(/^( *)(\S+) +(\/\/ .*)$/gm, "$1$3\n$1$2");
 
 const RESULTS: [string, string, number][] = [
   [`→ Paid to the bound address ${short(DEMO.vendor.address)}`, "text-[#2f7a4f]", 0.8],
@@ -50,10 +52,11 @@ export function AgentsScene() {
     const section = ref.current!.closest("section")!;
     const on = () => {
       // The call types itself between 0.6 and 0.74 of chapter 4.
-      const n = Math.round(CODE.length * Math.min(1, Math.max(0, (progress(section).q - 0.6) / 0.14)));
+      const text = innerWidth < 1024 ? CODE_NARROW : CODE;
+      const n = innerWidth < 1024 ? text.length : Math.round(CODE.length * Math.min(1, Math.max(0, (progress(section).q - 0.6) / 0.14)));
       if (code.current && code.current.dataset.n !== String(n)) {
         code.current.dataset.n = String(n);
-        code.current.textContent = CODE.slice(0, n);
+        code.current.textContent = text.slice(0, n);
       }
     };
     on();
@@ -66,10 +69,10 @@ export function AgentsScene() {
   }, []);
 
   return (
-    <div ref={ref} className="pointer-events-none absolute inset-0">
+    <div ref={ref} data-agents className="pointer-events-none max-lg:relative max-lg:overflow-hidden max-lg:bg-paper lg:absolute lg:inset-0">
       {/* The harbour appears out of the black, dark, and grows bright as you scroll, before any text arrives. This box
           has the picture's own shape and covers the screen, so the load can be placed on it in percent. */}
-      <div className="absolute left-1/2 top-1/2 aspect-[1184/604] w-[max(100vw,calc(100vh*1184/604))] -translate-x-1/2 -translate-y-1/2">
+      <div className="absolute aspect-[1184/604] max-lg:right-0 max-lg:top-0 max-lg:w-[200vw] lg:left-1/2 lg:top-1/2 lg:w-[max(100vw,calc(100vh*1184/604))] lg:-translate-x-1/2 lg:-translate-y-1/2">
         <Image src="/story/agents-quay-off-hd.webp" alt="" fill sizes="100vw" quality={90} style={{ opacity: r(0.02, 0.14) }} />
         <Image
           src="/story/agents-quay-hd.webp"
@@ -103,7 +106,7 @@ export function AgentsScene() {
         </div>
       </div>
 
-      <div className="absolute left-16 top-1/2 w-[max(32rem,38*var(--fit))] -translate-y-1/2 pt-10 text-[#f2f4ff]">
+      <div className="relative text-[#f2f4ff] max-lg:px-5 max-lg:pb-20 max-lg:pt-[110vw] max-lg:[--q:1] md:max-lg:px-16 lg:absolute lg:left-16 lg:top-1/2 lg:w-[max(32rem,38*var(--fit))] lg:-translate-y-1/2 lg:pt-10">
         <h2 className="font-display text-7xl leading-[1.02] tracking-tight" style={appear(0.46)}>
           Agents pay the company, not a string.
         </h2>
@@ -112,15 +115,15 @@ export function AgentsScene() {
           the contract finds the bound address itself.
         </p>
         <div
-          className="mt-[calc(2*var(--fit))] rounded-2xl bg-[var(--cream)] p-7 font-mono text-sm text-[#0b1026] shadow-[0_0_60px_var(--glow)]"
+          className="mt-[calc(2*var(--fit))] rounded-2xl bg-[var(--cream)] p-5 font-mono text-xs lg:p-7 lg:text-sm text-[#0b1026] shadow-[0_0_60px_var(--glow)]"
           style={appear(0.56)}
         >
           {/* Full height from the start, so the panel does not grow while the call types. */}
           <div className="grid">
-            <pre aria-hidden className="invisible col-start-1 row-start-1">
+            <pre aria-hidden className="invisible col-start-1 row-start-1 max-lg:hidden">
               {CODE}
             </pre>
-            <pre ref={code} className="col-start-1 row-start-1" aria-label={CODE} />
+            <pre ref={code} className="col-start-1 row-start-1 max-lg:whitespace-pre-wrap" aria-label={CODE} />
           </div>
           <div className="mt-5 space-y-1.5 border-t border-[var(--seam)] pt-5">
             {RESULTS.map(([t, c, a]) => (

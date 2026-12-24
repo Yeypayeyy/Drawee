@@ -12,7 +12,7 @@ type Mode = "poster" | "loading" | "3d";
  * the page is plain sections after it. The server sends the poster version (chapters stacked, one still each).
  * When the browser is idle the Three.js world loads behind it; once ready, the chapters become overlays on a
  * sticky stage and scroll drives the camera. Scroll stays native (Lenis only smooths the wheel).
- * Stays poster: reduced motion, data saver, no WebGL, slow load, low frame rate, or the reader is already past
+ * Stays poster: narrow screen, reduced motion, data saver, no WebGL, slow load, low frame rate, or the reader is already past
  * chapter 1. Test switches: ?mode=3d|poster, ?bab=N (chapter, 1-2).
  */
 export function Story({ children }: { children: React.ReactNode }) {
@@ -30,6 +30,9 @@ export function Story({ children }: { children: React.ReactNode }) {
     const q = new URLSearchParams(location.search);
     const forced = q.get("mode");
     if (forced === "poster") return;
+    // Below lg the laptop screen would be too small to read: HowItWorks.tsx pins its own phone-sized version.
+    const narrow = matchMedia("(max-width: 63.99rem)");
+    if (narrow.matches) return;
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     if (forced !== "3d" && (matchMedia("(prefers-reduced-motion: reduce)").matches || conn?.saveData)) return;
 
@@ -47,6 +50,8 @@ export function Story({ children }: { children: React.ReactNode }) {
       setMode("poster");
       if (at) requestAnimationFrame(() => at.scrollIntoView({ behavior: "instant" as ScrollBehavior }));
     };
+    const onNarrow = () => narrow.matches && fail("narrow window");
+    narrow.addEventListener("change", onNarrow);
     const currentChapter = () => {
       const s = (scrollY - (root.current?.offsetTop ?? 0)) / innerHeight;
       return LAND.reduce((best, l, i) => (Math.abs(l - s) < Math.abs(LAND[best] - s) ? i : best), 0);
@@ -114,6 +119,7 @@ export function Story({ children }: { children: React.ReactNode }) {
       if (idle) cancelIdleCallback(wait as number);
       else clearTimeout(wait);
       clearTimeout(limit);
+      narrow.removeEventListener("change", onNarrow);
       state = "dead";
       cancelAnimationFrame(frame);
       world.current?.stop();
@@ -127,7 +133,11 @@ export function Story({ children }: { children: React.ReactNode }) {
     if (mode !== "poster") return;
     const light = stage.current?.querySelector(".chapter.light");
     if (!light) return;
-    const io = new IntersectionObserver(([e]) => document.documentElement.toggleAttribute("data-light", e.isIntersecting), {
+    const io = new IntersectionObserver(([e]) => {
+      // Scrolled past it: the next section (Rules) sets the tone from here.
+      if (!e.isIntersecting && e.boundingClientRect.top < 0) return;
+      document.documentElement.toggleAttribute("data-light", e.isIntersecting);
+    }, {
       rootMargin: "0px 0px -95% 0px",
     });
     io.observe(light);

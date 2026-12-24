@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { REPO_URL } from "@/lib/drawee";
 
 const LINKS = [
@@ -13,6 +14,7 @@ const LINKS = [
 /** The bar gets its background once the page's [data-nav-end] element scrolls away. */
 export function Nav() {
   const [pastHero, setPastHero] = useState(false);
+  const inApp = usePathname() === "/app";
   useEffect(() => {
     const heroEnd = document.querySelector("[data-nav-end]");
     if (!heroEnd) return;
@@ -30,7 +32,7 @@ export function Nav() {
           </svg>
           Drawee
         </Link>
-        <div className="hidden gap-8 text-sm text-ink-2 md:flex">
+        <div className="hidden gap-8 text-sm text-ink-2 lg:flex">
           {LINKS.map(([label, href]) => (
             <Link key={label} href={href} className="hover:text-ink">
               {label}
@@ -38,12 +40,14 @@ export function Nav() {
           ))}
         </div>
         <div className="flex items-center gap-5 text-sm">
-          <a href={REPO_URL} className="hidden text-ink-2 hover:text-ink sm:block">
+          <a href={REPO_URL} className={`text-ink-2 hover:text-ink ${inApp ? "" : "hidden sm:block"}`}>
             GitHub
           </a>
-          <Link href="/app" className="btn btn-light">
-            Open the app
-          </Link>
+          {!inApp && (
+            <Link href="/app" className="btn btn-light">
+              Open the app
+            </Link>
+          )}
         </div>
       </nav>
     </header>

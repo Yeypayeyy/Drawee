@@ -1,11 +1,12 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DEPLOY_TX, FIRST_BIND_TX, resolve, short, txUrl, type View } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 
 // "Try to break it": four attacks on the left, and on the bench the registry's own record of the company under
 // attack, read from the contract. Picking an attack writes it on the record in red. Running it sends it to the live
 // contract; when the contract refuses, the red line is struck out, the stamp lands and the answer prints below.
+// Below xl there is no bench: the record opens inside the picked attack, right under its button.
 
 type Answer = { hash?: string; refused?: string; result?: string; error?: string };
 type Field = "payout" | "renewal";
@@ -82,6 +83,23 @@ export function Attacks() {
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [busy, setBusy] = useState("");
 
+  // Stacked, the attack closing above would pull the tapped one off the screen: hold it in place, then bring its
+  // title up under the header so the record below it is in view.
+  const list = useRef<HTMLUListElement>(null);
+  const tappedAt = useRef<number | null>(null);
+  const pick = (i: number, button: HTMLElement) => {
+    if (i !== picked && innerWidth < 1280) tappedAt.current = button.getBoundingClientRect().top;
+    setPicked(i);
+  };
+  useLayoutEffect(() => {
+    const item = list.current?.children[picked];
+    if (tappedAt.current === null || !item) return;
+    scrollBy({ top: item.getBoundingClientRect().top - tappedAt.current, behavior: "instant" });
+    tappedAt.current = null;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    item.scrollIntoView({ block: "start", behavior: still ? "instant" : "smooth" });
+  }, [picked]);
+
   const read = useCallback(
     (address: string) =>
       resolve(address)
@@ -97,7 +115,7 @@ export function Attacks() {
   useEffect(() => {
     const on = () => {
       const b = document.getElementById("break")?.getBoundingClientRect();
-      if (b && b.top < innerHeight && b.bottom > 0)
+      if (b && b.top < innerHeight)
         document.documentElement.toggleAttribute("data-light", b.top <= 32 && b.bottom > 32);
     };
     on();
@@ -125,7 +143,7 @@ export function Attacks() {
   return (
     <div className="grid gap-14 xl:grid-cols-[max(26rem,33*var(--fit))_minmax(0,max(24rem,31*var(--fit)))] xl:gap-[5vw]">
       <div>
-        <ul className="border-b border-ink/15">
+        <ul ref={list} className="border-b border-ink/15">
           {ATTACKS.map((t, i) => {
             const open = i === picked;
             const v = views[t.target.address];
@@ -133,16 +151,21 @@ export function Attacks() {
             const early = t.action === "lapsed" && v && v.status !== "Lapsed" ? v.nextRenewal : null;
             const mark = stopped(answers[t.action]);
             return (
-              <li key={t.action} className="rise border-t border-ink/15" style={{ "--i": i } as React.CSSProperties}>
+              <li key={t.action} className="rise scroll-mt-20 border-t border-ink/15" style={{ "--i": i } as React.CSSProperties}>
                 <h3>
                   <button
-                    onClick={() => setPicked(i)}
+                    onClick={(e) => pick(i, e.currentTarget)}
                     aria-expanded={open}
                     aria-controls={`attack-${t.action}`}
-                    className="flex w-full items-baseline justify-between gap-4 py-3.5 text-left font-display text-[max(1.35rem,1.65*var(--fit))] leading-tight transition-colors hover:text-primary"
+                    className="flex w-full items-baseline justify-between gap-4 py-3.5 text-left max-xl:py-4 font-display text-[max(1.35rem,1.65*var(--fit))] leading-tight transition-colors hover:text-primary"
                   >
                     {t.title}
-                    {mark && <span className="font-sans text-sm font-semibold text-danger">{mark}</span>}
+                    <span className="flex shrink-0 items-baseline gap-3">
+                      {mark && <span className="font-sans text-sm font-semibold text-danger">{mark}</span>}
+                      <span aria-hidden className="font-sans text-xl leading-none text-ink-3 xl:hidden">
+                        {open ? "−" : "+"}
+                      </span>
+                    </span>
                   </button>
                 </h3>
                 <div id={`attack-${t.action}`} inert={!open} className="fold" data-open={open}>
@@ -152,9 +175,14 @@ export function Attacks() {
                         ? `${t.target.name} has not renewed its GLEIF record yet. It lapses on ${day(early)} at ${clock(early)}; from then the contract refuses to pay it.`
                         : t.body}
                     </p>
-                    <button className="btn btn-ink mb-5 mt-4" disabled={!!busy || !!early} onClick={() => run(t.action, t.target.address)}>
+                    <button className="btn btn-ink mb-5 mt-4 max-sm:w-full max-sm:py-3" disabled={!!busy || !!early} onClick={() => run(t.action, t.target.address)}>
                       {early ? `Opens ${day(early)}, ${clock(early)}` : busy === t.action ? "Asking the contract…" : answers[t.action] ? "Try again" : t.button}
                     </button>
+                    {open && (
+                      <div className="-mt-1 max-w-lg px-1 pb-8 xl:hidden">
+                        <Record attack={t} view={v} answer={answers[t.action]} busy={busy === t.action} />
+                      </div>
+                    )}
                   </div>
                 </div>
               </li>
@@ -166,7 +194,9 @@ export function Attacks() {
           <Tx hash={DEPLOY_TX}>contract deployed</Tx>, <Tx hash={FIRST_BIND_TX}>first company bound</Tx>.
         </p>
       </div>
-      <Record key={attack.action} attack={attack} view={view} answer={answers[attack.action]} busy={busy === attack.action} />
+      <div className="max-xl:hidden">
+        <Record key={attack.action} attack={attack} view={view} answer={answers[attack.action]} busy={busy === attack.action} />
+      </div>
     </div>
   );
 }
@@ -180,6 +210,11 @@ const Tx = ({ hash, children }: { hash: string; children: React.ReactNode }) => 
 /** The company's record as the contract holds it, on paper, with the attack written on it. */
 function Record({ attack, view, answer, busy }: { attack: (typeof ATTACKS)[number]; view?: View | null; answer?: Answer; busy: boolean }) {
   const mark = stopped(answer);
+  // Stacked on a phone, the answer may print just below the fold: bring it in.
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (answer && innerWidth < 1280) end.current?.scrollIntoView({ block: "nearest" });
+  }, [answer]);
   const wait = "reading the contract…";
   const attempt = (f: Field) =>
     attack.field === f && (
@@ -189,16 +224,16 @@ function Record({ attack, view, answer, busy }: { attack: (typeof ATTACKS)[numbe
     );
   return (
     <div className="drop self-start drop-shadow-[0_16px_22px_rgb(20_24_48/0.22)] xl:mt-[calc(-13*var(--fit))]">
-      <div className="slip rotate-[1.2deg] bg-[var(--sheet)] px-9 pb-12 pt-8 text-[#0b1026]">
+      <div className="slip bg-[var(--sheet)] px-6 pb-7 pt-5 xl:rotate-[1.2deg] xl:px-9 xl:pb-12 xl:pt-8 text-[#0b1026]">
         <p className="text-sm text-ink-3">Drawee registry, read from Stellar testnet</p>
-        <p className="mt-2 font-display text-[calc(2.1*var(--fit))] leading-tight">{attack.target.name}</p>
+        <p className="mt-1 font-display text-2xl xl:mt-2 xl:text-[calc(2.1*var(--fit))] leading-tight">{attack.target.name}</p>
 
-        <dl className="mt-5 text-sm [&_dt]:text-ink-3 [&>div]:border-t [&>div]:border-[#0b1026]/12 [&>div]:py-3">
-          <div>
+        <dl className="mt-3 text-sm xl:mt-5 [&_dt]:text-ink-3 [&>div]:border-t [&>div]:border-[#0b1026]/12 [&>div]:py-3 max-xl:[&>div]:py-2.5">
+          <div className="max-xl:hidden">
             <dt>Company number (LEI)</dt>
             <dd className="mt-0.5 font-mono text-base">{view?.lei ?? wait}</dd>
           </div>
-          <div className="min-h-[6.6rem]">
+          <div className="xl:min-h-[6.6rem]">
             <dt>Pays to</dt>
             <dd className="mt-0.5 font-mono text-base">
               {short(attack.target.address, 10, 10)}
@@ -210,7 +245,7 @@ function Record({ attack, view, answer, busy }: { attack: (typeof ATTACKS)[numbe
               {attempt("payout")}
             </dd>
           </div>
-          <div className="flex gap-10">
+          <div className="flex flex-wrap gap-x-10">
             <div>
               <dt>GLEIF renewal due</dt>
               <dd className="mt-0.5 text-base">{view ? day(view.nextRenewal) : wait}</dd>
@@ -223,10 +258,10 @@ function Record({ attack, view, answer, busy }: { attack: (typeof ATTACKS)[numbe
           </div>
         </dl>
 
-        <div className="relative min-h-[8.5rem] border-t-2 border-dashed border-[#0b1026]/25 pt-4 font-mono text-[13px] leading-relaxed" aria-live="polite">
+        <div ref={end} className="relative min-h-[8.75rem] scroll-mb-12 xl:min-h-[8.5rem] border-t-2 border-dashed border-[#0b1026]/25 pt-4 font-mono text-[13px] leading-relaxed" aria-live="polite">
           <p className="text-ink-3">{attack.call}</p>
           {answer ? (
-            <div className="print pr-36">
+            <div className="print xl:pr-36">
               <p className={mark ? "text-danger" : "text-warn"}>{says(answer)}</p>
               {answer.hash ? <Tx hash={answer.hash}>tx {short(answer.hash, 8, 6)}</Tx> : mark && <p className="text-ink-3">Stopped in simulation, so nothing was sent.</p>}
             </div>
@@ -234,7 +269,7 @@ function Record({ attack, view, answer, busy }: { attack: (typeof ATTACKS)[numbe
             <p className="text-ink-2">{busy ? "Waiting for the contract…" : "Not sent yet."}</p>
           )}
           {mark && (
-            <p className="stamp absolute right-0 top-5 -rotate-[8deg] rounded-md border-[3px] border-danger px-3 py-1 font-display text-2xl font-bold text-danger">
+            <p className="stamp -rotate-[8deg] max-xl:ml-auto max-xl:mt-3 max-xl:w-fit xl:absolute xl:right-0 xl:top-5 rounded-md border-[3px] border-danger px-3 py-1 font-display text-xl font-bold xl:text-2xl text-danger">
               {mark}
             </p>
           )}

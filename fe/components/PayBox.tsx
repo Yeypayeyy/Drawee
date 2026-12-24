@@ -1,19 +1,38 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { contract, rpc } from "@stellar/stellar-sdk";
 import { requestAccess, signTransaction } from "@stellar/freighter-api";
-import { CONTRACT_ID, PASSPHRASE, RPC_URL, payError, toUnits, txUrl, type View } from "@/lib/drawee";
+import { Cheque, type ChequeState } from "@/components/Cheque";
+import { CONTRACT_ID, PASSPHRASE, RPC_URL, payError, short, toUnits, type View } from "@/lib/drawee";
 
 type Result = { hash?: string; refused?: string; error?: string };
 
-/** Pays by LEI: the contract looks up the bound address itself. */
-export function PayBox({ view }: { view: View }) {
+function chequeState(v: View | null | undefined): ChequeState {
+  if (v === undefined) return "reading";
+  if (!v) return "unknown";
+  if (v.status === "Frozen") return "frozen";
+  if (v.status === "Lapsed") return "lapsed";
+  return v.pendingPayout ? "pending" : "verified";
+}
+
+/** The cheque for one address, and paying it by LEI: the contract looks up the bound address itself.
+ *  `view` is undefined while the contract is still answering. `show` brings the cheque into view once it has. */
+export function PayBox({ address, view, show }: { address: string; view: View | null | undefined; show: boolean }) {
   const [amount, setAmount] = useState("0.1");
   const [busy, setBusy] = useState("");
   const [res, setRes] = useState<Result | null>(null);
-  const payable = view.status === "Verified";
+  const payable = view?.status === "Verified";
+  const ready = payable && !busy && toUnits(amount) > 0n;
+
+  // On a phone the answer can land below the fold.
+  const cheque = useRef<HTMLDivElement>(null);
+  const known = view !== undefined;
+  useEffect(() => {
+    if (show && known) cheque.current?.scrollIntoView({ block: "nearest" });
+  }, [show, known]);
 
   async function demo() {
+    if (!view) return;
     setBusy("demo");
     setRes(null);
     try {
@@ -26,6 +45,7 @@ export function PayBox({ view }: { view: View }) {
   }
 
   async function wallet() {
+    if (!view) return;
     setBusy("wallet");
     setRes(null);
     try {
@@ -49,39 +69,57 @@ export function PayBox({ view }: { view: View }) {
   }
 
   return (
-    <div className="mt-8 rounded-xl border border-line bg-panel p-5">
-      <label htmlFor="amt" className="block text-sm text-ink-2">
-        Amount in USDC
-      </label>
-      <input
-        id="amt"
-        inputMode="decimal"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-        className="mt-2 w-40 rounded-lg border border-line bg-paper px-3 py-2 font-mono outline-none focus:border-primary"
-      />
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button className="btn btn-light" disabled={!payable || !!busy} onClick={demo}>
-          {busy === "demo" ? "Paying…" : "Pay from the demo account"}
-        </button>
-        <button className="btn btn-dark" disabled={!payable || !!busy} onClick={wallet}>
-          {busy === "wallet" ? "Waiting for Varial…" : "Pay with Varial"}
-        </button>
+    <div>
+      <div ref={cheque} className="scroll-mb-6 scroll-mt-20">
+        <Cheque
+          state={chequeState(view)}
+          payee={view?.legalName ?? address}
+          lei={view?.lei}
+          amount={amount}
+          // A new amount is a new cheque: the paid one goes away.
+          setAmount={payable && !busy ? (a) => (setAmount(a), setRes(null)) : undefined}
+          paid={res?.hash}
+        />
       </div>
-      <p className="mt-3 text-xs text-ink-3">
-        {payable
-          ? "Demo account: testnet USDC, up to 1 per payment, no wallet needed. Varial (formerly Freighter) needs a USDC trustline on testnet."
-          : "Payment is locked: this LEI is not verified right now."}
-      </p>
-      {res?.hash && (
-        <p className="mt-3 text-sm text-accent">
-          Paid to the bound address.{" "}
-          <a className="underline" href={txUrl(res.hash)} target="_blank" rel="noreferrer">
-            See the transaction
-          </a>
+      {view === null && (
+        <p className="mt-6 text-lg text-danger">
+          {short(address, 4, 4)} is in nobody&apos;s record. No company is bound to it, so do not pay it.
         </p>
       )}
-      {(res?.refused || res?.error) && <p className="mt-3 text-sm text-danger">{res.refused ? `Refused: ${res.refused}` : res.error}</p>}
+      {view?.status === "Lapsed" && (
+        <p className="mt-6 max-w-xl text-warn">
+          The company&apos;s GLEIF data was not renewed. That is not proof of fraud: confirm with the company another way.
+          Payment through Drawee is paused.
+        </p>
+      )}
+      {view?.status === "Frozen" && (
+        <p className="mt-6 max-w-xl text-danger">A second address claimed this LEI. Payments are refused until the verifier resolves it.</p>
+      )}
+      {view?.pendingPayout && view.readyAt && (
+        <p className="mt-6 max-w-xl text-warn">
+          Moving to {short(view.pendingPayout, 4, 4)} on {view.readyAt.toUTCString()}. Until then every payment still goes to{" "}
+          {short(view.payout, 4, 4)}.
+        </p>
+      )}
+      {payable && (
+        <div className="mt-7">
+          <div className="flex flex-wrap items-center gap-3">
+            <button className="btn btn-light max-sm:w-full max-sm:py-3" disabled={!ready} onClick={demo}>
+              {busy === "demo" ? "Paying…" : "Pay from the demo account"}
+            </button>
+            <button className="btn btn-dark max-sm:w-full max-sm:py-3" disabled={!ready} onClick={wallet}>
+              {busy === "wallet" ? "Waiting for Varial…" : "Pay with Varial"}
+            </button>
+          </div>
+          <p className="mt-3 max-w-xl text-sm text-ink-2">
+            Demo account: testnet USDC, up to 1 per payment, no wallet needed. Varial (formerly Freighter) needs a USDC
+            trustline on testnet.
+          </p>
+        </div>
+      )}
+      <p role="status" className="mt-3 text-danger empty:hidden">
+        {res?.refused ? `Refused: ${res.refused}` : res?.error}
+      </p>
     </div>
   );
 }
