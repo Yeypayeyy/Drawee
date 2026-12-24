@@ -8,41 +8,16 @@ import { HowItWorks } from "@/components/HowItWorks";
 import { LampButton } from "@/components/LampButton";
 import { Rules } from "@/components/Rules";
 import { Story } from "@/components/Story";
-import { DEMO } from "@/lib/demo";
-import { EMAIL, FLAP } from "@/lib/story/config";
 import { CONTRACT_ID, contractUrl, short } from "@/lib/drawee";
 
-/** The still's laptop screen, showing the email that "How it works" opens with (the 3D glass draws the real one). */
-const box = ([left, top, width, height]: readonly number[]) => ({ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` });
-const MailOnScreen = () => (
-  <div
-    aria-hidden
-    className="absolute overflow-hidden bg-[var(--cream)] text-[#1e2656]"
-    style={{ left: "63.6%", top: "51.1%", width: "19.9%", height: "19.5%", containerType: "size" }}
-  >
-    <div className="absolute inset-x-0 bottom-0 h-1/4 bg-[var(--sand)]" />
-    <div className="absolute bg-[#2a3270]" style={box(EMAIL.envelope)} />
-    <div className="absolute bg-[var(--sheet)] p-[3cqw] shadow-md" style={box(EMAIL.letter)}>
-      <p className="whitespace-nowrap font-display text-[4cqw] leading-none">{DEMO.vendor.name}</p>
-      <p className="mt-[2cqw] whitespace-nowrap text-[2.6cqw] font-semibold leading-none">Updated wallet</p>
-      <div className="mt-[2.5cqw] h-[1cqw] bg-[var(--sand-3)]" />
-      <div className="mt-[1.5cqw] h-[1cqw] w-2/3 bg-[var(--sand-3)]" />
-    </div>
-    <div
-      className="absolute bg-[#1e2656]"
-      style={{ ...box(EMAIL.envelope), clipPath: `polygon(0 0, 50% ${FLAP}%, 100% 0, 100% 100%, 0 100%)` }}
-    />
-  </div>
-);
-
+/** The poster is a still of the 3D desk (lib/story/world.ts) at rest, screen included. */
 const Section = ({ children }: { children: React.ReactNode }) => (
   <section className="chapter relative flex min-h-screen items-center overflow-hidden pt-16 max-lg:min-h-svh max-lg:items-start max-lg:bg-[#161c2b]!">
     <div className="poster-only poster-frame">
       <div>
-        <Image src="/story/hero-hd.webp" alt="" fill priority sizes="100vw" quality={90} />
-        <Image src="/story/hero-white-2.webp" alt="" fill sizes="100vw" quality={90} className="white-only" />
-        <MailOnScreen />
-        <LampButton style={{ left: "40.7%", top: "46.5%", width: "15.9%", height: "43.5%" }} />
+        <Image src="/story/hero-desk.webp" alt="" fill priority sizes="100vw" quality={90} />
+        <Image src="/story/hero-desk-white.webp" alt="" fill sizes="100vw" quality={90} className="white-only" />
+        <LampButton style={{ left: "46.2%", top: "53.1%", width: "13.8%", height: "36.9%" }} />
       </div>
     </div>
     {/* The lamp button lies under this full-width box, so only the text itself takes clicks. */}
@@ -57,7 +32,7 @@ export default function Home() {
       <Story>
         {/* The promise */}
         <Section>
-          <div className="relative max-w-xl lg:max-w-[calc(36*var(--fit))]">
+          <div className="relative max-w-xl lg:max-w-[calc(36*var(--fit))] lg:[@media(max-aspect-ratio:3/2)]:max-w-[22rem]">
             <h1 className="font-display text-7xl leading-[1.02] tracking-tight">Check the company, not the address.</h1>
             <p className="mt-6 text-lg text-ink-2">
               Drawee binds a Stellar payout address to a registered company, using its LEI from GLEIF. Before you pay a

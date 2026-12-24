@@ -111,7 +111,7 @@ html[data-lamp="white"] .warm-only {
 @media (hover: hover) {
   .lamp-button:hover span { opacity: 1; }
 }
-/* Poster hero: a box with the picture's own shape, placed like object-cover object-right, so the lamp button can
+/* Poster hero: a box with the picture's own shape, covering the screen from the bottom right like the 3D view (world.ts), so the lamp button can
    sit on the lamp in percent. */
 .poster-frame {
   position: absolute;
@@ -121,20 +121,16 @@ html[data-lamp="white"] .warm-only {
 }
 .poster-frame > div {
   position: absolute;
-  right: 0;
-  top: 50%;
-  translate: 0 -50%;
+  right: min(0px, (100cqw - 100cqh * 1376 / 768) * 0.35);
+  bottom: 0;
   width: max(100cqw, 100cqh * 1376 / 768);
   aspect-ratio: 1376 / 768;
 }
 /* Narrow screens: the lamp and the laptop along the bottom, fading up into the wall behind the text. */
 @media (max-width: 63.99rem) {
   .poster-frame > div {
-    top: auto;
-    bottom: 0;
-    right: -20vw;
-    translate: none;
-    width: 200vw;
+    right: -1vw;
+    width: 184vw;
     mask: linear-gradient(#0000 20%, #000 55%);
   }
 }
@@ -352,6 +348,11 @@ html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream)
   transform: translateY(-2px);
 }
 
+/* The next section slides over the pinned stage, like a sheet laid on the desk. */
+.story[data-mode="3d"] + section {
+  margin-top: -100lvh;
+  box-shadow: 0 -24px 60px rgb(0 0 0 / 0.45);
+}
 /* Security paper: engraved rings, and the torn stub along the left edge. */
 .cheque-paper {
   background: repeating-radial-gradient(ellipse at 85% 115%, transparent 0 9px, color-mix(in srgb, var(--seam) 38%, transparent) 9px 10px) var(--sheet);

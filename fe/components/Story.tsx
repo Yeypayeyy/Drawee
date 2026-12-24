@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
-import { LAND, LENGTH, LOAD_LIMIT_MS, smooth, stepOf, textAlpha } from "@/lib/story/config";
+import { CLOSE, LAND, LENGTH, LOAD_LIMIT_MS, smooth, stepOf, textAlpha } from "@/lib/story/config";
+import { openingDone } from "@/lib/opening";
 import { LampButton } from "@/components/LampButton";
 import type { World } from "@/lib/story/world";
 
@@ -56,7 +57,7 @@ export function Story({ children }: { children: React.ReactNode }) {
       const s = (scrollY - (root.current?.offsetTop ?? 0)) / innerHeight;
       return LAND.reduce((best, l, i) => (Math.abs(l - s) < Math.abs(LAND[best] - s) ? i : best), 0);
     };
-    const limit = setTimeout(() => state === "loading" && fail("load limit"), forced === "3d" ? 45000 : LOAD_LIMIT_MS);
+    let limit: ReturnType<typeof setTimeout>;
 
     const begin = () =>
       import("@/lib/story/world").then(({ startWorld }) => {
@@ -88,15 +89,18 @@ export function Story({ children }: { children: React.ReactNode }) {
 
     const chapters = () => Array.from(stage.current?.querySelectorAll<HTMLElement>(".chapter") ?? []);
     let shown = -1;
+    let was = -1;
     const tick = () => {
       // Leaving the page empties the refs a moment before this effect is cleaned up.
       if (!root.current) return;
       const s = Math.max(0, (scrollY - root.current.offsetTop) / innerHeight);
+      frame = requestAnimationFrame(tick);
+      if (s === was) return; // Standing still: nothing here depends on time.
+      was = s;
       world.current?.scroll(s);
       chapters().forEach((el, i) => {
-        // The screen's captions also leave just before the stage scrolls off, so the bar never sits on the
-        // seam with the next section.
-        const a = el.dataset.keep !== undefined ? Math.min(textAlpha(i, s), 1 - smooth(s, LENGTH - 1.2, LENGTH - 1)) : textAlpha(i, s);
+        // The screen's captions leave as the laptop starts to shut.
+        const a = el.dataset.keep !== undefined ? Math.min(textAlpha(i, s), 1 - smooth(s, CLOSE[0] - 0.1, CLOSE[0] + 0.1)) : textAlpha(i, s);
         // A chapter marked data-keep (How it works) is the laptop screen itself: it stays, only its text fades.
         el.style.setProperty("--a", String(a));
         el.inert = a < 0.5;
@@ -109,14 +113,19 @@ export function Story({ children }: { children: React.ReactNode }) {
       const now = currentChapter();
       if (now !== shown) setActive((shown = now));
       // The header sits over the dark room around the laptop: light ink.
-      if (s < LENGTH - 0.5) document.documentElement.removeAttribute("data-light");
-      frame = requestAnimationFrame(tick);
+      if (s < LENGTH - 1) document.documentElement.removeAttribute("data-light");
     };
 
+    // Building the scene holds the page for a moment, so it waits for the opening screen (Opening.tsx) to finish.
     const idle = "requestIdleCallback" in window;
-    const wait = idle ? requestIdleCallback(begin, { timeout: 1500 }) : window.setTimeout(begin, 300);
+    let wait = 0;
+    openingDone().then(() => {
+      if (state !== "loading") return;
+      limit = setTimeout(() => state === "loading" && fail("load limit"), forced === "3d" ? 45000 : LOAD_LIMIT_MS);
+      wait = idle ? requestIdleCallback(begin, { timeout: 1500 }) : window.setTimeout(begin, 300);
+    });
     return () => {
-      if (idle) cancelIdleCallback(wait as number);
+      if (idle) cancelIdleCallback(wait);
       else clearTimeout(wait);
       clearTimeout(limit);
       narrow.removeEventListener("change", onNarrow);
@@ -144,27 +153,33 @@ export function Story({ children }: { children: React.ReactNode }) {
     return () => io.disconnect();
   }, [mode]);
 
-  // In 3D the chapters are overlays, so a link like /#how goes to the chapter's landing position.
+  /** One long, even glide. Locked: the wheel's leftover momentum would otherwise cancel it halfway. */
+  const glide = (to: number | HTMLElement) => {
+    if (lenis) lenis.scrollTo(to, { duration: 2, easing: (t) => smooth(t, 0, 1), lock: true, force: true });
+    else if (typeof to === "number") scrollTo({ top: to });
+    else to.scrollIntoView();
+  };
+
+  // Links within the page glide too. Next's own hash scroll fights Lenis, so this runs first (capture) and replaces it.
   useEffect(() => {
-    if (mode !== "3d") return;
     const onClick = (e: MouseEvent) => {
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       const id = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="/#"], a[href^="#"]')?.getAttribute("href")?.split("#")[1];
-      const i = Array.from(stage.current?.querySelectorAll(".chapter") ?? []).findIndex((c) => c.id === id);
-      if (!id || i < 0) return;
+      const el = id && document.getElementById(id);
+      if (!el) return;
       e.preventDefault();
-      const top = (root.current?.offsetTop ?? 0) + LAND[i] * innerHeight;
-      if (lenis) lenis.scrollTo(top, { duration: 2 });
-      else scrollTo({ top, behavior: "smooth" });
+      history.pushState(null, "", `#${id}`);
+      // In 3D the chapters are overlays: go to the chapter's landing position.
+      const i = mode === "3d" ? Array.from(stage.current?.querySelectorAll(".chapter") ?? []).indexOf(el) : -1;
+      glide(i < 0 ? el : (root.current?.offsetTop ?? 0) + LAND[i] * innerHeight);
     };
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
   });
 
   const skip = () => {
     const next = root.current?.nextElementSibling as HTMLElement | null;
-    if (!next) return;
-    if (lenis) lenis.scrollTo(next, { duration: 2 });
-    else next.scrollIntoView({ behavior: "smooth" });
+    if (next) glide(next);
   };
 
   return (

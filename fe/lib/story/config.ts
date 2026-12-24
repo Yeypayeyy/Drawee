@@ -6,8 +6,11 @@
 export const LAND = [0, 1.9];
 /** Extra screens a chapter stays on after landing, for steps played by scroll (How it works: four steps). */
 export const STAY = [0, 4];
-/** Total scroll length of the story, in screens: the last step holds a little before the page moves on. */
-export const LENGTH = LAND[1] + STAY[1] + 1.3;
+/** After the last step the camera steps back and the laptop shuts, from and to (in screens). */
+export const CLOSE: [number, number] = [LAND[1] + STAY[1] + 0.1, LAND[1] + STAY[1] + 1.9];
+/** Total scroll length of the story, in screens. The stage stays pinned for one more screen while the next section
+ * slides over it (globals.css pulls that section up by a screen). */
+export const LENGTH = CLOSE[1] + 2;
 
 /** Text leaves before the camera moves and comes back once it has landed. */
 export const TEXT_IN: [number, number] = [-0.3, -0.08];
@@ -23,11 +26,11 @@ export const EMAIL = {
 } as const;
 /** Height of the envelope's front V, in % of the envelope. */
 export const FLAP = 38;
-/** Width / height of the laptop glass in public/story/desk-laptop.webp. */
+/** Width / height of the laptop glass (desk.ts builds the laptop around it). */
 export const SCREEN_ASPECT = 1.82;
-/** "How it works" box between the fixed header and the captions, in px. In 3D it is the laptop screen, and the
+/** "How it works" box above the captions, in px (the header hides on the way down). In 3D it is the laptop screen, and the
  * camera lands with the glass exactly on it. */
-export const SCREEN_BOX = { top: 68, bottom: 132, side: 64 };
+export const SCREEN_BOX = { top: 30, bottom: 136, side: 64 };
 export const screenBox = (w: number, h: number) => {
   const width = Math.min(w - 2 * SCREEN_BOX.side, (h - SCREEN_BOX.top - SCREEN_BOX.bottom) * SCREEN_ASPECT);
   return { width, height: width / SCREEN_ASPECT, top: SCREEN_BOX.top };

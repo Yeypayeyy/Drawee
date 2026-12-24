@@ -1,12 +1,22 @@
-// The hero as a small Three.js world: the payer's desk at night, and one camera flight into the laptop screen.
-// The laptop's screen is the real HTML of "How it works" ([data-screen]), pinned every frame onto where the glass
-// lands on screen, so the flight ends inside the page with no hand-over. Every value is a function of the scroll
-// position s (lib/story/config.ts).
+// The hero as a small Three.js world: the payer's desk at night. One camera flight into the laptop screen, and at the
+// end of "How it works" a step back while the laptop shuts. The laptop's screen is the real HTML of "How it works"
+// ([data-screen]), pinned every frame onto the glass, so the flight ends inside the page with no hand-over. Every value
+// is a function of the scroll position s (lib/story/config.ts).
 import {
+  AmbientLight,
+  Box3,
+  Color,
+  DirectionalLight,
+  Group,
   Mesh,
+  MirroredRepeatWrapping,
+  CanvasTexture,
+  MeshStandardMaterial,
   MeshBasicMaterial,
+  PMREMGenerator,
   PerspectiveCamera,
   PlaneGeometry,
+  PointLight,
   SRGBColorSpace,
   Scene,
   Texture,
@@ -14,17 +24,42 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { isWhite } from "@/lib/lamp";
-import { FPS_WINDOW, MIN_FPS, flight, screenBox, smooth } from "./config";
+import { CLOSE, FPS_WINDOW, LENGTH, MIN_FPS, flight, screenBox, smooth } from "./config";
+import { GLASS_H, GLASS_W, LAMP_W, LAPTOP_W, makeLamp, makeLaptop, makePatch } from "./desk";
 
 const FOV = 38;
+const TAN = Math.tan((FOV * Math.PI) / 360);
 const v3 = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const DESK = { p: v3(0, 0, 10), look: v3(0, -0.4, 0) };
 
-// ponytail: hand-measured glass of public/story/desk-laptop.webp (u, v from top-left). Tune here if the image changes.
-const GLASS = { u0: 0.17, u1: 0.796, v0: 0.082, v1: 0.531 };
+/** The empty room (public/story/desk-room.webp): its shape, how far back it hangs, and how much wider than the view.
+ *  Things are placed on its desk by pixel, in this 1376x768 image. */
+const ROOM = { w: 1376, h: 768, d: 16, margin: 1.1 };
+const ROOM_ASPECT = ROOM.w / ROOM.h;
+/** The desk's surface, this far below the camera. */
+const DESK_Y = -3.8;
+/** Share of the picture that a narrow window cuts from the right; the rest goes on the left. */
+const LEAN = 0.35;
+const OPEN = 104; // how far the lid stands open, in degrees
 
 export type World = { scroll(s: number): void; pause(p: boolean): void; stop(): void };
+
+/** CSS matrix3d that lays a w x h box (origin top left) onto four points: top left, top right, bottom left, bottom right. */
+function onto(w: number, h: number, [a, b, c, d]: { x: number; y: number }[]) {
+  const dx1 = b.x - d.x, dx2 = c.x - d.x, sx = a.x - b.x + d.x - c.x;
+  const dy1 = b.y - d.y, dy2 = c.y - d.y, sy = a.y - b.y + d.y - c.y;
+  const det = dx1 * dy2 - dx2 * dy1;
+  const g = (sx * dy2 - dx2 * sy) / det, k = (dx1 * sy - sx * dy1) / det;
+  const m = [
+    (b.x - a.x + g * b.x) / w, (b.y - a.y + g * b.y) / w, 0, g / w,
+    (c.x - a.x + k * c.x) / h, (c.y - a.y + k * c.y) / h, 0, k / h,
+    0, 0, 1, 0,
+    a.x, a.y, 0, 1,
+  ];
+  return `matrix3d(${m.map((n) => n.toFixed(9)).join()})`;
+}
 
 export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: string): void }): World | null {
   let renderer: WebGLRenderer;
@@ -34,7 +69,7 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     o.fail("webgl");
     return null;
   }
-  renderer.setClearColor("#03050f");
+  renderer.setClearColor("#070b18");
   const canvas = renderer.domElement;
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
   canvas.setAttribute("aria-hidden", "true");
@@ -43,9 +78,15 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
 
   const scene = new Scene();
   const cam = new PerspectiveCamera(FOV, 1, 0.05, 600);
-  scene.add(cam);
-  const viewH = (d: number) => 2 * d * Math.tan((FOV * Math.PI) / 360);
-  let aspect = 1;
+  // Something for the metal to reflect; dim, it is night.
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.32;
+  pmrem.dispose();
+  scene.add(new AmbientLight("#8fa2ff", 0.25));
+  const moon = new DirectionalLight("#8fa2ff", 0.35); // from the window, behind on the right
+  moon.position.set(5, 6, -4);
+  scene.add(moon);
 
   const loader = new TextureLoader();
   const load = (src: string) =>
@@ -56,100 +97,137 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
         res(t);
       }, undefined, rej),
     );
-  const picture = (t: Texture, w: number) => {
-    const img = t.image as { width: number; height: number };
-    const m = new Mesh(new PlaneGeometry(w, (w * img.height) / img.width), new MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+
+  // The room hangs square to the resting camera. Wider windows narrow the lens, so it always covers the view.
+  const roomH = 2 * ROOM.d * TAN * ROOM.margin;
+  // Past its sides the picture's last column carries on, for when the camera moves over to the laptop.
+  const wall = new PlaneGeometry(roomH * ROOM_ASPECT, roomH, 3, 1);
+  for (let i = 0; i < 8; i++) {
+    const side = [-1, -0.5, 0.5, 1][i % 4];
+    wall.attributes.position.setX(i, side * roomH * ROOM_ASPECT);
+    wall.attributes.uv.setX(i, side < 0 ? 0.002 : 0.998);
+  }
+  const room = new Mesh(wall, new MeshBasicMaterial({ transparent: true, depthWrite: false }));
+  room.position.copy(DESK.look).sub(DESK.p).normalize().multiplyScalar(ROOM.d).add(DESK.p);
+  room.lookAt(DESK.p);
+  room.material.color.set("#d6d6d6");
+  room.renderOrder = -2;
+  room.updateMatrixWorld();
+  scene.add(room);
+  // The desk top as a real surface. From the front the picture has its own; this one takes over as the camera rises.
+  const desk = new Mesh(new PlaneGeometry(26, 20), new MeshStandardMaterial({ color: "#d9c3b0", roughness: 0.75, transparent: true, opacity: 0, depthWrite: false }));
+  desk.rotation.x = -Math.PI / 2;
+  desk.position.set(2, DESK_Y - 0.002, -1);
+  desk.renderOrder = -1.2;
+  scene.add(desk);
+  /** Stands `m` (built `w` wide, front to +z) on the desk at a pixel of the room image, `pw` pixels wide. */
+  const place = (m: Group, px: number, py: number, pw: number, w: number, turn: number) => {
+    const ray = room.localToWorld(v3((px / ROOM.w - 0.5) * roomH * ROOM_ASPECT, (0.5 - py / ROOM.h) * roomH, 0)).sub(DESK.p);
+    const t = DESK_Y / ray.y;
+    m.position.copy(DESK.p).addScaledVector(ray, t);
+    m.scale.setScalar(((pw / ROOM.w) * roomH * ROOM_ASPECT * t) / w);
+    m.rotation.y = turn;
     scene.add(m);
-    return m;
+    m.updateMatrixWorld();
+    return m.scale.x;
   };
 
-  let room: Mesh | undefined, lamp: Mesh | undefined, laptop: Mesh | undefined;
+  const laptop = makeLaptop();
+  const size = place(laptop.group, 1052, 672, 378, LAPTOP_W, -0.16);
+  laptop.open(OPEN);
+  laptop.group.updateMatrixWorld();
+  const lamp = makeLamp();
+  const lampSize = place(lamp.group, 727, 664, 172, LAMP_W, 0);
+
+  // Contact shadows, and the pools of light on the desk from the lamp and the screen.
+  const patch = (under: Group, w: number, d: number, y: number, stops: [number, string][], x = 0, z = 0) => {
+    const m = makePatch(stops);
+    m.scale.set(w, d, 1);
+    m.position.set(x, y, z);
+    m.renderOrder = -1;
+    under.add(m);
+    return m;
+  };
+  const SHADE: [number, string][] = [[0, "rgb(4 5 12 / 0.95)"], [0.55, "rgb(4 5 12 / 0.75)"], [1, "rgb(4 5 12 / 0)"]];
+  const POOL: [number, string][] = [[0, "rgb(255 190 110 / 0.5)"], [0.4, "rgb(255 170 90 / 0.2)"], [1, "rgb(255 170 90 / 0)"]];
+  const pool = patch(lamp.group, 9, 5, 0.002, POOL);
+  patch(lamp.group, 2.1, 1.9, 0.004, SHADE);
+  patch(laptop.group, LAPTOP_W * 1.22, laptop.depth * 1.35, 0.004, SHADE);
+
+  const bulb = new PointLight("#ffb35c", 0, 0, 1.6);
+  bulb.position.copy(lamp.group.position).add(v3(0, (lamp.bulbY - 0.25) * lampSize, 0));
+  scene.add(bulb);
+  const glow = new PointLight("#fff0d2", 0, 0, 1.8); // the screen, on its own keyboard
+  glow.position.set(0, 1.3, 0.9);
+  laptop.group.add(glow);
+
   const screen = host.querySelector<HTMLElement>("[data-screen]");
   const lampButton = host.querySelector<HTMLElement>("[data-lamp-button]");
 
-  // The white light: each picture has a white-lit copy lying exactly on it, faded in by `white` (0 warm, 1 white).
-  // The copies load on the first switch, or at the start when white was saved.
-  let white = 0;
+  // The white light: the room has a white-lit copy lying exactly on it, faded in by `white` (0 warm, 1 white); the
+  // models just change lamp colour. The copy loads on the first switch, or at the start when white was saved.
   let flick = 1; // Seconds since the last switch; the bulb stutters in the first half second.
   let wasWhite = isWhite();
-  let copies: Mesh[] | undefined;
+  let white = Number(wasWhite);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const loadCopies = async () => {
-    const from = [room!, lamp!, laptop!];
-    const maps = await Promise.all(["desk-room", "desk-lamp", "desk-laptop"].map((n) => load(`/story/${n}-white.webp`)));
-    copies = from.map((m, i) => {
-      const c = new Mesh(m.geometry, new MeshBasicMaterial({ map: maps[i], transparent: true, depthWrite: false, opacity: 0 }));
-      c.renderOrder = m.renderOrder + 0.5;
-      m.add(c);
-      return c;
-    });
-    (copies[0].material as MeshBasicMaterial).color.set("#d6d6d6");
+  let copy: Mesh<PlaneGeometry, MeshBasicMaterial> | undefined;
+  const loadCopy = async () => {
+    copy = new Mesh(room.geometry, new MeshBasicMaterial({ map: await load("/story/desk-room-white.webp"), transparent: true, depthWrite: false, opacity: 0 }));
+    copy.renderOrder = -1.5;
+    copy.material.color.copy(room.material.color);
+    room.add(copy);
+    dirty = true;
   };
-  let loadingCopies: Promise<void> | undefined;
+  let loadingCopy: Promise<void> | undefined;
   let ready = false;
-  let glassW = 1, glassH = 1;
+  let dirty = true; // Something other than scroll, cursor or lamp changed: draw once more.
 
-  /** Centre of the laptop glass in world space. */
-  const glass = () => {
-    if (!laptop) return v3(5.6, -1.5, -1.5);
-    const g = (laptop.geometry as PlaneGeometry).parameters;
-    const k = laptop.scale.x;
-    const u = (GLASS.u0 + GLASS.u1) / 2, v = (GLASS.v0 + GLASS.v1) / 2;
-    return laptop.position.clone().add(v3((u - 0.5) * g.width * k, (0.5 - v) * g.height * k, 0.001));
-  };
-
-  const fit = (m: Mesh, d: number, margin: number) => {
-    const img = (m.material as MeshBasicMaterial).map!.image as { width: number; height: number };
-    const h = viewH(d) * margin;
-    const w = Math.max(h * aspect, (h * img.width) / img.height);
-    const g = m.geometry as PlaneGeometry;
-    m.scale.set(w / g.parameters.width, (w * img.height) / img.width / g.parameters.height, 1);
-  };
+  // The page beside the scrollbar, not innerWidth: the canvas and the HTML screen are both laid out in it.
+  const pageW = () => host.clientWidth;
 
   function layout() {
-    const w = innerWidth;
+    dirty = true;
+    const w = pageW();
     const h = innerHeight;
-    aspect = w / h;
-    cam.aspect = aspect;
-    cam.updateProjectionMatrix();
+    cam.aspect = w / h;
+    cam.fov = (Math.atan(TAN * Math.min(1, ROOM_ASPECT / cam.aspect)) * 360) / Math.PI;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75, Math.sqrt(2_400_000 / (w * h))));
     renderer.setSize(w, h, false);
-    if (room) fit(room, 16, 1.1);
   }
 
   async function build() {
-    const [roomT, lampT, laptopT] = await Promise.all(["/story/desk-room.webp", "/story/desk-lamp.webp", "/story/desk-laptop.webp"].map(load));
     layout();
-    room = picture(roomT, 1);
-    fit(room, 16, 1.1);
-    room.position.copy(DESK.p).add(DESK.look.clone().sub(DESK.p).normalize().multiplyScalar(16));
-    room.lookAt(DESK.p);
-    room.renderOrder = -1;
-    (room.material as MeshBasicMaterial).color.set("#d6d6d6");
-    // Lamp and laptop stand where public/story/hero-hd.webp (the poster) has them, but nearer the camera, so they
-    // look the same at rest and move apart as the camera flies in. Pixel spots are in the 1376x768 room image.
-    const rw = (room.geometry as PlaneGeometry).parameters.width * room.scale.x;
-    const rh = (room.geometry as PlaneGeometry).parameters.height * room.scale.y;
-    const onDesk = (m: Mesh, px: number, py: number, pw: number, d: number) => {
-      const spot = room!.position.clone().add(v3((px / 1376 - 0.5) * rw, (0.5 - py / 768) * rh, 0));
-      m.position.copy(DESK.p).lerp(spot, d / 16);
-      m.scale.setScalar(((pw / 1376) * rw * (d / 16)) / (m.geometry as PlaneGeometry).parameters.width);
-    };
-    lamp = picture(lampT, 1);
-    onDesk(lamp, 669.5, 525, 219, 9);
-    laptop = picture(laptopT, 1);
-    onDesk(laptop, 1020, 532, 440, 12.5);
-    const lg = (laptop.geometry as PlaneGeometry).parameters;
-    glassW = (GLASS.u1 - GLASS.u0) * lg.width * laptop.scale.x;
-    glassH = (GLASS.v1 - GLASS.v0) * lg.height * laptop.scale.x;
-    lamp.renderOrder = 2;
-    if (wasWhite) {
-      await (loadingCopies = loadCopies());
-      white = 1;
-    }
+    const map = await load("/story/desk-room.webp");
+    room.material.map = map;
+    room.material.needsUpdate = true;
+    // The same wood for the real desk top, cut from the picture and mirrored on.
+    const img = map.image as HTMLImageElement;
+    const c = document.createElement("canvas");
+    c.width = 1440;
+    c.height = 96;
+    c.getContext("2d")!.drawImage(img, img.width * 0.34, img.height * 0.858, img.width * 0.66, img.height * 0.088, 0, 0, c.width, c.height);
+    const wood = new CanvasTexture(c);
+    wood.colorSpace = SRGBColorSpace;
+    wood.wrapS = wood.wrapT = MirroredRepeatWrapping;
+    wood.repeat.set(1.6, 7);
+    wood.anisotropy = 8;
+    desk.material.map = wood;
+    desk.material.needsUpdate = true;
+    if (wasWhite) await (loadingCopy = loadCopy());
     ready = true;
     o.ready();
   }
+
+  // Where the camera lands (square on to the glass) and where it watches the laptop shut from.
+  const glassAt = laptop.glass.getWorldPosition(v3(0, 0, 0));
+  const turned = laptop.glass.matrixWorld;
+  const out = v3(0, 0, 1).transformDirection(turned), up = v3(0, 1, 0).transformDirection(turned);
+  const shut = {
+    look: laptop.group.localToWorld(v3(0, 0.2, 0.15)),
+    p: laptop.group.localToWorld(v3(0.4, 5.9, 5.3)),
+  };
+  const lampBox = new Box3().setFromObject(lamp.group.children[2]);
+  for (const part of lamp.group.children) if (part instanceof Mesh && part.renderOrder !== -1) lampBox.expandByObject(part);
 
   // ---------- input ----------
   let s = 0;
@@ -168,14 +246,30 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
   let last = performance.now();
   let frames = 0;
   let measured = 0;
+  let drawn = -1; // the scroll position of the last frame
   const p = v3(0, 0, 0);
   const look = v3(0, 0, 0);
   const tmp = v3(0, 0, 0);
+  const tint = new Color();
+  const CORNERS = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
+  /** World to page pixels. */
+  const toPx = (v: Vector3) => {
+    v.project(cam);
+    return { x: ((v.x + 1) / 2) * pageW(), y: ((1 - v.y) / 2) * innerHeight };
+  };
 
   renderer.setAnimationLoop((now) => {
+    // Nothing to draw once the next section covers the stage.
+    if (document.hidden || !ready || s > LENGTH - 0.9) return void (last = now);
+    // Nothing moved: keep the picture. At the desk the idle breath goes on, at 30 frames a second.
+    const landed = flight(s) === 1;
+    const moving = s !== drawn || dirty || flick < 1 || isWhite() !== wasWhite || Math.abs(Number(wasWhite) - white) > 0.002
+      || (!landed && Math.hypot(mouse.tx - mouse.x, mouse.ty - mouse.y) > 0.001);
+    if (!moving && measured >= FPS_WINDOW[1] && (landed || paused || now - last < 30)) return;
+    drawn = s;
+    dirty = false;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (document.hidden || !ready) return;
     if (!paused) time += dt;
     if (measured < FPS_WINDOW[1]) {
       measured += dt;
@@ -184,16 +278,24 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
       if (measured >= FPS_WINDOW[1] && fps < MIN_FPS) return o.fail(`${fps.toFixed(1)} fps`);
     }
     const u = flight(s);
+    const c = smooth(s, ...CLOSE);
 
     // Fly past the lamp until the glass sits square on, exactly over the HTML box of "How it works", which
     // then takes over.
-    const g = glass();
-    const box = screenBox(innerWidth, innerHeight);
-    const end = (glassH * innerHeight) / box.height / (2 * Math.tan((FOV * Math.PI) / 360));
-    const lift = ((innerHeight / 2 - box.top - box.height / 2) / innerHeight) * viewH(end);
+    const w = pageW(), h = innerHeight;
+    const box = screenBox(innerWidth, h); // sized in vw, like its CSS
+    const tan = Math.tan((cam.fov * Math.PI) / 360);
+    const end = (GLASS_H * size * h) / box.height / (2 * tan);
+    const lift = ((h / 2 - box.top - box.height / 2) / h) * 2 * end * tan;
     const k = smooth(u, 0, 1);
-    p.copy(DESK.p).lerp(tmp.copy(g).add(v3(0, -lift, end)), k);
-    look.copy(DESK.look).lerp(tmp.copy(g).add(v3(0, -lift, 0)), smooth(k, 0, 0.7));
+    p.copy(DESK.p).lerp(tmp.copy(glassAt).addScaledVector(out, end).addScaledVector(up, -lift), k);
+    look.copy(DESK.look).lerp(tmp.copy(glassAt).addScaledVector(up, -lift), smooth(k, 0, 0.7));
+    // The end: step back and up while the lid comes down.
+    p.lerp(shut.p, c);
+    look.lerp(shut.look, c);
+    const span = CLOSE[1] - CLOSE[0];
+    const fold = smooth(s, CLOSE[0] + span * 0.12, CLOSE[1] - span * 0.08);
+    laptop.open(OPEN * (1 - fold));
     // Idle: a slow breath and a little cursor parallax, gone by the time we reach the glass.
     mouse.x += (mouse.tx - mouse.x) * 0.06;
     mouse.y += (mouse.ty - mouse.y) * 0.06;
@@ -201,54 +303,61 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     const breathe = paused ? 0 : Math.sin(time * 0.6) * 0.04 * calm;
     cam.position.set(p.x + mouse.x * 0.3 * calm, p.y - mouse.y * 0.2 * calm + breathe, p.z);
     cam.lookAt(look.x + mouse.x * 0.1 * calm, look.y - mouse.y * 0.06 * calm, look.z);
+    // Narrow windows look a little to the right and wide ones at the desk, not at the middle of the wall (.poster-frame
+    // in globals.css does the same), and both let go on the way in.
+    const lean = Math.max(0, ROOM_ASPECT - cam.aspect) * (0.5 - LEAN) * h;
+    const drop = (Math.max(0, cam.aspect / ROOM_ASPECT - 1) / 2) * h;
+    cam.setViewOffset(w, h, lean * calm, drop * calm, w, h);
+    cam.updateMatrixWorld();
 
     const on = isWhite();
     if (on !== wasWhite) {
       wasWhite = on;
       flick = 0;
     }
-    if (on) loadingCopies ??= loadCopies().catch((e) => console.error("[story] white light:", e));
+    if (on) loadingCopy ??= loadCopy().catch((e) => console.error("[story] white light:", e));
     flick += dt;
-    if (copies) {
-      white = still ? Number(on) : white + (Number(on) - white) * Math.min(1, dt * 6);
-      for (const c of copies) (c.material as MeshBasicMaterial).opacity = white;
-    }
+    white = still ? Number(on) : white + (Number(on) - white) * Math.min(1, dt * 6);
     // Off, on, off, on: two short dips of the lamp as it switches.
     const dip = !still && (flick < 0.09 || (flick > 0.17 && flick < 0.24)) ? 0.45 : 1;
-    for (const m of [lamp, copies?.[1]]) if (m) (m.material as MeshBasicMaterial).color.setScalar(dip);
+    lamp.light(white, dip);
+    bulb.color.set("#ffb35c").lerp(tint.set("#dfe8ff"), white);
+    bulb.intensity = 14 * dip;
+    glow.color.set("#ffe9c4").lerp(tint.set("#ffffff"), white);
+    glow.intensity = 1.6 * (1 - fold);
+    pool.material.opacity = dip * (1 - 0.75 * white);
+    // The flat room only holds from the front: as the camera rises it goes, and the real desk top stays.
+    const flatRoom = 1 - smooth(c, 0.1, 0.55);
+    room.material.opacity = flatRoom;
+    if (copy) copy.material.opacity = white * flatRoom;
+    desk.material.opacity = smooth(c, 0, 0.3);
     renderer.render(scene, cam);
 
-    if (lampButton && lamp) {
+    if (lampButton) {
       // Only while the desk is in view: once the camera moves the hero is over.
       const near = u < 0.02;
       lampButton.style.visibility = near ? "visible" : "hidden";
       if (near) {
-        cam.updateMatrixWorld();
-        const lg = (lamp.geometry as PlaneGeometry).parameters;
-        const w = lg.width * lamp.scale.x, h = lg.height * lamp.scale.y;
-        tmp.copy(lamp.position).add(v3(-w / 2, h / 2, 0)).project(cam);
-        const x = ((tmp.x + 1) / 2) * innerWidth, y = ((1 - tmp.y) / 2) * innerHeight;
-        tmp.copy(lamp.position).add(v3(w / 2, -h / 2, 0)).project(cam);
-        lampButton.style.cssText = `visibility:visible;left:${x}px;top:${y}px;width:${((tmp.x + 1) / 2) * innerWidth - x}px;height:${((1 - tmp.y) / 2) * innerHeight - y}px`;
+        const a = toPx(tmp.set(lampBox.min.x, lampBox.max.y, lamp.group.position.z));
+        const b = toPx(tmp.set(lampBox.max.x, lampBox.min.y, lamp.group.position.z));
+        lampButton.style.cssText = `visibility:visible;left:${a.x}px;top:${a.y}px;width:${b.x - a.x}px;height:${b.y - a.y}px`;
       }
     }
 
-    // The HTML screen follows the glass: project its corners and move the box (laid out at its landed size,
-    // SCREEN_BOX) onto them. The camera ends square on, so at landing this is the identity.
+    // The HTML screen lies on the glass: project its corners and move the box (laid out at its landed size, SCREEN_BOX)
+    // onto them. Landed, it is exactly in place already.
     if (screen) {
-      cam.updateMatrixWorld();
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (const [dx, dy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
-        tmp.copy(g).add(v3((dx * glassW) / 2, (dy * glassH) / 2, 0)).project(cam);
-        const x = ((tmp.x + 1) / 2) * innerWidth, y = ((1 - tmp.y) / 2) * innerHeight;
-        x0 = Math.min(x0, x);
-        y0 = Math.min(y0, y);
-        x1 = Math.max(x1, x);
-        y1 = Math.max(y1, y);
-      }
-      const at = (innerWidth - box.width) / 2;
-      // Width and height separately: seen from above in the hero, the glass is not quite the box's aspect.
-      screen.style.transform = `translate(${x0 - at}px, ${y0 - box.top}px) scale(${(x1 - x0) / box.width}, ${(y1 - y0) / box.height})`;
+      // The light in it goes out as the lid comes down.
+      const seen = 1 - smooth(fold, 0.3, 0.62);
+      screen.style.opacity = String(seen);
+      screen.style.visibility = seen ? "" : "hidden";
+      laptop.glass.updateWorldMatrix(true, false);
+      const x = (w - box.width) / 2;
+      const corners = CORNERS.map(([dx, dy]) => {
+        const at = toPx(laptop.glass.localToWorld(tmp.set((dx * GLASS_W) / 2, (dy * GLASS_H) / 2, 0)));
+        return { x: at.x - x, y: at.y - box.top };
+      });
+      screen.style.transform = landed && c === 0 ? "none" : onto(box.width, box.height, corners);
     }
   });
 
@@ -260,19 +369,19 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     },
     pause(v) {
       paused = v;
+      dirty = true;
     },
     stop() {
       renderer.setAnimationLoop(null);
       removeEventListener("pointermove", onMove);
       removeEventListener("resize", layout);
       scene.traverse((m) => {
-        if (m instanceof Mesh) {
-          m.geometry.dispose();
-          const mat = m.material as MeshBasicMaterial;
-          mat.map?.dispose();
-          mat.dispose();
-        }
+        if (!(m instanceof Mesh)) return;
+        m.geometry.dispose();
+        m.material.map?.dispose();
+        m.material.dispose();
       });
+      scene.environment?.dispose();
       renderer.dispose();
       canvas.remove();
     },
