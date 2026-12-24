@@ -109,8 +109,10 @@ cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee
   person binding the address is authorised by the company (that needs domain proof or the LEI issuer's own validation). The demo
   addresses are this project's keys, not the companies'.
 - **Lapsed on the shared registry:** the three UK companies above were bound with their real, current ISSUED records, a few days
-  before their renewal date. Once ledger time passes it, the contract reports `Lapsed` by itself; when GLEIF marks them LAPSED,
-  `verify -- refresh` records it. We did not fabricate an earlier ISSUED snapshot for an already-lapsed company.
+  before their renewal date (21 Dec 2026). Once ledger time passed it, the contract reported `Lapsed` by itself, with no transaction
+  from us. GLEIF has since marked all three LAPSED; `verify -- refresh` recorded that for Norba only, so the two spares still show
+  the lapse by ledger time alone. Norba's file in `be/data/gleif` is now the LAPSED record; the ISSUED one it was bound with is in
+  the git history. We did not fabricate an earlier ISSUED snapshot for an already-lapsed company.
 - **Not built:** domain or `stellar.toml` checks, national registries (Indonesia's AHU/OSS sit behind a CAPTCHA or login), fuzzy
   name matching, mainnet, binding contract (C...) addresses in the demo (the contract accepts them; no demo binding yet), mobile layout.
 - The change delay is 300 s on testnet so the demo can show it; production would use 72 h.
