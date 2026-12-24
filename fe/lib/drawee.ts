@@ -65,7 +65,10 @@ export function payError(e: unknown): string {
 let client: Promise<contract.Client> | undefined;
 /** Read-only client: the spec is fetched from the deployed wasm, so no generated bindings to keep in sync. */
 export const registry = () =>
-  (client ??= contract.Client.from({ contractId: CONTRACT_ID, networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL }));
+  (client ??= contract.Client.from({ contractId: CONTRACT_ID, networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL }).catch((e) => {
+    client = undefined; // A dropped connection must not stick: the next lookup connects again.
+    throw e;
+  }));
 
 type RawView = {
   lei: string;
@@ -95,9 +98,15 @@ const toView = (r: RawView | null | undefined): View | null =>
 // The client's methods are generated from the on-chain spec, so they are untyped here.
 type Methods = Record<string, (args: object) => Promise<{ result: unknown }>>;
 
-export async function resolve(address: string): Promise<View | null> {
-  const c = (await registry()) as unknown as Methods;
-  return toView((await c.resolve({ address })).result as RawView | null);
+export async function resolve(address: string, tries = 3): Promise<View | null> {
+  try {
+    const c = (await registry()) as unknown as Methods;
+    return toView((await c.resolve({ address })).result as RawView | null);
+  } catch (e) {
+    if (tries <= 1) throw e;
+    await new Promise((r) => setTimeout(r, 800));
+    return resolve(address, tries - 1); // Read-only, so asking again is safe.
+  }
 }
 
 export async function getLei(lei: string): Promise<View | null> {
