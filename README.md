@@ -128,6 +128,11 @@ Shared registry (used by the web app, real Circle testnet USDC `CBIELTK6YBZJU5UP
 | Deploy a two-officer treasury contract, [`CCNAAIYE…`](https://stellar.expert/explorer/testnet/contract/CCNAAIYEQWFTC5GYTRBZS6KBVV3DJQ7YBNN4QMJUPQKON4OIGK57DHQZ) (wasm sha256 `08a8b9ce…91ed8e`) | [ee748712…](https://stellar.expert/explorer/testnet/tx/ee748712d4c54c7f2a87f382979f2166302d19f20f136a0d582e28f876da5177) |
 | Bind PT Arfadia Digital Indonesia (984500D3BAB6EC508B98) to that contract, signed by both officers | [4f0645ee…](https://stellar.expert/explorer/testnet/tx/4f0645ee0904aba4b07e0d4228752840977bef3a5246cc3955b9d73fbffa9b10) |
 | Pay it 0.1 USDC by LEI, received by the contract | [c693c9c2…](https://stellar.expert/explorer/testnet/tx/c693c9c276063500340b013d4c4875aaaef319928481568cdf79c85fa6635f68) |
+| Bind PT Soci Mas (9845001C4E7DD5D2EA27), for one full payout change (keys are this project's) | [7a4920be…](https://stellar.expert/explorer/testnet/tx/7a4920be2cf3b64396f86f7689f298483e482d67be2aa550752617f21ce7fe17) |
+| Ask to change its payout, signed by the old and the new address | [27e5eba7…](https://stellar.expert/explorer/testnet/tx/27e5eba7222e2d914fd896403e15cc90c174ff67807ca5151e5ae94fc73e3dc5) |
+| Pay it during the delay → the old address still receives | [3a5b1043…](https://stellar.expert/explorer/testnet/tx/3a5b10437f9f237c3bca0d5655837e0fabe29393edd631bef4e53f0b0ceddc2e) |
+| `finalize_change` after the 300 s delay | [24b3cb32…](https://stellar.expert/explorer/testnet/tx/24b3cb3292200a56a7362275dcc6212bd8e6479679d11464204fb4773b750f89) |
+| Pay it again → the new address receives, with no change on the payer's side | [0c71cb99…](https://stellar.expert/explorer/testnet/tx/0c71cb993ffb9948cf7400c4b634fc898a3bd7254dc74fc880baf7307c77f3af) |
 | Bind ETMABOUTIQUE LTD (6488GZG3U07ME549F175), same, spare | [1f91c79c…](https://stellar.expert/explorer/testnet/tx/1f91c79cfece708e94909451f7fe091eba022dc44693dfb382163e4e72f4eeb3) |
 | Bind SPACE RACE PROJECT LIMITED (98450054Q403C4011474), same, spare | [10a2f629…](https://stellar.expert/explorer/testnet/tx/10a2f629eb4537d68b758b24bb5d57a46551d5dfe8ce6f02e6f509909e389307) |
 
@@ -136,6 +141,7 @@ Shared registry (used by the web app, real Circle testnet USDC `CBIELTK6YBZJU5UP
 ```sh
 npm --prefix be install
 npm --prefix be run verify -- check 648800H9FY4X3GLNAR55   # hashes the committed GLEIF file, compares with the chain. No key needed.
+npm --prefix be run verify -- evidence LBQ3CAGQB6M55WHL3G85 www.paypal.com GB3SODHFOHR6RA5GZA6H5WEFQFTYMWDB3SQOES7IYZCVZ7643LMWTN7E   # does PayPal's own site name our address? It must say no (exit 1). No key needed.
 cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee_registry.wasm   # 9a834e5e…bbf32d
 ```
 
@@ -143,15 +149,20 @@ cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee
 
 - **Testnet only**, no real money. `npm run demo` pays with a DEMO token it issues itself; the web app uses Circle's testnet USDC.
 - **One verifier**, run by this project. A production registry needs several independent verifiers (quorum). Deliberate limit.
-- **Not proof that the signer represents the company.** The verifier checks the public GLEIF record; it does not check that the
-  person binding the address is authorised by the company (that needs domain proof or the LEI issuer's own validation). The demo
-  addresses are this project's keys, not the companies'.
+- **Not proof that the signer represents the company.** The demo addresses are this project's keys, not the companies', and the
+  contract cannot tell: it trusts the verifier. `verify -- evidence <LEI> <domain>` is a first check a verifier can run before
+  binding. It passes only if the company's site has an Extended Validation certificate whose registration number, country and name
+  match GLEIF, and the site's `stellar.toml` lists the payout address. The certificate authority must verify the
+  signer's authority before issuing one ([EV Guidelines](https://cabforum.org/working-groups/server/extended-validation/documents/CA-Browser-Forum-EV-Guidelines-2.0.4.pdf), 3.2.2.8).
+  Its limits: `bind` does not require it, because our demo companies would fail it; we found no company that passes all five checks
+  today (PayPal, DBS, Barclays and DigiCert pass the four identity checks, so the full pass is covered only by `be/evidence.test.ts`);
+  many companies have no such certificate; it proves control of the site, not a board decision; it does not check revocation.
 - **Lapsed on the shared registry:** the three UK companies above were bound with their real, current ISSUED records, a few days
   before their renewal date (21 Dec 2026). Once ledger time passed it, the contract reported `Lapsed` by itself, with no transaction
   from us. GLEIF has since marked all three LAPSED; `verify -- refresh` recorded that for Norba only, so the two spares still show
   the lapse by ledger time alone. Norba's file in `be/data/gleif` is now the LAPSED record; the ISSUED one it was bound with is in
   the git history. We did not fabricate an earlier ISSUED snapshot for an already-lapsed company.
-- **Not built:** domain or `stellar.toml` checks, national registries (Indonesia's AHU/OSS sit behind a CAPTCHA or login), fuzzy
+- **Not built:** national registries (Indonesia's AHU/OSS sit behind a CAPTCHA or login), fuzzy
   name matching, mainnet, alerts to
   the owner when a change is requested (it is an on-chain event, and the app shows it to anyone who looks up the address).
 - **The treasury contract is an example**, not a product: its officers are fixed at deploy, with no key rotation or recovery. Both demo
@@ -161,12 +172,12 @@ cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee
 ## FAQ
 
 **What stops someone from binding a company that is not theirs?** In this demo, only the verifier, and it checks the public record, not
-the person. In production the verifier should be a party that already checks authority: the LEI issuer, or one that accepts a
+the person. A verifier can ask for the company's own word first (`verify -- evidence`, above). In production it should be a party that already checks authority: the LEI issuer, or one that accepts a
 [vLEI](https://www.gleif.org/en/vlei/introducing-the-verifiable-lei-vlei) role credential, which is issued after the person's identity and
 role are verified. If a wrong address does get bound first, the real company's claim (also signed by the verifier) freezes the LEI, so
 payments stop until it is resolved.
 
-**Why LEI and not `stellar.toml`?** A toml file is written by the address owner, has no history, and a contract address (C...)
+**Why LEI and not only `stellar.toml`?** On its own, a toml file is written by the address owner, has no history, and a contract address (C...)
 cannot have a home domain. An LEI is issued by an accredited issuer, has a renewal date, and links to the national registration number.
 
 **Can a company be paid at a contract address?** Yes, and nothing in the registry is special for it. The demo treasury
