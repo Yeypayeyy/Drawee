@@ -4,6 +4,7 @@ import { contract, rpc } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { Cheque, type ChequeState } from "@/components/Cheque";
 import { CONTRACT_ID, PASSPHRASE, RPC_URL, payError, short, toUnits, type View } from "@/lib/drawee";
+import { onPhone, varialApp } from "@/lib/varial-mobile";
 
 type Result = { hash?: string; refused?: string; error?: string };
 
@@ -29,6 +30,7 @@ export function PayBox({ address, view, show }: { address: string; view: View | 
   const [amount, setAmount] = useState("0.1");
   const [busy, setBusy] = useState("");
   const [res, setRes] = useState<Result | null>(null);
+  const [openVarial, setOpenVarial] = useState(""); // Link into the Varial app while it waits for the user.
   const payable = view?.status === "Verified";
   const ready = payable && !busy && toUnits(amount) > 0n;
 
@@ -57,7 +59,7 @@ export function PayBox({ address, view, show }: { address: string; view: View | 
     setBusy("wallet");
     setRes(null);
     try {
-      const { address, signTransaction } = await varialExtension();
+      const { address, signTransaction } = await (onPhone() ? varialApp(setOpenVarial) : varialExtension());
       const c = (await contract.Client.from({
         contractId: CONTRACT_ID,
         networkPassphrase: PASSPHRASE,
@@ -73,6 +75,7 @@ export function PayBox({ address, view, show }: { address: string; view: View | 
       // Only a contract's answer is a refusal; a missing or declined wallet is not.
       setRes(/Error\(Contract, #\d+\)/.test(String(e)) ? { refused: payError(e) } : { error: payError(e) });
     }
+    setOpenVarial("");
     setBusy("");
   }
 
@@ -119,6 +122,14 @@ export function PayBox({ address, view, show }: { address: string; view: View | 
               {busy === "wallet" ? "Waiting for Varial…" : "Pay with Varial"}
             </button>
           </div>
+          {openVarial && (
+            <p className="mt-4 flex flex-wrap items-center gap-3" role="status">
+              <a href={openVarial} className="text-center btn btn-light max-sm:w-full max-sm:py-3">
+                Open Varial
+              </a>
+              <span className="text-sm text-ink-2">Approve it there on Testnet, then come back to this page.</span>
+            </p>
+          )}
           <p className="mt-3 max-w-xl text-sm text-ink-2">
             Demo account: testnet USDC, up to 1 per payment, no wallet needed. Varial (formerly Freighter) needs a USDC
             trustline on testnet.
