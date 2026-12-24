@@ -316,6 +316,18 @@ button:disabled {
 @media (hover: hover) {
   .note:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--sand) 55%, var(--sheet)); }
 }
+/* The footer's name, edge to edge: its letters and our nib as the D. */
+.wordmark {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: calc((100vw - 2 * var(--side, 1.25rem)) / 3.48); /* the footer's own side padding */
+  line-height: 0.74;
+  letter-spacing: -0.03em;
+}
+@media (min-width: 48rem) { .wordmark { --side: 4rem; } }
+.wordmark svg { height: 0.66em; width: auto; }
 /* /app: the cheque hangs from its book; once paid it is torn off. */
 .leaf { transform-origin: 0 0; }
 .leaf[data-paid="true"] { transform: translateY(14px) rotate(-1.1deg); }

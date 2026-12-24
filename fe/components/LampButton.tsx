@@ -13,7 +13,7 @@ export function LampButton({ style, tracked = false }: { style?: React.CSSProper
 /** The same switch as plain text, for the footer. */
 export function LightSwitch() {
   return (
-    <button type="button" onClick={toggleLamp} className="text-[var(--cream)] underline underline-offset-4 hover:text-primary">
+    <button type="button" onClick={toggleLamp} className="text-white underline underline-offset-4 hover:text-primary">
       <span className="warm-only">Switch to white light</span>
       <span className="white-only">Switch to warm light</span>
     </button>
