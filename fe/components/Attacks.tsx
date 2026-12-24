@@ -123,7 +123,7 @@ export function Attacks() {
   const attack = ATTACKS[picked];
   const view = views[attack.target.address];
   return (
-    <div className="grid gap-14 xl:grid-cols-[33rem_minmax(0,31rem)] xl:gap-[5vw]">
+    <div className="grid gap-14 xl:grid-cols-[max(26rem,33*var(--fit))_minmax(0,max(24rem,31*var(--fit)))] xl:gap-[5vw]">
       <div>
         <ul className="border-b border-ink/15">
           {ATTACKS.map((t, i) => {
@@ -139,7 +139,7 @@ export function Attacks() {
                     onClick={() => setPicked(i)}
                     aria-expanded={open}
                     aria-controls={`attack-${t.action}`}
-                    className="flex w-full items-baseline justify-between gap-4 py-3.5 text-left font-display text-[1.65rem] leading-tight transition-colors hover:text-primary"
+                    className="flex w-full items-baseline justify-between gap-4 py-3.5 text-left font-display text-[max(1.35rem,1.65*var(--fit))] leading-tight transition-colors hover:text-primary"
                   >
                     {t.title}
                     {mark && <span className="font-sans text-sm font-semibold text-danger">{mark}</span>}
@@ -188,10 +188,10 @@ function Record({ attack, view, answer, busy }: { attack: (typeof ATTACKS)[numbe
       </p>
     );
   return (
-    <div className="drop self-start drop-shadow-[0_16px_22px_rgb(20_24_48/0.22)] xl:-mt-52">
+    <div className="drop self-start drop-shadow-[0_16px_22px_rgb(20_24_48/0.22)] xl:mt-[calc(-13*var(--fit))]">
       <div className="slip rotate-[1.2deg] bg-[var(--sheet)] px-9 pb-12 pt-8 text-[#0b1026]">
         <p className="text-sm text-ink-3">Drawee registry, read from Stellar testnet</p>
-        <p className="mt-2 font-display text-[2.1rem] leading-tight">{attack.target.name}</p>
+        <p className="mt-2 font-display text-[calc(2.1*var(--fit))] leading-tight">{attack.target.name}</p>
 
         <dl className="mt-5 text-sm [&_dt]:text-ink-3 [&>div]:border-t [&>div]:border-[#0b1026]/12 [&>div]:py-3">
           <div>

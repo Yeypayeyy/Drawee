@@ -150,7 +150,7 @@ export function Rules() {
       <div className="sticky top-0 h-screen overflow-hidden">
         {/* Left: the claim. Leaves to the left as the picture opens. */}
         <div
-          className="absolute left-16 top-1/2 max-w-xl pt-16"
+          className="absolute left-16 top-1/2 max-w-[max(31rem,36*var(--fit))] pt-16"
           style={{
             transform: `translate(calc(${open} * -30vw), -50%)`,
             opacity: `calc(1 - ${r(0.14, 0.26)})`,
@@ -178,7 +178,7 @@ export function Rules() {
             vendor.
           </p>
           <Reveal>
-          <ul className="mt-10 space-y-5">
+          <ul className="mt-[calc(2.5*var(--fit))] space-y-[calc(1.25*var(--fit))]">
             {POINTS.map(([icon, text], i) => (
               <li key={icon} className="rise flex items-start gap-4" style={{ "--i": i + 2 } as React.CSSProperties}>
                 <span
@@ -226,7 +226,7 @@ export function Rules() {
             {/* First moment: an email alone. */}
             <Glass
               title="Payout change request"
-              className="absolute left-[47vw] top-[30vh] w-[25.5rem]"
+              className="absolute left-[47vw] top-[30vh] w-[max(22.5rem,25.5*var(--fit))]"
               style={{ opacity: `calc(1 - ${r(0.18, 0.28)})` }}
             >
               <p className="mt-1 font-display text-2xl leading-tight">
@@ -265,7 +265,7 @@ export function Rules() {
               <div className="mt-10 flex items-stretch gap-6">
                 <Glass
                   title="Both addresses signed"
-                  className="w-[25rem]"
+                  className="w-[max(20rem,25*var(--fit))]"
                   style={{
                     opacity: r(0.48, 0.52),
                     transform: `translateY(calc((1 - ${r(0.48, 0.56)}) * 2rem))`,
@@ -285,7 +285,7 @@ export function Rules() {
                 </Glass>
                 <Glass
                   title="Spotted in the wait"
-                  className="w-[25rem]"
+                  className="w-[max(20rem,25*var(--fit))]"
                   style={{
                     opacity: r(0.62, 0.66),
                     transform: `translateY(calc((1 - ${r(0.62, 0.7)}) * 2rem))`,

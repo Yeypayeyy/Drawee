@@ -18,6 +18,23 @@
   --font-mono: var(--font-plex-mono);
 }
 
+/* --fit is a rem that shrinks with the window on laptops: 16px at 1707x895 and up, 12px at 1280x671 and below. Headings
+   and layout widths use it, so every section fits like it does on a big screen. Body text stays at 16px or more. */
+:root {
+  --fit: 1rem;
+}
+@media (min-width: 64rem) {
+  :root {
+    --fit: clamp(0.75rem, min(0.9375vw, 1.788vh), 1rem);
+    --text-7xl: calc(4.5 * var(--fit));
+    --text-6xl: calc(3.75 * var(--fit));
+    --text-5xl: calc(3 * var(--fit));
+    --text-2xl: max(1.25rem, 1.5 * var(--fit));
+    --text-xl: max(1.125rem, 1.25 * var(--fit));
+    --text-lg: max(1rem, 1.125 * var(--fit));
+  }
+}
+
 /* Everything the lamp lights. Clicking the lamp in the hero sets data-lamp="white" on <html> (lib/lamp.ts): paper
    and dunes go from cream to white, and pictures swap to their white-lit copy (.white-only). Registered as
    colours so they fade. */

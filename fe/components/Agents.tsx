@@ -103,7 +103,7 @@ export function AgentsScene() {
         </div>
       </div>
 
-      <div className="absolute left-16 top-1/2 w-[38rem] -translate-y-1/2 pt-10 text-[#f2f4ff]">
+      <div className="absolute left-16 top-1/2 w-[max(32rem,38*var(--fit))] -translate-y-1/2 pt-10 text-[#f2f4ff]">
         <h2 className="font-display text-7xl leading-[1.02] tracking-tight" style={appear(0.46)}>
           Agents pay the company, not a string.
         </h2>
@@ -112,7 +112,7 @@ export function AgentsScene() {
           the contract finds the bound address itself.
         </p>
         <div
-          className="mt-8 rounded-2xl bg-[var(--cream)] p-7 font-mono text-sm text-[#0b1026] shadow-[0_0_60px_var(--glow)]"
+          className="mt-[calc(2*var(--fit))] rounded-2xl bg-[var(--cream)] p-7 font-mono text-sm text-[#0b1026] shadow-[0_0_60px_var(--glow)]"
           style={appear(0.56)}
         >
           {/* Full height from the start, so the panel does not grow while the call types. */}

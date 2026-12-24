@@ -32,7 +32,7 @@ export default function Home() {
       <Story>
         {/* The promise */}
         <Section>
-          <div className="relative max-w-xl">
+          <div className="relative max-w-[calc(36*var(--fit))]">
             <h1 className="font-display text-7xl leading-[1.02] tracking-tight">Check the company, not the address.</h1>
             <p className="mt-6 text-lg text-ink-2">
               Drawee binds a Stellar payout address to a registered company, using its LEI from GLEIF. Before you pay a vendor
@@ -64,8 +64,8 @@ export default function Home() {
           <Image src="/story/bench-day-hd.webp" alt="" fill sizes="100vw" quality={90} className="object-cover object-right" />
           <Image src="/story/bench-day-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="white-only object-cover object-right" />
         </div>
-        <div className="relative px-5 pb-16 pt-28 md:px-16">
-          <div className="mb-8 max-w-[33rem]">
+        <div className="relative px-5 pb-16 pt-[calc(7*var(--fit))] md:px-16">
+          <div className="mb-8 max-w-[max(26rem,33*var(--fit))]">
             <h2 className="font-display text-7xl leading-[1.02] tracking-tight">Don&apos;t trust us. Try to break it.</h2>
             <p className="mt-5 text-lg text-ink-2">
               Pick an attack. It runs against the live contract on Stellar testnet from a shared demo key, so you need no
@@ -85,7 +85,7 @@ export default function Home() {
           <Image src="/story/desk-end.webp" alt="" fill sizes="100vw" quality={90} className="lamp-on object-cover object-bottom" />
           <Image src="/story/desk-end-white.webp" alt="" fill sizes="100vw" quality={90} className="lamp-on white-only object-cover object-bottom" />
         </Reveal>
-        <div className="relative px-5 pb-32 pt-28 md:px-16">
+        <div className="relative px-5 pb-[calc(8*var(--fit))] pt-[calc(7*var(--fit))] md:px-16">
           <h2 className="font-display text-5xl leading-[1.02] tracking-tight md:text-7xl">What it does not do.</h2>
           <Reveal>
             <Limits />
