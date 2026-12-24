@@ -30,7 +30,7 @@ export function PayBox({ view }: { view: View }) {
     setRes(null);
     try {
       const { address, error } = await requestAccess();
-      if (error || !address) throw new Error(error?.message ?? "Freighter did not share an address. Is it installed and on testnet?");
+      if (error || !address) throw new Error(error?.message ?? "Varial did not share an address. Is it installed and on testnet?");
       const c = (await contract.Client.from({
         contractId: CONTRACT_ID,
         networkPassphrase: PASSPHRASE,
@@ -65,12 +65,12 @@ export function PayBox({ view }: { view: View }) {
           {busy === "demo" ? "Paying…" : "Pay from the demo account"}
         </button>
         <button className="btn btn-dark" disabled={!payable || !!busy} onClick={wallet}>
-          {busy === "wallet" ? "Waiting for Freighter…" : "Pay with Freighter"}
+          {busy === "wallet" ? "Waiting for Varial…" : "Pay with Varial"}
         </button>
       </div>
       <p className="mt-3 text-xs text-ink-3">
         {payable
-          ? "Demo account: testnet USDC, up to 1 per payment, no wallet needed. Freighter needs a USDC trustline on testnet."
+          ? "Demo account: testnet USDC, up to 1 per payment, no wallet needed. Varial (formerly Freighter) needs a USDC trustline on testnet."
           : "Payment is locked: this LEI is not verified right now."}
       </p>
       {res?.hash && (
