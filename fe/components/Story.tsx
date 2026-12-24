@@ -37,7 +37,7 @@ export function Story({ children }: { children: React.ReactNode }) {
     let frame = 0;
     const fail = (why: string) => {
       if (state === "dead") return;
-      if (process.env.NODE_ENV === "development") console.info("[story] poster:", why);
+      console.info("[story] poster:", why);
       // Keep the reader on the same chapter when falling back halfway.
       const at = state === "live" ? stage.current?.querySelectorAll<HTMLElement>(".chapter")[currentChapter()] : null;
       state = "dead";

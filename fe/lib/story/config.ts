@@ -36,9 +36,11 @@ export const screenBox = (w: number, h: number) => {
 export const DUNES = [[74, "var(--sand)"], [82, "var(--sand-2)"], [90, "var(--sand-3)"]] as const;
 export const dune = (x: number, top: number) => top + Math.sin(x / 9 + top) * 2.2;
 
-/** Give up on 3D and keep the poster after this long, or below this frame rate in the first 2 seconds. */
+/** Give up on 3D and keep the poster after this long, or below this frame rate over FPS_WINDOW (seconds after
+ * the first 3D frame). The first second is page start-up, not the scene. 24, not 30: battery savers cap at 30. */
 export const LOAD_LIMIT_MS = 8000;
-export const MIN_FPS = 30;
+export const MIN_FPS = 24;
+export const FPS_WINDOW = [1, 3];
 
 export const smooth = (x: number, a: number, b: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));

@@ -15,7 +15,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { isWhite } from "@/lib/lamp";
-import { MIN_FPS, flight, screenBox, smooth } from "./config";
+import { FPS_WINDOW, MIN_FPS, flight, screenBox, smooth } from "./config";
 
 const FOV = 38;
 const v3 = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -177,10 +177,11 @@ export function startWorld(host: HTMLElement, o: { ready(): void; fail(reason: s
     last = now;
     if (document.hidden || !ready) return;
     if (!paused) time += dt;
-    if (measured < 2) {
+    if (measured < FPS_WINDOW[1]) {
       measured += dt;
-      frames++;
-      if (measured >= 2 && frames / measured < MIN_FPS) return o.fail("fps");
+      if (measured > FPS_WINDOW[0]) frames++;
+      const fps = frames / (measured - FPS_WINDOW[0]);
+      if (measured >= FPS_WINDOW[1] && fps < MIN_FPS) return o.fail(`${fps.toFixed(1)} fps`);
     }
     const u = flight(s);
 
