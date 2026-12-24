@@ -353,6 +353,24 @@ html:not([data-light]) .site-nav.past-hero nav a:not(.btn) { color: var(--cream)
   margin-top: -100lvh;
   box-shadow: 0 -24px 60px rgb(0 0 0 / 0.45);
 }
+/* A hand-torn top edge (#break): the sheet, and the white fibre showing behind the tear with the sheet's shadow. */
+:root { --tear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='28'%3E%3Cpath d='M0 28V15.9L6 16.6L12 14.3L18 14.9L24 13.4L30 13.4L36 14.9L42 16.9L48 15.5L54 16.7L60 18.7L66 20.0L72 18.7L78 17.6L84 18.6L90 14.7L96 16.4L102 13.8L108 12.8L114 12.4L120 12.9L126 14.6L132 12.6L138 13.8L144 13.9L150 12.8L156 13.1L162 11.4L168 11.5L174 12.4L180 14.6L186 14.7L192 15.4L198 17.1L204 17.3L210 16.9L216 18.1L222 16.8L228 14.0L234 13.5L240 11.7L246 11.3L252 9.7L258 7.5L264 9.3L270 6.4L276 7.3L282 8.3L288 6.1L294 6.8L300 4.8L306 6.2L312 5.9L318 4.9L324 5.7L330 4.0L336 5.6L342 5.7L348 6.1L354 6.1L360 7.5L366 7.9L372 6.2L378 6.7L384 4.7L390 7.0L396 7.5L402 9.6L408 10.5L414 10.3L420 12.3L426 14.6L432 13.5L438 15.4L444 14.5L450 14.0L456 13.1L462 14.6L468 11.8L474 11.7L480 11.9L486 13.5L492 11.1L498 12.6L504 13.2L510 14.4L516 14.3L522 14.4L528 12.5L534 13.0L540 13.1L546 15.4L552 16.4L558 14.7L564 15.7L570 16.5L576 16.9L582 17.6L588 17.3L594 15.3L600 13.2L606 13.2L612 11.9L618 11.7L624 12.4L630 11.5L636 11.1L642 11.8L648 12.3L654 10.5L660 13.1L666 12.3L672 12.0L678 11.0L684 9.0L690 8.5L696 7.3L702 9.0L708 7.3L714 7.7L720 8.5L726 8.7L732 9.5L738 8.6L744 8.5L750 9.1L756 9.3L762 10.8L768 10.8L774 14.9L780 15.7L786 15.8L792 17.6L798 19.0L804 19.6L810 18.9L816 20.7L822 20.3L828 17.6L834 16.6L840 14.5L846 13.9L852 14.4L858 14.2L864 16.2L870 14.2L876 13.9L882 16.9L888 15.4L894 14.0L900 15.1L906 13.4L912 15.1L918 16.9L924 17.1L930 17.3L936 16.6L942 17.4L948 16.9L954 18.6L960 15.9V28Z'/%3E%3C/svg%3E"); }
+.torn {
+  mask: var(--tear) 0 0 / 960px 28px repeat-x, linear-gradient(#000 0 0) 0 27px / 100% calc(100% - 27px) no-repeat;
+}
+.torn-lip {
+  position: absolute;
+  inset: -34px 0 auto;
+  height: 60px;
+  filter: drop-shadow(0 -10px 16px rgb(0 0 0 / 0.5));
+}
+.torn-lip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--sheet) 82%, var(--sand-3));
+  mask: var(--tear) -310px 0 / 960px 28px repeat-x, linear-gradient(#000 0 0) 0 27px / 100% 33px no-repeat;
+}
 /* Security paper: engraved rings, and the torn stub along the left edge. */
 .cheque-paper {
   background: repeating-radial-gradient(ellipse at 85% 115%, transparent 0 9px, color-mix(in srgb, var(--seam) 38%, transparent) 9px 10px) var(--sheet);

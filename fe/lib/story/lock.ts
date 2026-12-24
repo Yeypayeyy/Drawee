@@ -158,13 +158,15 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
 
   function layout() {
     const w = host.clientWidth, h = host.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75, Math.sqrt(2_400_000 / (w * h))));
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
   }
   layout();
   addEventListener("resize", layout);
+
+  renderer.compile(scene, cam); // now, not on its first frame in the middle of a scroll
 
   let running = false;
   let frame = 0;
@@ -175,6 +177,8 @@ export function startLock(host: HTMLElement, getP: () => number): Lock | null {
     const p = getP();
     const t = reduce ? 0 : (performance.now() - t0) / 1000;
     const w = host.clientWidth, h = host.clientHeight;
+    // Not up yet, or behind chapter 4 from here on.
+    if (host.getBoundingClientRect().top > innerHeight || (p === 1 && w >= 1024)) return;
 
     // Where the lock sits on screen: in the right panel at first, then left of the cards once the picture opens.
     const open = smooth(p, 0.14, 0.5);

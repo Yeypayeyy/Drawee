@@ -57,12 +57,13 @@ export default function Home() {
 
       <Rules />
 
-      {/* Try to break it: live, on the bench in daylight. */}
-      <section id="break" className="light relative min-h-screen overflow-hidden bg-[var(--sand)] text-ink">
+      {/* Try to break it: live, on the bench in daylight. A torn sheet that slides over the pinned night harbour. */}
+      <section id="break" className="light relative min-h-screen overflow-x-clip text-ink lg:-mt-[100vh]">
+        <div aria-hidden className="torn-lip" />
         {/* Below xl the text needs the whole width: bare bench, no tools. */}
-        <div className="absolute inset-0 max-xl:hidden">
-          <Image src="/story/bench-day-hd.webp" alt="" fill sizes="100vw" quality={90} className="object-cover object-right" />
-          <Image src="/story/bench-day-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="white-only object-cover object-right" />
+        <div className="torn absolute inset-x-0 -top-7 bottom-0 bg-[var(--sand)]">
+          <Image src="/story/bench-day-hd.webp" alt="" fill sizes="100vw" quality={90} className="object-cover object-right max-xl:hidden" />
+          <Image src="/story/bench-day-white-hd.webp" alt="" fill sizes="100vw" quality={90} className="white-only object-cover object-right max-xl:hidden!" />
         </div>
         <div className="relative px-5 pb-16 pt-[calc(7*var(--fit))] md:px-16">
           <div className="mb-8 max-w-[max(26rem,33*var(--fit))]">

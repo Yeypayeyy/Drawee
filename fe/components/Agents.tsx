@@ -6,8 +6,7 @@ import { short } from "@/lib/drawee";
 import { steps } from "@/lib/story/steps";
 
 // Chapter 4, "Agents", played inside the pinned Rules section after chapter 3 is done, all by scroll: the screen
-// goes black, the night harbour appears with its lights off, the lights come on, then the text and the warm screen
-// arrive, the agent's pay(LEI) call types itself, the crane sets its container down as the
+// goes black, the night harbour appears with its lights off, the text and the warm screen arrive as the lights come on, the agent's pay(LEI) call types itself, the crane sets its container down as the
 // payment lands, and the contract's two refusals follow.
 // Its progress is --q, set by Rules on the section.
 
@@ -18,9 +17,10 @@ export const RULES_SCREENS = 3.2;
 export function progress(el: HTMLElement) {
   const done = scrollY - el.offsetTop;
   const first = RULES_SCREENS * innerHeight;
-  const rest = el.offsetHeight - innerHeight - first;
+  // The last screen of scroll belongs to the bench sliding over (--out).
+  const rest = el.offsetHeight - 2 * innerHeight - first;
   const clamp = (v: number) => Math.min(1, Math.max(0, v));
-  return { p: clamp(done / first), q: clamp((done - first) / rest) };
+  return { p: clamp(done / first), q: clamp((done - first) / rest), out: clamp((done - first - rest) / innerHeight) };
 }
 
 const { r } = steps(0, "--q");
@@ -35,9 +35,9 @@ const CODE = `registry.pay(
 const CODE_NARROW = CODE.replace(/^( *)(\S+) +(\/\/ .*)$/gm, "$1$3\n$1$2");
 
 const RESULTS: [string, string, number][] = [
-  [`→ Paid to the bound address ${short(DEMO.vendor.address)}`, "text-[#2f7a4f]", 0.8],
-  ["→ Error #5 Frozen: a second claim is open", "text-[#b8321f]", 0.86],
-  ["→ Error #6 Lapsed: GLEIF says not renewed", "text-[#a8620a]", 0.92],
+  [`→ Paid to the bound address ${short(DEMO.vendor.address)}`, "text-[#2f7a4f]", 0.68],
+  ["→ Error #5 Frozen: a second claim is open", "text-[#b8321f]", 0.75],
+  ["→ Error #6 Lapsed: GLEIF says not renewed", "text-[#a8620a]", 0.82],
 ];
 
 const appear = (a: number) => ({
@@ -51,9 +51,9 @@ export function AgentsScene() {
   useEffect(() => {
     const section = ref.current!.closest("section")!;
     const on = () => {
-      // The call types itself between 0.6 and 0.74 of chapter 4.
+      // The call types itself between 0.44 and 0.6 of chapter 4.
       const text = innerWidth < 1024 ? CODE_NARROW : CODE;
-      const n = innerWidth < 1024 ? text.length : Math.round(CODE.length * Math.min(1, Math.max(0, (progress(section).q - 0.6) / 0.14)));
+      const n = innerWidth < 1024 ? text.length : Math.round(CODE.length * Math.min(1, Math.max(0, (progress(section).q - 0.44) / 0.16)));
       if (code.current && code.current.dataset.n !== String(n)) {
         code.current.dataset.n = String(n);
         code.current.textContent = text.slice(0, n);
@@ -70,7 +70,7 @@ export function AgentsScene() {
 
   return (
     <div ref={ref} data-agents className="pointer-events-none max-lg:relative max-lg:overflow-hidden max-lg:bg-paper lg:absolute lg:inset-0">
-      {/* The harbour appears out of the black, dark, and grows bright as you scroll, before any text arrives. This box
+      {/* The harbour appears out of the black, dark, and grows bright as you scroll, along with the text. This box
           has the picture's own shape and covers the screen, so the load can be placed on it in percent. */}
       <div className="absolute aspect-[1184/604] max-lg:right-0 max-lg:top-0 max-lg:w-[200vw] lg:left-1/2 lg:top-1/2 lg:w-[max(100vw,calc(100vh*1184/604))] lg:-translate-x-1/2 lg:-translate-y-1/2">
         <Image src="/story/agents-quay-off-hd.webp" alt="" fill sizes="100vw" quality={90} style={{ opacity: r(0.02, 0.14) }} />
@@ -99,7 +99,7 @@ export function AgentsScene() {
                 top: `${(-61 / 302) * 100}%`,
                 opacity: r(0.02, 0.14),
                 filter: `brightness(calc(0.32 + 0.68 * ${LIGHT}))`,
-                transform: `translateY(calc(${(-38 / 224) * 100}% + ${(74 / 224) * 100}% * ${r(0.7, 0.8)}))`,
+                transform: `translateY(calc(${(-38 / 224) * 100}% + ${(74 / 224) * 100}% * ${r(0.56, 0.68)}))`,
               }}
             />
           ))}
@@ -107,16 +107,16 @@ export function AgentsScene() {
       </div>
 
       <div className="relative text-[#f2f4ff] max-lg:px-5 max-lg:pb-20 max-lg:pt-[110vw] max-lg:[--q:1] md:max-lg:px-16 lg:absolute lg:left-16 lg:top-1/2 lg:w-[max(32rem,38*var(--fit))] lg:-translate-y-1/2 lg:pt-10">
-        <h2 className="font-display text-7xl leading-[1.02] tracking-tight" style={appear(0.46)}>
+        <h2 className="font-display text-7xl leading-[1.02] tracking-tight" style={appear(0.18)}>
           Agents pay the company, not a string.
         </h2>
-        <p className="mt-5 text-lg text-[#c3c9ef]" style={appear(0.5)}>
+        <p className="mt-5 text-lg text-[#c3c9ef]" style={appear(0.26)}>
           An AI agent that pays for services or invoices should never copy an address out of an email. With Drawee it pays by LEI, and
           the contract finds the bound address itself.
         </p>
         <div
           className="mt-[calc(2*var(--fit))] rounded-2xl bg-[var(--cream)] p-5 font-mono text-xs lg:p-7 lg:text-sm text-[#0b1026] shadow-[0_0_60px_var(--glow)]"
-          style={appear(0.56)}
+          style={appear(0.34)}
         >
           {/* Full height from the start, so the panel does not grow while the call types. */}
           <div className="grid">

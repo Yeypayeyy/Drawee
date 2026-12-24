@@ -1,4 +1,5 @@
 "use client";
+import { openingDone } from "@/lib/opening";
 import { Fragment, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { DEMO } from "@/lib/demo";
@@ -47,6 +48,7 @@ function stackedProgress(el: HTMLElement) {
   return {
     p: pace(clamp(-pin.top / (pin.height - innerHeight))),
     q: clamp((innerHeight * 0.9 - harbour.top) / (innerHeight * 0.9)),
+    out: 0,
   };
 }
 
@@ -115,10 +117,11 @@ export function Rules() {
     const on = () => {
       // Chapter 3 plays on --p, then chapter 4 (Agents) on --q, in the same pinned screen.
       const stacked = innerWidth < 1024;
-      const { p: rules, q } = stacked ? stackedProgress(el) : progress(el);
+      const { p: rules, q, out } = stacked ? stackedProgress(el) : progress(el);
       p.current = rules;
-      el.style.setProperty("--p", String(rules));
-      el.style.setProperty("--q", String(q));
+      // Each of these restyles the whole section, so only when it changes.
+      for (const [k, v] of [["--p", rules], ["--q", q], ["--out", out]] as const)
+        if (el.style.getPropertyValue(k) !== String(v)) el.style.setProperty(k, String(v));
       // The section is light: the fixed header turns dark ink while it sits under it (Story.tsx does the same
       // for "How it works" while the story is on screen).
       const box = el.getBoundingClientRect();
@@ -140,23 +143,31 @@ export function Rules() {
     };
   }, []);
 
-  // The 3D lock loads when the section comes near and only draws while it is on screen.
+  // The 3D lock only draws while it is on screen. Building it takes a moment, so desktops do that right after the
+  // opening, under the still hero; phones when the section comes near.
   useEffect(() => {
     let lock: Lock | null = null;
+    let near = false;
+    let loading = false;
     let dead = false;
+    const load = async () => {
+      if (loading || dead) return;
+      loading = true;
+      const { startLock } = await import("@/lib/story/lock");
+      if (dead) return;
+      lock = startLock(stage.current!, () => p.current);
+      lock?.run(near);
+    };
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting && !lock)
-          import("@/lib/story/lock").then(({ startLock }) => {
-            if (dead || lock) return;
-            lock = startLock(stage.current!, () => p.current);
-            lock?.run(true);
-          });
-        else lock?.run(e.isIntersecting);
+        near = e.isIntersecting;
+        if (near) load();
+        lock?.run(near);
       },
       { rootMargin: "50% 0px" },
     );
     io.observe(ref.current!);
+    if (matchMedia("(min-width: 64rem) and (prefers-reduced-motion: no-preference)").matches) openingDone().then(load);
     return () => {
       dead = true;
       io.disconnect();
@@ -168,13 +179,13 @@ export function Rules() {
     <section
       id="rules"
       ref={ref}
-      className="light relative bg-[var(--sand)] text-ink lg:bg-[var(--page)] lg:h-[800vh]"
+      className="light relative bg-[var(--sand)] text-ink lg:bg-[var(--page)] lg:h-[850vh]"
     >
       {/* Below lg the claim scrolls by, then the lock pins on its own and its cards swap in place. */}
       <div className="lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden">
         {/* Left: the claim. Leaves to the left as the picture opens. */}
         <div
-          className="max-lg:transform-none! max-lg:px-5 max-lg:pb-10 max-lg:pt-20 max-lg:[--p:0] md:max-lg:px-16 lg:absolute lg:left-16 lg:top-1/2 lg:max-w-[max(31rem,36*var(--fit))] lg:pt-16"
+          className="max-lg:transform-none! max-lg:px-5 max-lg:pb-10 max-lg:pt-20 max-lg:[--p:0] md:max-lg:px-16 lg:absolute lg:left-16 lg:top-1/2 lg:max-w-[max(31rem,36*var(--fit))] lg:max-xl:max-w-[24rem] lg:pt-16"
           style={{
             transform: `translate(calc(${open} * -30vw), -50%)`,
             opacity: `calc(1 - ${r(0.14, 0.26)})`,
@@ -299,7 +310,7 @@ export function Rules() {
                   }}
                 >
                   <p className="mt-4 text-lg text-ink-2">Takes over in</p>
-                  <p className="mt-1 font-display text-6xl leading-none tabular-nums text-[#4f63e6]">
+                  <p className="mt-1 font-display text-6xl leading-none tabular-nums text-ink">
                     <Countdown />
                   </p>
                   <p className="mt-4 text-base leading-relaxed text-ink-2">
@@ -318,7 +329,7 @@ export function Rules() {
                     transform: `translateY(calc((1 - ${r(0.62, 0.7)}) * 2rem))`,
                   }}
                 >
-                  <p className="mt-4 font-display text-6xl leading-none">
+                  <p className="mt-4 font-display text-6xl leading-none text-danger">
                     Cancelled.
                   </p>
                   <p className="mt-4 text-base leading-relaxed text-ink-2">
@@ -342,6 +353,8 @@ export function Rules() {
           style={{ opacity: r(0.9, 1) }}
         />
         <AgentsScene />
+        {/* The harbour dims while the bench slides over it. */}
+        <div className="pointer-events-none absolute inset-0 bg-paper max-lg:hidden" style={{ opacity: "calc(var(--out, 0) * 0.7)" }} />
       </div>
     </section>
   );
