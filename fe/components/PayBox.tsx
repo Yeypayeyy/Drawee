@@ -81,7 +81,7 @@ export function PayBox({ view }: { view: View }) {
           </a>
         </p>
       )}
-      {(res?.refused || res?.error) && <p className="mt-3 text-sm text-danger">Refused: {res.refused ?? res.error}</p>}
+      {(res?.refused || res?.error) && <p className="mt-3 text-sm text-danger">{res.refused ? `Refused: ${res.refused}` : res.error}</p>}
     </div>
   );
 }
