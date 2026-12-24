@@ -94,7 +94,8 @@ export function PayBox({ address, view, show }: { address: string; view: View | 
       </div>
       {view === null && (
         <p className="mt-6 text-lg text-danger">
-          {short(address, 4, 4)} is in nobody&apos;s record. No company is bound to it, so do not pay it.
+          {short(address, 4, 4)} is not in the registry, so Drawee cannot tell you whose it is. Confirm it with the company
+          another way before you pay.
         </p>
       )}
       {view?.status === "Lapsed" && (
