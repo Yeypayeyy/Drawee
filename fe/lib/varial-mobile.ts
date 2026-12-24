@@ -5,7 +5,8 @@ type Client = Awaited<ReturnType<typeof import("@walletconnect/sign-client").Sig
 // Names this app to WalletConnect's relay. Public by design: every visitor's browser sends it.
 const PROJECT_ID = process.env.NEXT_PUBLIC_WC_PROJECT_ID ?? "9642fdbe34ac760627d20e928ff19e19";
 const CHAIN = "stellar:testnet";
-const APP = "freighterwallet://"; // The app kept its old link scheme when Freighter became Varial.
+// The link Varial registered with WalletConnect (it kept its Freighter scheme). The app silently ignores any other path.
+const APP = "freighterwallet://wc-redirect";
 
 export const onPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
@@ -40,7 +41,7 @@ export async function varialApp(ask: (link: string) => void) {
       optionalNamespaces: { stellar: { chains: [CHAIN], methods: ["stellar_signXDR"], events: ["accountsChanged"] } },
     });
     if (!uri) throw new Error("WalletConnect did not return a link. Try again.");
-    ask(`${APP}wc?uri=${encodeURIComponent(uri)}`);
+    ask(`${APP}/wc?uri=${encodeURIComponent(uri)}`);
     session = await approval();
     ask("");
   }
