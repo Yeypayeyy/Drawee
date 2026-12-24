@@ -29,6 +29,10 @@ const start = () =>
       throw e;
     }));
 
+/** When the app cannot process a message, WalletConnect sends its Error as JSON, which arrives as an empty {}. */
+const unread = (e: { message?: string }) =>
+  e?.message ? e : new Error("Varial could not read the request, so nothing was paid. Unlock Varial, set it to Testnet, then tap Pay with Varial again.");
+
 /**
  * Connects to the Varial app and returns the account and its signer. A browser only opens another app from a tap,
  * so each time Varial is needed `ask` gets the link for the page to show, and "" once the answer is in.
@@ -42,7 +46,9 @@ export async function varialApp(ask: (link: string) => void) {
     });
     if (!uri) throw new Error("WalletConnect did not return a link. Try again.");
     ask(`${APP}/wc?uri=${encodeURIComponent(uri)}`);
-    session = await approval();
+    session = await approval().catch((e) => {
+      throw unread(e);
+    });
     ask("");
   }
   const { topic, namespaces } = session;
@@ -53,7 +59,11 @@ export async function varialApp(ask: (link: string) => void) {
     signTransaction: async (xdr: string) => {
       const answer = client.request<{ signedXDR: string }>({ topic, chainId: CHAIN, request: { method: "stellar_signXDR", params: { xdr } } });
       ask(APP);
-      const { signedXDR } = await answer;
+      const { signedXDR } = await answer.catch(async (e) => {
+        // Forget the connection too: the app may no longer know it, and the next try then connects afresh.
+        if (!e?.message) await client.disconnect({ topic, reason: { code: 6000, message: "Connecting again" } }).catch(() => {});
+        throw unread(e);
+      });
       ask("");
       return { signedTxXdr: signedXDR, signerAddress: address };
     },
