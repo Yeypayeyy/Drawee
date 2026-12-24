@@ -8,7 +8,7 @@ type Result = { hash?: string; refused?: string; error?: string };
 
 /** Pays by LEI: the contract looks up the bound address itself. */
 export function PayBox({ view }: { view: View }) {
-  const [amount, setAmount] = useState("1");
+  const [amount, setAmount] = useState("0.1");
   const [busy, setBusy] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const payable = view.status === "Verified";
