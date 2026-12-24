@@ -3,6 +3,17 @@
 **Check the company, not the address.** Before you pay a company in USDC on Stellar, whether a $5 subscription or a $50,000
 invoice, Drawee shows the verified legal company behind the address, and that address cannot be swapped quietly.
 
+**Live app (testnet, no wallet or keys needed):** https://drawee-weld.vercel.app
+
+**Try it in a minute**
+
+1. Open [/app](https://drawee-weld.vercel.app/app) and click "The one from the email". The cheque is stamped "Not registered" and there is no pay button.
+2. Click "The vendor's address". It names OSPREY SHIPPING LIMITED. Press "Pay from the demo account": 0.1 testnet USDC goes to the bound
+   address, with a link to the transaction.
+3. On the [home page](https://drawee-weld.vercel.app/#break), under "Try to break it", press "Swap it". The attacker's transaction fails on-chain because the owner did not sign.
+
+The shared demo account is limited to about 5 payments an hour and 20 actions per 10 minutes per network; `npm run demo` has no limit.
+
 A Stellar address is just a string. When a "we changed our wallet" email arrives (business email compromise), the payer has no way
 to see who owns the new address. The FBI counted 24,768 such complaints and $3.05 billion in losses in 2025, across all payment types
 ([IC3 2025 report](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)). Banks solved this with Confirmation of Payee (UK) and verification of payee (EU Regulation
@@ -15,18 +26,14 @@ LOBSTR wallet. Only 2 were listed back by that domain's `stellar.toml`. Most rec
 what a payer can see about an address, not how many companies are missing. Rerun it with `npm --prefix be install`, then
 `npm --prefix be run measure` (no key, under a minute; it reads the latest week, so numbers will differ).
 
-**Users:** anyone who pays companies in USDC: finance staff with vendor invoices, people and teams with subscriptions, and AI agents
-(they call `pay(lei)`, not an address). The payer needs only a wallet; the payee needs an LEI, so this is not for paying friends or
+**Users:** anyone who pays companies in USDC: finance staff with vendor invoices, people and teams with subscriptions, and AI agents,
+which can call `pay(lei)` instead of copying an address (no agent is included here; `be/demo.ts` makes the same call from a script). The payer needs only a wallet; the payee needs an LEI, so this is not for paying friends or
 shops without one.
 
 **Any amount, any industry.** The contract sets no minimum, and payments are never delayed: only a change of payout address waits. The payee can be any company with an LEI: a factory, an agency, a software vendor. The demo uses a shipping
 company, Osprey Shipping, only as one concrete example; nothing in the contract is specific to shipping.
 
 > Testnet only. The demo bindings are **testnet bindings made by this project, not addresses owned by these companies.**
-
-**Live app (testnet):** https://drawee-weld.vercel.app has the "Try to break it" attacks; paste an address and pay at
-[/app](https://drawee-weld.vercel.app/app). No wallet or keys needed. The shared demo account is limited to 5 payments an hour and
-20 actions per 10 minutes per network; `npm run demo` has no limit.
 
 ## Where to check each criterion
 
@@ -35,7 +42,7 @@ company, Osprey Shipping, only as one concrete example; nothing in the contract 
 | Working product | `npm run demo` prints a testnet link per step; the [live app](https://drawee-weld.vercel.app) needs no wallet; [transactions](#proof-on-testnet) |
 | Innovation | An LEI bound to a Stellar address by contract, with a public change delay, a freeze on a second claim, and automatic lapse. It also works for contract (C...) addresses, which `stellar.toml` cannot identify: [how it works](#how-it-works), [`lib.rs`](sc/contracts/registry/src/lib.rs) |
 | Market fit | The problem, its size, our mainnet measurement (`npm --prefix be run measure`) and the users above; the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
-| Code quality | A registry contract with 19 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), a small example treasury with 5, [CI](.github/workflows/ci.yml), and [what is not done](#what-is-not-done-and-what-is-simulated) |
+| Code quality | A registry contract with 19 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), a small example treasury with 5, [CI](.github/workflows/ci.yml) (contract tests and wasm build, the evidence and rate-limit tests, the web build), and [what is not done](#what-is-not-done-and-what-is-simulated) |
 
 ## Run it
 
@@ -125,6 +132,8 @@ Shared registry (used by the web app, real Circle testnet USDC `CBIELTK6YBZJU5UP
 | Attacker swaps Osprey's payout without the owner → failed | [4b5edfb8…](https://stellar.expert/explorer/testnet/tx/4b5edfb8cc7b255e3b6ef33999f21c36f63f7a4b03bd2233c31e10e3215f23e5) |
 | Bind NORBA SERVICES LTD (648810HE41ESD87U4P30) while ISSUED, renewal due 21 Dec 2026 | [743132d5…](https://stellar.expert/explorer/testnet/tx/743132d517979deec4d54ad6eec1adac94551e6aff057232bc59a0e79e33ba04) |
 | GLEIF marked Norba LAPSED: verifier records it with `update_record` (24 Dec 2026) | [4255ce21…](https://stellar.expert/explorer/testnet/tx/4255ce21c4ea6e343b90bbe847adb87cec26bf9b7d2787f10be248912d714a3b) |
+| Bind ETMABOUTIQUE LTD (6488GZG3U07ME549F175), spare: also bound while ISSUED, renewal due 21 Dec 2026 | [1f91c79c…](https://stellar.expert/explorer/testnet/tx/1f91c79cfece708e94909451f7fe091eba022dc44693dfb382163e4e72f4eeb3) |
+| Bind SPACE RACE PROJECT LIMITED (98450054Q403C4011474), spare: also bound while ISSUED, renewal due 21 Dec 2026 | [10a2f629…](https://stellar.expert/explorer/testnet/tx/10a2f629eb4537d68b758b24bb5d57a46551d5dfe8ce6f02e6f509909e389307) |
 | Deploy a two-officer treasury contract, [`CCNAAIYE…`](https://stellar.expert/explorer/testnet/contract/CCNAAIYEQWFTC5GYTRBZS6KBVV3DJQ7YBNN4QMJUPQKON4OIGK57DHQZ) (wasm sha256 `08a8b9ce…91ed8e`) | [ee748712…](https://stellar.expert/explorer/testnet/tx/ee748712d4c54c7f2a87f382979f2166302d19f20f136a0d582e28f876da5177) |
 | Bind PT Arfadia Digital Indonesia (984500D3BAB6EC508B98) to that contract, signed by both officers | [4f0645ee…](https://stellar.expert/explorer/testnet/tx/4f0645ee0904aba4b07e0d4228752840977bef3a5246cc3955b9d73fbffa9b10) |
 | Pay it 0.1 USDC by LEI, received by the contract | [c693c9c2…](https://stellar.expert/explorer/testnet/tx/c693c9c276063500340b013d4c4875aaaef319928481568cdf79c85fa6635f68) |
@@ -133,8 +142,6 @@ Shared registry (used by the web app, real Circle testnet USDC `CBIELTK6YBZJU5UP
 | Pay it during the delay → the old address still receives | [3a5b1043…](https://stellar.expert/explorer/testnet/tx/3a5b10437f9f237c3bca0d5655837e0fabe29393edd631bef4e53f0b0ceddc2e) |
 | `finalize_change` after the 300 s delay | [24b3cb32…](https://stellar.expert/explorer/testnet/tx/24b3cb3292200a56a7362275dcc6212bd8e6479679d11464204fb4773b750f89) |
 | Pay it again → the new address receives, with no change on the payer's side | [0c71cb99…](https://stellar.expert/explorer/testnet/tx/0c71cb993ffb9948cf7400c4b634fc898a3bd7254dc74fc880baf7307c77f3af) |
-| Bind ETMABOUTIQUE LTD (6488GZG3U07ME549F175), same, spare | [1f91c79c…](https://stellar.expert/explorer/testnet/tx/1f91c79cfece708e94909451f7fe091eba022dc44693dfb382163e4e72f4eeb3) |
-| Bind SPACE RACE PROJECT LIMITED (98450054Q403C4011474), same, spare | [10a2f629…](https://stellar.expert/explorer/testnet/tx/10a2f629eb4537d68b758b24bb5d57a46551d5dfe8ce6f02e6f509909e389307) |
 
 **Recheck it yourself**
 
@@ -149,6 +156,13 @@ cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee
 
 - **Testnet only**, no real money. `npm run demo` pays with a DEMO token it issues itself; the web app uses Circle's testnet USDC.
 - **One verifier**, run by this project. A production registry needs several independent verifiers (quorum). Deliberate limit.
+  Its key is fixed at deploy, with no rotation, and the contract has no upgrade function.
+- **A dishonest first owner can block the way out.** If a wrong address was bound first, or a payout key is stolen, a second claim
+  freezes the LEI and payments stop. But `unfreeze` towards the real address lifts the freeze at once and starts a normal change: until
+  it is finalized the old address is paid again, and it can cancel. So while someone hostile holds that address, the verifier's only safe
+  choice is to keep the LEI frozen. That is the price of not letting one verifier key redirect money. A next version should keep the LEI
+  frozen until the change is final, and let a quorum of verifiers overrule the old address. A key that is only lost does not
+  have this problem: nobody is there to cancel.
 - **Not proof that the signer represents the company.** The demo addresses are this project's keys, not the companies', and the
   contract cannot tell: it trusts the verifier. `verify -- evidence <LEI> <domain>` is a first check a verifier can run before
   binding. It passes only if the company's site has an Extended Validation certificate whose registration number, country and name
@@ -175,7 +189,8 @@ cd sc && stellar contract build && sha256sum target/wasm32v1-none/release/drawee
 the person. A verifier can ask for the company's own word first (`verify -- evidence`, above). In production it should be a party that already checks authority: the LEI issuer, or one that accepts a
 [vLEI](https://www.gleif.org/en/vlei/introducing-the-verifiable-lei-vlei) role credential, which is issued after the person's identity and
 role are verified. If a wrong address does get bound first, the real company's claim (also signed by the verifier) freezes the LEI, so
-payments stop until it is resolved.
+payments stop. This version can keep the LEI frozen, but cannot force it over to the real company if the wrong owner keeps cancelling
+([limits](#what-is-not-done-and-what-is-simulated)).
 
 **Why LEI and not only `stellar.toml`?** On its own, a toml file is written by the address owner, has no history, and a contract address (C...)
 cannot have a home domain. An LEI is issued by an accredited issuer, has a renewal date, and links to the national registration number.
