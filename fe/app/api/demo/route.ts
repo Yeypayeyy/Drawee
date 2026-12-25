@@ -46,6 +46,10 @@ async function built<T>(p: Promise<contract.AssembledTransaction<T>>) {
   return tx;
 }
 
+/** Adds the signature of a non-source address the call needs. */
+const cosign = (tx: contract.AssembledTransaction<unknown>, kp: Keypair) =>
+  tx.signAuthEntries({ address: kp.publicKey(), ...contract.basicNodeSigner(kp, PASSPHRASE) });
+
 /** Methods that return `Result<T, Error>` come back wrapped in `Ok`. */
 const unwrap = (r: unknown) => (r as { unwrap?: () => unknown })?.unwrap?.() ?? r;
 const sent = (s: contract.SentTransaction<unknown>) => ({ hash: s.sendTransactionResponse?.hash, result: unwrap(s.result) });
@@ -69,94 +73,112 @@ async function submitUnsigned(tx: contract.AssembledTransaction<unknown>, kp: Ke
   return { hash: r.hash, onChain: done.status };
 }
 
-export async function POST(req: Request) {
-  let action = "";
-  try {
-    return await handle(req, (a) => (action = a));
-  } catch (e) {
-    const message = action === "pay" || action === "lapsed" ? payError(e) : contractError(e);
-    if (message.startsWith("USDC token"))
-      return Response.json(
-        { error: "The shared demo account is out of testnet USDC. Pay from your own wallet, or run `npm run demo`, which needs no USDC." },
-        { status: 503 },
-      );
-    // Only an answer from a contract is a refusal. A missing key or a dead RPC must never look like one.
-    return /Error\(Contract, #\d+\)/.test(String(e)) ? Response.json({ refused: message }) : Response.json({ error: message }, { status: 500 });
-  }
+type Body = { action: string; lei?: string; amount?: string };
+const unexpected = () => Response.json({ error: "Expected a refusal but the contract accepted it" }, { status: 500 });
+
+/** Pays from the shared demo account. */
+async function pay({ lei, amount }: Body) {
+  const units = toUnits(amount ?? "0");
+  if (units <= 0n || units > MAX_DEMO_PAY) return Response.json({ error: "Demo payments are 0 to 1 USDC" }, { status: 400 });
+  const payer = key("DRAWEE_PAYER_SECRET");
+  const tx = await built((await clientFor(payer)).pay({ from: payer.publicKey(), lei, amount: units }));
+  return Response.json(sent(await tx.signAndSend()));
 }
 
-async function handle(req: Request, seen: (a: string) => void) {
-  const { action, lei, amount } = (await req.json()) as { action: string; lei?: string; amount?: string };
-  seen(action);
+/** Attacker asks to move the vendor's payout to itself. Only the attacker signs; the owner does not. */
+async function swap() {
+  const attacker = key("DRAWEE_ATTACKER_SECRET");
+  const lei = await leiOf(DEMO.vendor.address);
+  const tx = await built((await clientFor(attacker)).request_change({ lei, new_payout: attacker.publicKey() }));
+  const r = await submitUnsigned(tx, attacker);
+  if (r.onChain === "FAILED") return Response.json({ refused: "owner did not sign", ...r });
+  return Response.json({ error: `No refusal recorded on-chain (${r.onChain ?? "not accepted by the network"})`, ...r });
+}
+
+/** A second address claims a bound LEI, with a real verifier signature. The contract freezes, never overwrites. */
+async function claim() {
+  const verifier = key("DRAWEE_VERIFIER_SECRET");
+  const attacker = key("DRAWEE_ATTACKER_SECRET");
+  const c = await clientFor(verifier);
+  const lei = await leiOf(DEMO.claimed.address);
+  const mine = ++lastClaim;
+  // Normally a no-op. If it fails the claim below still answers Frozen, so it must not stop the demo.
+  await liftFreeze(lei).catch(logLift);
+  const { record } = (await c.get({ lei })).result as { record: object };
+  const tx = await built(c.register({ lei, payout: attacker.publicKey(), record }));
+  await cosign(tx, attacker);
+  const s = sent(await tx.signAndSend());
+  // ponytail: best effort, and only this instance's claims are counted. If it is lost, the next claim lifts the freeze first.
+  after(async () => {
+    await new Promise((r) => setTimeout(r, SHOW_FREEZE_MS));
+    if (mine === lastClaim) await liftFreeze(lei).catch(logLift);
+  });
+  return Response.json({ ...s, result: (s.result as { tag: string }).tag });
+}
+
+/** Keeps one payout change waiting on the demo LEI: owner and new address both sign it, as a real change needs. */
+async function ensurePendingChange(lei: string) {
+  const v = await getLei(lei);
+  if (v?.pendingPayout) {
+    if (!v.readyAt || v.readyAt > new Date()) return;
+    // Its delay is over, so it could be finalized: replace it with a fresh one.
+    const verifier = key("DRAWEE_VERIFIER_SECRET");
+    await (await built((await clientFor(verifier)).cancel_change({ lei, by: verifier.publicKey() }))).signAndSend();
+  }
+  const owner = key("DRAWEE_PENDING_OWNER_SECRET");
+  const next = key("DRAWEE_PENDING_NEXT_SECRET");
+  const tx = await built((await clientFor(owner)).request_change({ lei, new_payout: next.publicKey() }));
+  await cosign(tx, next);
+  await tx.signAndSend();
+}
+
+/** Attacker finalizes a payout change before its public delay ends. Refused in simulation, so nothing is sent. */
+async function finalize() {
+  const lei = await leiOf(DEMO.pending.address);
+  await ensurePendingChange(lei);
+  await built((await clientFor(key("DRAWEE_ATTACKER_SECRET"))).finalize_change({ lei }));
+  return unexpected();
+}
+
+/** Pays an LEI whose GLEIF record was not renewed. Refused in simulation, so nothing is sent. */
+async function lapsed() {
+  const payer = key("DRAWEE_PAYER_SECRET");
+  const lei = await leiOf(DEMO.lapsed.address);
+  await built((await clientFor(payer)).pay({ from: payer.publicKey(), lei, amount: 1n }));
+  return unexpected();
+}
+
+const ACTIONS = new Map<string, (body: Body) => Promise<Response>>(Object.entries({ pay, swap, claim, finalize, lapsed }));
+
+function tooMany(req: Request, action: string) {
   // Vercel sets this header itself, so a visitor cannot spoof it there.
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
   const wait = waitForAny(ip) || (action === "pay" ? waitForPay(ip) : 0);
-  if (wait)
+  if (!wait) return null;
+  return Response.json(
+    { error: `Not run: too many demo requests from your network. Try again in ${Math.ceil(wait / 60)} min, or run \`npm run demo\`, which has no limit.` },
+    { status: 429, headers: { "Retry-After": String(wait) } },
+  );
+}
+
+function failed(action: string, e: unknown) {
+  const message = action === "pay" || action === "lapsed" ? payError(e) : contractError(e);
+  if (message.startsWith("USDC token"))
     return Response.json(
-      { error: `Not run: too many demo requests from your network. Try again in ${Math.ceil(wait / 60)} min, or run \`npm run demo\`, which has no limit.` },
-      { status: 429, headers: { "Retry-After": String(wait) } },
+      { error: "The shared demo account is out of testnet USDC. Pay from your own wallet, or run `npm run demo`, which needs no USDC." },
+      { status: 503 },
     );
-    switch (action) {
-      case "pay": {
-        const units = toUnits(amount ?? "0");
-        if (units <= 0n || units > MAX_DEMO_PAY) return Response.json({ error: "Demo payments are 0 to 1 USDC" }, { status: 400 });
-        const payer = key("DRAWEE_PAYER_SECRET");
-        const tx = await built((await clientFor(payer)).pay({ from: payer.publicKey(), lei, amount: units }));
-        return Response.json(sent(await tx.signAndSend()));
-      }
-      // Attacker asks to move the vendor's payout to itself. Only the attacker signs; the owner does not.
-      case "swap": {
-        const attacker = key("DRAWEE_ATTACKER_SECRET");
-        const tx = await built((await clientFor(attacker)).request_change({ lei: await leiOf(DEMO.vendor.address), new_payout: attacker.publicKey() }));
-        const r = await submitUnsigned(tx, attacker);
-        return Response.json(r.onChain === "FAILED" ? { refused: "owner did not sign", ...r } : { error: `No refusal recorded on-chain (${r.onChain ?? "not accepted by the network"})`, ...r });
-      }
-      // A second address claims a bound LEI, with a real verifier signature. The contract freezes, never overwrites.
-      case "claim": {
-        const verifier = key("DRAWEE_VERIFIER_SECRET");
-        const attacker = key("DRAWEE_ATTACKER_SECRET");
-        const c = await clientFor(verifier);
-        const lei = await leiOf(DEMO.claimed.address);
-        const mine = ++lastClaim;
-        // Normally a no-op. If it fails the claim below still answers Frozen, so it must not stop the demo.
-        await liftFreeze(lei).catch(logLift);
-        const raw = (await c.get({ lei })).result as { record: object };
-        const tx = await built(c.register({ lei, payout: attacker.publicKey(), record: raw.record }));
-        await tx.signAuthEntries({ address: attacker.publicKey(), ...contract.basicNodeSigner(attacker, PASSPHRASE) });
-        const s = sent(await tx.signAndSend());
-        // ponytail: best effort, and only this instance's claims are counted. If it is lost, the next claim lifts the freeze first.
-        after(async () => {
-          await new Promise((r) => setTimeout(r, SHOW_FREEZE_MS));
-          if (mine === lastClaim) await liftFreeze(lei).catch(logLift);
-        });
-        return Response.json({ ...s, result: (s.result as { tag: string }).tag });
-      }
-      // Finalize a payout change before its public delay ends. The server keeps one change pending on the
-      // demo LEI (owner and new address both sign it), then the attacker tries to finalize it now.
-      case "finalize": {
-        const lei = await leiOf(DEMO.pending.address);
-        const v = await getLei(lei);
-        if (!v?.pendingPayout || (v.readyAt && v.readyAt <= new Date())) {
-          if (v?.pendingPayout) {
-            const verifier = key("DRAWEE_VERIFIER_SECRET");
-            await (await built((await clientFor(verifier)).cancel_change({ lei, by: verifier.publicKey() }))).signAndSend();
-          }
-          const owner = key("DRAWEE_PENDING_OWNER_SECRET");
-          const next = key("DRAWEE_PENDING_NEXT_SECRET");
-          const tx = await built((await clientFor(owner)).request_change({ lei, new_payout: next.publicKey() }));
-          await tx.signAuthEntries({ address: next.publicKey(), ...contract.basicNodeSigner(next, PASSPHRASE) });
-          await tx.signAndSend();
-        }
-        await built((await clientFor(key("DRAWEE_ATTACKER_SECRET"))).finalize_change({ lei }));
-        return Response.json({ error: "Expected a refusal but the contract accepted it" }, { status: 500 });
-      }
-      // Pay an LEI whose GLEIF record was not renewed. Refused in simulation, so nothing is sent.
-      case "lapsed": {
-        const payer = key("DRAWEE_PAYER_SECRET");
-        await built((await clientFor(payer)).pay({ from: payer.publicKey(), lei: await leiOf(DEMO.lapsed.address), amount: 1n }));
-        return Response.json({ error: "Expected a refusal but the contract accepted it" }, { status: 500 });
-      }
-      default:
-        return Response.json({ error: "Unknown action" }, { status: 400 });
-    }
+  // Only an answer from a contract is a refusal. A missing key or a dead RPC must never look like one.
+  return /Error\(Contract, #\d+\)/.test(String(e)) ? Response.json({ refused: message }) : Response.json({ error: message }, { status: 500 });
+}
+
+export async function POST(req: Request) {
+  const body = (await req.json().catch(() => null)) as Body | null;
+  const run = ACTIONS.get(body?.action ?? "");
+  if (!body || !run) return Response.json({ error: "Unknown action" }, { status: 400 });
+  try {
+    return tooMany(req, body.action) ?? (await run(body));
+  } catch (e) {
+    return failed(body.action, e);
+  }
 }
