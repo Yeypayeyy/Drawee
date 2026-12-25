@@ -68,7 +68,7 @@ export function Resolve() {
             spellCheck={false}
             autoComplete="off"
             className={`mt-2 w-full rounded-lg border bg-panel px-4 py-3 font-mono text-base outline-none transition-colors focus:border-primary md:text-sm ${border}`}
-            placeholder="G…, C… or a 20-character LEI"
+            placeholder="G…, C… or an LEI"
           />
         </div>
         <p className="rise mt-4 text-sm text-ink-2" style={{ "--i": 3 } as React.CSSProperties}>
@@ -92,7 +92,7 @@ export function Resolve() {
       {a && !ok && <p className="mt-6 text-danger">That is not a Stellar address (G… or C…, 56 characters) or a valid LEI (20 characters). Check for a typo.</p>}
       {error && <p className="mt-6 text-danger">Could not reach Stellar testnet: {error}</p>}
       {ok && !error && (
-        <div className="mt-9 grid items-start gap-10 lg:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
+        <div className="mt-9 grid grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
           <PayBox key={a} query={a} view={view} show={touched} />
           {view && <Facts key={`facts-${a}`} v={view} />}
         </div>

@@ -1,4 +1,4 @@
-import { short, txUrl } from "@/lib/drawee";
+import { isLei, short, txUrl } from "@/lib/drawee";
 
 export type ChequeState = "reading" | "verified" | "unknown" | "frozen" | "lapsed" | "pending";
 
@@ -81,8 +81,8 @@ export function Cheque({
           </div>
           <p className="mt-5 text-[13px] text-ink-3">Pay to the order of</p>
           <p
-            className={`min-h-10 border-b border-ink/30 pb-1.5 leading-tight ${
-              state === "reading" ? "pt-1 text-lg text-ink-3" : isAddress ? "pt-1 font-mono text-lg" : "font-display text-2xl sm:text-3xl"
+            className={`min-h-10 break-words border-b border-ink/30 pb-1.5 leading-tight ${
+              state === "reading" ? "pt-1 text-lg text-ink-3" : isAddress || isLei(payee) ? "pt-1 font-mono text-lg" : "font-display text-2xl sm:text-3xl"
             }`}
             role="status"
           >
