@@ -29,8 +29,9 @@ export function parseVendors(text: string): Row[] {
       // Too short or mistyped still counts: it must be reported, not skipped.
       const codes = all.filter((c) => /^(?=.*\d)[0-9A-Z]{15,}$/i.test(c));
       return {
-        vendor: all.find((c) => c && !codes.includes(c)) ?? "",
-        lei: codes.find((c) => c.length < 40)?.toUpperCase() ?? "",
+        // A row number or an amount is not a name, and an IBAN is not an LEI, when there is something better on the line.
+        vendor: all.find((c) => /\p{L}/u.test(c) && !codes.includes(c)) ?? all.find((c) => c && !codes.includes(c)) ?? "",
+        lei: (codes.find((c) => isLei(c.toUpperCase())) ?? codes.find((c) => c.length < 40))?.toUpperCase() ?? "",
         address: codes.find((c) => c.length >= 40)?.toUpperCase() ?? "",
       };
     });
@@ -72,6 +73,7 @@ export async function checkVendor({ vendor, lei, address }: Row, getLei: Lookup,
       legalName,
     };
   if (v.status === "Frozen") return { tone: "danger", label: "Frozen", note: "A second address claimed this LEI. Payments are refused for now.", legalName };
+  if (!words(vendor).length) return { tone: "warn", label: "No name in your list", note: `Registered as ${legalName}. Make sure this is the company you mean.`, legalName };
   if (!sameName(vendor, legalName)) return { tone: "warn", label: "Different name", note: "Make sure this is the company you mean.", legalName };
   if (v.status === "Lapsed") return { tone: "warn", label: "Not renewed", note: "Its GLEIF record lapsed. Payment through Drawee is paused.", legalName };
   if (!lei) return { tone: "warn", label: "No LEI in your list", note: `This address is registered to LEI ${v.lei}. Compare it with your contract.`, legalName };
