@@ -72,7 +72,11 @@ fn lei_checksum() {
     for bad in ["926900B3A5F7650E3742", "926900B3A5F7650E374", "926900b3a5f7650e3741", "926900B3A5F7650E374!"] {
         assert_eq!(check_lei(&s(&t.env, bad)), Err(Error::BadLei), "{bad}");
     }
-    let r = t.c.try_register(&s(&t.env, "926900B3A5F7650E3742"), &Address::generate(&t.env), &rec(&t.env, "ISSUED", NOW + YEAR));
+    let r = t.c.try_register(
+        &s(&t.env, "926900B3A5F7650E3742"),
+        &Address::generate(&t.env),
+        &rec(&t.env, "ISSUED", NOW + YEAR),
+    );
     assert_eq!(r, Err(Ok(Error::BadLei)));
 }
 
@@ -94,9 +98,8 @@ fn register_needs_verifier_signature() {
     let env = &t.env;
     let (lei, a, r) = (s(env, VENDOR), Address::generate(env), rec(env, "ISSUED", NOW + YEAR));
     // Only the payout signs: the attacker owns an address but has no verifier sign-off.
-    let res = t
-        .c
-        .mock_auths(&[MockAuth {
+    let res =
+        t.c.mock_auths(&[MockAuth {
             address: &a,
             invoke: &MockAuthInvoke {
                 contract: &t.c.address,
@@ -115,9 +118,8 @@ fn register_needs_payout_signature() {
     let t = setup();
     let env = &t.env;
     let (lei, a, r) = (s(env, VENDOR), Address::generate(env), rec(env, "ISSUED", NOW + YEAR));
-    let res = t
-        .c
-        .mock_auths(&[MockAuth {
+    let res =
+        t.c.mock_auths(&[MockAuth {
             address: &t.verifier,
             invoke: &MockAuthInvoke {
                 contract: &t.c.address,

@@ -22,7 +22,12 @@ fn treasury(env: &Env) -> Address {
 
 fn check(env: &Env, signatures: Vec<BytesN<64>>) -> Result<(), Result<Error, soroban_sdk::InvokeError>> {
     let id = treasury(env);
-    env.try_invoke_contract_check_auth::<Error>(&id, &BytesN::from_array(env, &PAYLOAD), signatures.into_val(env), &vec![env])
+    env.try_invoke_contract_check_auth::<Error>(
+        &id,
+        &BytesN::from_array(env, &PAYLOAD),
+        signatures.into_val(env),
+        &vec![env],
+    )
 }
 
 #[test]

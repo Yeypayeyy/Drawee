@@ -54,7 +54,12 @@ impl CustomAccountInterface for Treasury {
     type Signature = Vec<BytesN<64>>;
     type Error = Error;
 
-    fn __check_auth(env: Env, payload: Hash<32>, signatures: Vec<BytesN<64>>, _calls: Vec<Context>) -> Result<(), Error> {
+    fn __check_auth(
+        env: Env,
+        payload: Hash<32>,
+        signatures: Vec<BytesN<64>>,
+        _calls: Vec<Context>,
+    ) -> Result<(), Error> {
         let officers = Self::officers(env.clone());
         if signatures.len() != officers.len() {
             return Err(Error::MissingSignature);

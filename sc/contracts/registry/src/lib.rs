@@ -424,7 +424,11 @@ fn check_lei(lei: &String) -> Result<(), Error> {
         };
         rem = if v < 10 { (rem * 10 + v) % 97 } else { (rem * 100 + v) % 97 };
     }
-    if rem == 1 { Ok(()) } else { Err(Error::BadLei) }
+    if rem == 1 {
+        Ok(())
+    } else {
+        Err(Error::BadLei)
+    }
 }
 
 #[cfg(test)]
