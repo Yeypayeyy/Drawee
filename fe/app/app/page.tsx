@@ -1,6 +1,7 @@
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { Resolve } from "@/components/Resolve";
+import { VendorList } from "@/components/VendorList";
 
 export default function App() {
   return (
@@ -12,6 +13,7 @@ export default function App() {
         <h1 className="text-[2.125rem] font-semibold leading-[1.1] tracking-[-0.035em] lg:text-[2.75rem]">Check who you are paying</h1>
         <p className="mb-8 mt-2 text-ink-2">An email asks you to pay your vendor at a new address. Live testnet demo, no wallet needed.</p>
         <Resolve />
+        <VendorList />
       </main>
       <Footer />
     </div>
