@@ -8,13 +8,15 @@ address cannot be swapped quietly.
 
 **Demo video (94 seconds):** https://youtu.be/cyxuP0ZLVZA
 
+**Contract (testnet):** [`CDDR3H4K…Z55OZY`](https://stellar.expert/explorer/testnet/contract/CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY), [22 transactions](PROOF.md). `npm run demo` runs every rule with no keys.
+
 ![The app: the address from the email is not registered, so there is no pay button](docs/app.png)
 
 **Try it in a minute**
 
-1. Open [/app](https://drawee-weld.vercel.app/app). An email asks you to pay a vendor at a new address. Press "Use this address", then "Check": it is
+1. Open [/app](https://drawee-weld.vercel.app/app). An email asks you to pay a vendor at a new address. Press "Use this address": it is
    "Not registered" and there is no pay button.
-2. Press "Use the LEI from your contract", then "Check". It names OSPREY SHIPPING LIMITED. Press "Pay from the demo account": 0.1 testnet USDC goes to
+2. Press "Use the LEI from your contract". It names OSPREY SHIPPING LIMITED. Press "Pay from the demo account": 0.1 testnet USDC goes to
    the bound address, with a link to the transaction.
 3. Press "Swap the address" to move the company's payout to the scammer's address. The transaction fails on-chain because the owner did not sign.
    Three more attacks are on the [home page](https://drawee-weld.vercel.app/#break).
@@ -131,7 +133,8 @@ The registry binds one LEI to one payout address:
 - **`pay(from, lei, amount)`** sends USDC only to the bound, current, unfrozen, unlapsed address.
 
 The verifier (`be/verify.ts`) reads `https://api.gleif.org/api/v1/lei-records/<LEI>` (public, no key), saves the bytes as they came
-to `be/data/gleif/<LEI>.json`, and signs `register` or `update_record`. `npm --prefix be run verify -- refresh <LEI>` refetches GLEIF
+to `be/data/gleif/<LEI>.json` (four older files, Osprey's included, hold only the `data` object of the response), and signs `register` or `update_record`.
+A fresh download will not give the same hash, because the response carries a daily publish date: compare the fields instead. `npm --prefix be run verify -- refresh <LEI>` refetches GLEIF
 and calls `update_record` when the status, renewal date, name or registration number changed.
 
 **Does the company itself name this address?** `verify -- evidence <LEI> <domain> <address>` is a check a verifier can run before binding. It passes

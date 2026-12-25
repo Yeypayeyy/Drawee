@@ -34,7 +34,7 @@ const CODE = "mt-4 break-all rounded-2xl bg-(--grey) px-4 py-3.5 font-mono text-
 /** What a finance team has on the desk (the email, the contract) next to the form: an address or an LEI, the company the
  *  registry has for it, an amount, pay. */
 export function Resolve() {
-  const [draft, setDraft] = useState(""); // What is in the field. Nothing is looked up until Check is pressed.
+  const [draft, setDraft] = useState(""); // What is in the field. Typing looks nothing up until Check is pressed.
   const [address, setAddress] = useState(""); // What was checked.
   const [asked, setAsked] = useState(0); // Counts the checks, so pressing Check again reads the contract again.
   const [view, setView] = useState<View | null | undefined>(undefined);
@@ -58,17 +58,21 @@ export function Resolve() {
   }, [a, lei, ok, asked]);
 
   const form = useRef<HTMLDivElement>(null);
-  const submit = useRef<HTMLButtonElement>(null);
   const waiting = !!draft.trim() && !address; // Something is in the field, and Check has not been pressed for it.
-  /** Puts an address or LEI in the field, and the focus on Check. Nothing is looked up yet. */
-  const fill = (v: string) => {
+  const check = (v: string) => {
+    setAddress(v);
+    setView(undefined); // The last answer was about another address.
+    setAsked((n) => n + 1);
+  };
+  /** Puts an address or LEI in the field and checks it. */
+  const use = (v: string) => {
     setDraft(v);
-    setAddress(""); // The last answer was about another address.
-    requestAnimationFrame(() => submit.current?.focus({ preventScroll: true })); // It is disabled until the field has a value.
+    check(v);
     // Below 1024 px the form sits under the two documents, off screen.
     if (innerWidth < 1024)
       form.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
+  const name = !!a && !ok && (/\s/.test(a) || !/\d/.test(a)); // Somebody typed a company name.
   const problem = error || (a && !ok && "That is not a Stellar address (G… or C…, 56 characters) or a valid LEI (20 characters). Check for a typo.");
 
   return (
@@ -81,7 +85,7 @@ export function Resolve() {
             {DEMO.attacker}
           </p>
           {/* One dark button at a time: it is always the next step. */}
-          <button className={`btn mt-4 w-full ${asked || draft ? "btn-line" : "btn-ink"}`} onClick={() => fill(DEMO.attacker)}>
+          <button className={`btn mt-4 w-full ${asked || draft ? "btn-line" : "btn-ink"}`} onClick={() => use(DEMO.attacker)}>
             Use this address
           </button>
         </section>
@@ -89,7 +93,7 @@ export function Resolve() {
           <Head icon="file-text" title="Your contract" from={DEMO.vendor.name} />
           <p className="mt-4 text-ink-2">Company LEI, its ID in the global GLEIF register:</p>
           <p className={CODE}>{DEMO.vendor.lei}</p>
-          <button className="btn btn-line mt-4 w-full" onClick={() => fill(DEMO.vendor.lei)}>
+          <button className="btn btn-line mt-4 w-full" onClick={() => use(DEMO.vendor.lei)}>
             Use this LEI
           </button>
         </section>
@@ -99,8 +103,7 @@ export function Resolve() {
           onSubmit={(e) => {
             e.preventDefault();
             (document.activeElement as HTMLElement | null)?.blur(); // Closes the phone keyboard, which would cover the answer.
-            setAddress(draft);
-            setAsked((n) => n + 1);
+            check(draft);
           }}
         >
           <label className="block font-semibold" htmlFor="addr">
@@ -122,7 +125,7 @@ export function Resolve() {
               placeholder="G…, C… or LEI"
               className="h-12 min-w-56 flex-[99] rounded-2xl border border-(--field) bg-white px-3 font-mono sm:px-4 text-base outline-none focus:border-primary aria-invalid:border-danger md:text-sm"
             />
-            <button ref={submit} type="submit" className={`btn grow max-sm:px-4! ${waiting ? "btn-ink" : "btn-line"}`} disabled={!draft.trim()}>
+            <button type="submit" className={`btn grow max-sm:px-4! ${waiting ? "btn-ink" : "btn-line"}`} disabled={!draft.trim()}>
               Check
             </button>
           </div>
@@ -133,7 +136,7 @@ export function Resolve() {
                 key={v}
                 type="button"
                 aria-pressed={draft === v}
-                onClick={() => fill(v)}
+                onClick={() => use(v)}
                 className="rounded-xl bg-(--tint) px-3.5 py-2 font-semibold text-ink transition-colors [@media(hover:hover)]:hover:bg-(--tint-2)"
               >
                 {label}
@@ -142,7 +145,17 @@ export function Resolve() {
           </p>
         </form>
         <p role="alert" className="mt-4 text-danger empty:hidden">
-          {problem}
+          {name && !error ? (
+            <>
+              Drawee looks companies up by LEI, their 20-character ID, because names can look alike. Take it from your contract, or{" "}
+              <a className="underline underline-offset-2" href="https://search.gleif.org/" target="_blank" rel="noreferrer">
+                find it on GLEIF
+              </a>
+              .
+            </>
+          ) : (
+            problem
+          )}
         </p>
         <PayBox
           key={ok ? asked : ""}
@@ -150,7 +163,7 @@ export function Resolve() {
           view={view}
           help={
             a === DEMO.attacker && (
-              <button className="btn btn-ink mt-4 max-sm:w-full max-sm:px-2!" onClick={() => fill(DEMO.vendor.lei)}>
+              <button className="btn btn-ink mt-4 max-sm:w-full max-sm:px-2!" onClick={() => use(DEMO.vendor.lei)}>
                 Use the LEI from your contract
               </button>
             )

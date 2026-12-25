@@ -50,6 +50,16 @@ for (const width of [320, 360, 390])
       await page.close();
     });
 
+    test("/app: a company name gets help, not a typo warning", async () => {
+      const page = await browser.newPage(phone);
+      await page.goto(`${SITE}/app`);
+      await page.fill("#addr", "Osprey Shipping");
+      await page.click("form button[type=submit]");
+      await page.getByRole("link", { name: "find it on GLEIF" }).waitFor();
+      assert.deepEqual(await page.evaluate(cutOff), []);
+      await page.close();
+    });
+
     test("/app: the sample vendor list", async () => {
       const page = await browser.newPage(phone);
       await page.goto(`${SITE}/app`);

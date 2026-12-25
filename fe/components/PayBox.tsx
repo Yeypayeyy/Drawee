@@ -190,7 +190,6 @@ export function PayBox({
             {failed}
           </p>
           {failed && children}
-          <p className="mt-4 text-sm text-ink-3">Testnet demo. This address belongs to the Drawee team, not to the company.</p>
         </>
       )}
     </>

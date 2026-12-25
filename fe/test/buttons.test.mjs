@@ -23,7 +23,6 @@ test("a demo account that cannot pay does not hide the attack", async () => {
   await page.route("**/api/demo", (r) => r.fulfill({ status: 429, json: { error: "Not run: too many demo requests" } }));
   await page.goto(`${SITE}/app`);
   await page.click("text=Use this LEI");
-  await page.click("form button[type=submit]");
   await page.click("text=Pay from the demo account");
   await page.getByText("Not run: too many demo requests").waitFor();
   assert.ok(await page.getByRole("button", { name: "Swap the address" }).isVisible());
@@ -36,13 +35,9 @@ for (const [device, options] of Object.entries({ laptop: LAPTOP, phone: PHONE })
     await page.goto(`${SITE}/app`);
     await page.click("text=Use this address");
     assert.equal(await page.inputValue("#addr"), DEMO.attacker);
-    await page.waitForTimeout(500);
-    assert.equal(await page.getAttribute("#addr", "data-check"), null, "nothing may be looked up before Check is pressed");
-    await page.click("form button[type=submit]");
     await page.waitForSelector("#addr[data-check=Unknown]");
     assert.equal(await page.locator("button", { hasText: /^Pay / }).count(), 0, "a scam address must not be payable");
     await page.click("text=Use the LEI from your contract");
-    await page.click("form button[type=submit]");
     await page.waitForSelector("#addr[data-check=Verified]");
     await page.click("text=Pay from the demo account");
     const tx = await page.locator("a", { hasText: /^tx / }).getAttribute("href", { timeout: 60_000 });
