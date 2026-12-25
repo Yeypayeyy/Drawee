@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { StrKey } from "@stellar/stellar-sdk";
 import { PayBox } from "@/components/PayBox";
 import { Reveal } from "@/components/Reveal";
-import { resolve, short, type View } from "@/lib/drawee";
+import { getLei, isLei, resolve, short, type View } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 
 const valid = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
@@ -16,14 +16,15 @@ const EXAMPLES: [string, string, string][] = [
   ["A company treasury contract", DEMO.treasury.address, "rotate-1"],
 ];
 
-/** Paste an address, read its binding from the registry contract, and pay the company behind it. */
+/** Paste an address or an LEI, read its binding from the registry contract, and pay the company behind it. */
 export function Resolve() {
   const [address, setAddress] = useState<string>(DEMO.vendor.address);
   const [view, setView] = useState<View | null | undefined>(undefined);
   const [error, setError] = useState("");
   const [touched, setTouched] = useState(false);
-  const a = address.trim();
-  const ok = valid(a);
+  const a = address.trim().toUpperCase();
+  const lei = isLei(a);
+  const ok = lei || valid(a);
 
   useEffect(() => {
     // Never show the last company against a new address while the contract is still answering.
@@ -31,13 +32,13 @@ export function Resolve() {
     setError("");
     if (!ok) return;
     let live = true;
-    resolve(a)
+    (lei ? getLei(a) : resolve(a))
       .then((v) => live && setView(v))
       .catch((e) => live && setError(String(e.message ?? e)));
     return () => {
       live = false;
     };
-  }, [a, ok]);
+  }, [a, lei, ok]);
 
   const pick = (v: string) => {
     setTouched(true);
@@ -57,7 +58,7 @@ export function Resolve() {
       <Reveal className="max-w-3xl">
         <div className="rise" style={{ "--i": 2 } as React.CSSProperties}>
           <label className="block text-sm text-ink-2" htmlFor="addr">
-            Paste the address you were given
+            Paste the address you were given, or the company&apos;s LEI from your contract (not from the email)
           </label>
           <input
             id="addr"
@@ -67,7 +68,7 @@ export function Resolve() {
             spellCheck={false}
             autoComplete="off"
             className={`mt-2 w-full rounded-lg border bg-panel px-4 py-3 font-mono text-base outline-none transition-colors focus:border-primary md:text-sm ${border}`}
-            placeholder="G… or C…"
+            placeholder="G…, C… or a 20-character LEI"
           />
         </div>
         <p className="rise mt-4 text-sm text-ink-2" style={{ "--i": 3 } as React.CSSProperties}>
@@ -88,11 +89,11 @@ export function Resolve() {
           ))}
         </div>
       </Reveal>
-      {a && !ok && <p className="mt-6 text-danger">That is not a Stellar address (G… or C…, 56 characters).</p>}
+      {a && !ok && <p className="mt-6 text-danger">That is not a Stellar address (G… or C…, 56 characters) or a valid LEI (20 characters). Check for a typo.</p>}
       {error && <p className="mt-6 text-danger">Could not reach Stellar testnet: {error}</p>}
       {ok && !error && (
         <div className="mt-9 grid items-start gap-10 lg:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
-          <PayBox key={a} address={a} view={view} show={touched} />
+          <PayBox key={a} query={a} view={view} show={touched} />
           {view && <Facts key={`facts-${a}`} v={view} />}
         </div>
       )}
@@ -113,6 +114,7 @@ function Facts({ v }: { v: View }) {
       <dl className="mt-3 divide-y divide-line border-y border-line">
         {(
           [
+            ["Bound address", v.payout],
             ["GLEIF status", v.regStatus],
             [v.status === "Lapsed" ? "Renewal was due" : "Next renewal", day(v.nextRenewal)],
             ["National registration number", v.registeredAs],

@@ -97,21 +97,23 @@ const toView = (r: RawView | null | undefined): View | null =>
 // The client's methods are generated from the on-chain spec, so they are untyped here.
 type Methods = Record<string, (args: object) => Promise<{ result: unknown }>>;
 
-export async function resolve(address: string, tries = 3): Promise<View | null> {
+async function read(method: "resolve" | "get", args: object, tries = 3): Promise<View | null> {
   try {
     const c = (await registry()) as unknown as Methods;
-    return toView((await c.resolve({ address })).result as RawView | null);
+    return toView((await c[method](args)).result as RawView | null);
   } catch (e) {
     if (tries <= 1) throw e;
     await new Promise((r) => setTimeout(r, 800));
-    return resolve(address, tries - 1); // Read-only, so asking again is safe.
+    return read(method, args, tries - 1); // Read-only, so asking again is safe.
   }
 }
 
-export async function getLei(lei: string): Promise<View | null> {
-  const c = (await registry()) as unknown as Methods;
-  return toView((await c.get({ lei })).result as RawView | null);
-}
+export const resolve = (address: string) => read("resolve", { address });
+export const getLei = (lei: string) => read("get", { lei });
+
+/** 20 characters with valid ISO 17442 check digits (letters count as 10 to 35, mod 97), as the contract checks them. */
+export const isLei = (s: string) =>
+  /^[0-9A-Z]{18}[0-9]{2}$/.test(s) && BigInt(s.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55))) % 97n === 1n;
 
 export const toUnits = (usdc: string) => {
   const [i, f = ""] = usdc.trim().split(".");

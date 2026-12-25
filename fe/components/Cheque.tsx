@@ -134,7 +134,7 @@ export function Cheque({
                   ? "\u00a0"
                   : state === "unknown"
                     ? "No verifier signature"
-                    : "Binding signed by this address and the verifier"}
+                    : "Binding signed by the payout address and the verifier"}
               </p>
             )}
             <p className="mt-1.5 font-mono text-xs text-ink-3">{lei ? `LEI ${lei}` : state === "reading" ? "\u00a0" : "No LEI"}</p>

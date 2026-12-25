@@ -10,6 +10,7 @@ invoice, Drawee shows the verified legal company behind the address, and that ad
 1. Open [/app](https://drawee-weld.vercel.app/app) and click "The one from the email". The cheque is stamped "Not registered" and there is no pay button.
 2. Click "The vendor's address". It names OSPREY SHIPPING LIMITED. Press "Pay from the demo account": 0.1 testnet USDC goes to the bound
    address, with a link to the transaction.
+   Pasting the company's LEI, `648800H9FY4X3GLNAR55`, works too.
 3. On the [home page](https://drawee-weld.vercel.app/#break), under "Try to break it", press "Swap it". The attacker's transaction fails on-chain because the owner did not sign.
 
 The shared demo account is limited to about 5 payments an hour and 20 actions per 10 minutes per network; `npm run demo` has no limit.
@@ -17,7 +18,7 @@ The shared demo account is limited to about 5 payments an hour and 20 actions pe
 A Stellar address is just a string. When a "we changed our wallet" email arrives (business email compromise), the payer has no way
 to see who owns the new address. The FBI counted 24,768 such complaints and $3.05 billion in losses in 2025, across all payment types
 ([IC3 2025 report](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)). Banks solved this with Confirmation of Payee (UK) and verification of payee (EU Regulation
-2024/886, Art. 5c). Stablecoin payments have no standard equivalent. Drawee is that check, enforced by a Soroban contract, with identity
+2024/886, Art. 5c). Stablecoin payments to companies have no standard equivalent ([what about Mastercard Crypto Credential?](#faq)). Drawee is that check, enforced by a Soroban contract, with identity
 taken from the public LEI register (GLEIF).
 
 **We measured the gap on Stellar mainnet.** The only identity an account carries is its `home_domain`. Of 1,178 distinct accounts that
@@ -41,12 +42,12 @@ company, Osprey Shipping, only as one concrete example; nothing in the contract 
 |---|---|
 | Working product | `npm run demo` prints a testnet link per step; the [live app](https://drawee-weld.vercel.app) needs no wallet; [transactions](#proof-on-testnet), all 22 in [PROOF.md](PROOF.md) |
 | Innovation | An LEI bound to a Stellar address by contract, with a public change delay, a freeze on a second claim, and automatic lapse. It also works for contract (C...) addresses, which `stellar.toml` cannot identify: [how it works](#how-it-works), [`lib.rs`](sc/contracts/registry/src/lib.rs) |
-| Market fit | The problem, its size, our mainnet measurement (`npm --prefix be run measure`) and the users above; the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
+| Market fit | The problem, its size, our mainnet measurement (`npm --prefix be run measure`) and the users above; how a [wallet adds the check](#add-the-check-to-a-wallet-or-payout-tool); the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
 | Code quality | A registry contract with 19 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), a small example treasury with 5, [CI](.github/workflows/ci.yml) (contract tests and wasm build, the evidence and rate-limit tests, the web build), and [what is not done](#what-is-not-done-and-what-is-simulated) |
 
 ## How to run
 
-Node 22.18+ (it runs the TypeScript in `be/` directly).
+Node 22.12+ (it runs the TypeScript in `be/` directly).
 
 ```sh
 npm run demo     # every rule, live on testnet, prints a stellar.expert link per step. Needs no keys. About 2-3 minutes.
@@ -94,7 +95,7 @@ Refusals for missing signatures (8, 9) are sent, so they have a failed transacti
 sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 19 unit tests in src/test.rs
       Example contract account for a payee: sc/contracts/treasury/src/lib.rs, 5 unit tests
 be/   verifier (verify.ts), demo script (demo.ts), mainnet measurement (measure.ts), real GLEIF records (data/gleif/*.json)
-fe/   Next.js app: landing, /app (paste an address, then pay), "Try to break it" attacks (server keys in fe/.env.local)
+fe/   Next.js app: landing, /app (paste an address or an LEI, then pay), "Try to break it" attacks (server keys in fe/.env.local)
 ```
 
 The registry binds one LEI to one payout address:
@@ -121,6 +122,25 @@ site's `stellar.toml` lists the payout address. The certificate authority must v
 ([EV Guidelines](https://cabforum.org/working-groups/server/extended-validation/documents/CA-Browser-Forum-EV-Guidelines-2.0.4.pdf), 3.2.2.8).
 PayPal, DBS, Barclays and DigiCert pass the four identity checks today; the full pass is covered by `be/evidence.test.ts`. It proves control
 of the site, not a board decision, and does not check certificate revocation.
+
+## Add the check to a wallet or payout tool
+
+Before sending, ask the registry who is behind the address. It is a free read: no key, no fee, no server of ours.
+
+```js
+import { contract } from "@stellar/stellar-sdk";
+
+const drawee = await contract.Client.from({
+  contractId: "CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY",
+  networkPassphrase: "Test SDF Network ; September 2015",
+  rpcUrl: "https://soroban-testnet.stellar.org",
+});
+const address = "GB3SODHFOHR6RA5GZA6H5WEFQFTYMWDB3SQOES7IYZCVZ7643LMWTN7E";
+const { result } = await drawee.resolve({ address });
+console.log(result ? `${result.record.legal_name}: ${result.status.tag}` : "Not registered"); // OSPREY SHIPPING LIMITED: Verified
+```
+
+The status is `Verified`, `Lapsed` or `Frozen`. To look up a company instead, call `drawee.get({ lei })`; to pay it, `pay(from, lei, amount)`.
 
 ## Proof on testnet
 
@@ -162,6 +182,11 @@ Windows (job `wasm-hash`) and fails if either contract differs from the deployed
 
 - **Testnet only.** The CLI demo pays with its own DEMO token; the web app uses Circle's testnet USDC.
 - **The demo addresses are this project's keys**, not the companies'. The contract trusts the verifier on who is behind an address.
+- **Drawee cannot stop an ordinary transfer.** It protects payments made with `pay(lei)` and warns in apps that call `resolve`. Someone who
+  pastes the new address into another wallet gets no warning.
+- **No invoice number on the payment.** [Soroban transactions cannot carry a memo](https://developers.stellar.org/docs/learn/fundamentals/contract-development/contract-interactions/stellar-transaction),
+  so a payment is matched by its hash or the `Paid` event (LEI, payer, payee, amount). Next version: a muxed payout address, so each invoice has its own ID.
+- **One payout address per company, and one token (USDC) per registry.**
 - **One verifier**, with a key fixed at deploy and no contract upgrade. Production needs a quorum of independent verifiers.
 - **A hostile first owner can stall a correction.** A second claim freezes payments, but the old address can still cancel the change, and
   lifting the freeze pays that address again until the change is final. Next version: stay frozen until then, with a quorum able to overrule.
@@ -179,11 +204,20 @@ role are verified. If a wrong address does get bound first, the real company's c
 payments stop. This version can keep the LEI frozen, but cannot force it over to the real company if the wrong owner keeps cancelling
 ([limits](#what-is-not-done-and-what-is-simulated)).
 
+**What if a scammer registers a company with a similar name?** They can get their own LEI, and once a verifier binds it Drawee shows it as
+Verified, because it is a real company. So take the LEI from your contract or purchase order, not from the email, and pay by that LEI. The
+app shows the legal name and the national registration number; it does not judge whether two names look alike.
+
 **Why LEI and not only `stellar.toml`?** On its own, a toml file is written by the address owner, has no history, and a contract address (C...)
 cannot have a home domain. An LEI is issued by an accredited issuer, has a renewal date, and links to the national registration number.
 
 **Can a company be paid at a contract address?** Yes, and nothing in the registry is special for it. The demo treasury
 ([`treasury/src/lib.rs`](sc/contracts/treasury/src/lib.rs)) needs two officers to sign, so one stolen key cannot bind it or move its payout.
+
+**How is this different from Mastercard Crypto Credential?**
+[Announced for Stellar in October 2024](https://stellar.org/press/stellar-joins-the-mastercard-crypto-credential-ecosystem-to-unlock-verified-interactions-across-public-blockchain-networks),
+it starts with remittances and person-to-person transfers between users of participating wallets. Drawee is for paying companies: the name
+comes from the public LEI register, any wallet can read the binding from the contract for free, and a change of address waits in public.
 
 **How is this different from payeecheck?** payeecheck builds an off-chain directory from `stellar.toml`. Drawee keeps the binding,
 the change delay and the freeze in a Soroban contract, with the legal identity from GLEIF.
@@ -192,8 +226,11 @@ the change delay and the freeze in a Soroban contract, with the legal identity f
 known attackers. A "we changed our wallet" email can bring a fresh address that matches neither. Drawee answers a different question:
 which legal company is bound to this address.
 
-**LEI coverage is small.** It is a global starting point that already carries national registration numbers; national registries can
-plug in as more verifiers where their data is open.
+**Do enough companies have an LEI?** Not everywhere yet: about 2.03 million are active worldwide, and 1,053 in Indonesia (GLEIF API, 24 Dec
+2026). It is already the company identifier EU law names for crypto transfers: under
+[Regulation (EU) 2023/1113](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32023R1113), Art. 14(2)(d), the payer's provider
+passes on the payee's LEI when the payer gives one and the message has a field for it. So the first users are likely businesses paying
+companies that already hold an LEI. National registries can plug in as more verifiers where their data is open.
 
 **Is this KYC?** No. It matches public company data to an address, the way bank payee checks match a name to an account.
 

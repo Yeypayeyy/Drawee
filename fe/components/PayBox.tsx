@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { contract, rpc } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { Cheque, type ChequeState } from "@/components/Cheque";
-import { CONTRACT_ID, PASSPHRASE, RPC_URL, payError, short, toUnits, type View } from "@/lib/drawee";
+import { CONTRACT_ID, PASSPHRASE, RPC_URL, isLei, payError, short, toUnits, type View } from "@/lib/drawee";
 import { onPhone, varialApp } from "@/lib/varial-mobile";
 
 type Result = { hash?: string; refused?: string; error?: string };
@@ -24,9 +24,9 @@ async function varialExtension() {
   return { address, signTransaction: (xdr: string, opts?: object) => signTransaction(xdr, { ...opts, address }) };
 }
 
-/** The cheque for one address, and paying it by LEI: the contract looks up the bound address itself.
+/** The cheque for one address or LEI (`query`), and paying it by LEI: the contract looks up the bound address itself.
  *  `view` is undefined while the contract is still answering. `show` brings the cheque into view once it has. */
-export function PayBox({ address, view, show }: { address: string; view: View | null | undefined; show: boolean }) {
+export function PayBox({ query, view, show }: { query: string; view: View | null | undefined; show: boolean }) {
   const [amount, setAmount] = useState("0.1");
   const [busy, setBusy] = useState("");
   const [res, setRes] = useState<Result | null>(null);
@@ -84,8 +84,8 @@ export function PayBox({ address, view, show }: { address: string; view: View | 
       <div ref={cheque} className="scroll-mb-6 scroll-mt-20">
         <Cheque
           state={chequeState(view)}
-          payee={view?.legalName ?? address}
-          lei={view?.lei}
+          payee={view?.legalName ?? query}
+          lei={view?.lei ?? (isLei(query) ? query : undefined)}
           amount={amount}
           // A new amount is a new cheque: the paid one goes away.
           setAmount={payable && !busy ? (a) => (setAmount(a), setRes(null)) : undefined}
@@ -94,7 +94,9 @@ export function PayBox({ address, view, show }: { address: string; view: View | 
       </div>
       {view === null && (
         <p className="mt-6 text-lg text-danger">
-          {short(address, 4, 4)} is not in the registry, so Drawee cannot tell you whose it is. Confirm it with the company
+          {isLei(query)
+            ? "No address is registered for this LEI, so Drawee cannot tell you where to pay this company. Confirm the address with it"
+            : `${short(query, 4, 4)} is not in the registry, so Drawee cannot tell you whose it is. Confirm it with the company`}{" "}
           another way before you pay.
         </p>
       )}
