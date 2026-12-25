@@ -1,23 +1,28 @@
 # Drawee
 
-**Check the company, not the address.** Before you pay a company in USDC on Stellar, whether a $5 subscription or a $50,000
-invoice, Drawee shows the verified legal company behind the address, and that address cannot be swapped quietly.
+**"We changed our wallet, please pay here."** The email looks real. The address is a scammer's. With Drawee, a finance team pays the
+company, not the address: a Soroban contract sends the USDC only to the address bound to that company's legal ID (its LEI), and that
+address cannot be swapped quietly.
 
 **Live app (testnet, no wallet or keys needed):** https://drawee-weld.vercel.app
 
+![The app: the address from the email is not registered, so there is no pay button](docs/app.png)
+
 **Try it in a minute**
 
-1. Open [/app](https://drawee-weld.vercel.app/app). An email asks you to pay a vendor at a new address. Press "Check this address": it is
+1. Open [/app](https://drawee-weld.vercel.app/app). An email asks you to pay a vendor at a new address. Press "Use this address", then "Check": it is
    "Not registered" and there is no pay button.
-2. Press "Check the LEI from your contract". It names OSPREY SHIPPING LIMITED. Press "Pay from the demo account": 0.1 testnet USDC goes to
+2. Press "Use the LEI from your contract", then "Check". It names OSPREY SHIPPING LIMITED. Press "Pay from the demo account": 0.1 testnet USDC goes to
    the bound address, with a link to the transaction.
-3. Press "Swap it" to move the company's payout to the scammer's address. The transaction fails on-chain because the owner did not sign.
+3. Press "Swap the address" to move the company's payout to the scammer's address. The transaction fails on-chain because the owner did not sign.
    Three more attacks are on the [home page](https://drawee-weld.vercel.app/#break).
+4. Below the form, press "Check a list", then "Check the list". It compares a sample vendor list with the registry, line by line: 2 of 5 match, and the
+   scammer's address saved for Osprey is flagged. Paste your own list or open a CSV file.
 
 The shared demo account is limited to about 5 payments an hour and 20 actions per 10 minutes per network; `npm run demo` has no limit.
 
-A Stellar address is just a string. When a "we changed our wallet" email arrives (business email compromise), the payer has no way
-to see who owns the new address. The FBI counted 24,768 such complaints and $3.05 billion in losses in 2025, across all payment types
+A Stellar address is just a string. When such an email arrives (business email compromise), the payer has no way to see who owns the
+new address. The FBI counted 24,768 such complaints and $3.05 billion in losses in 2025, across all payment types
 ([IC3 2025 report](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)). Banks solved this with Confirmation of Payee (UK) and verification of payee (EU Regulation
 2024/886, Art. 5c). Stablecoin payments to companies have no standard equivalent ([what about Mastercard Crypto Credential?](#faq)). Drawee is that check, enforced by a Soroban contract, with identity
 taken from the public LEI register (GLEIF).
@@ -28,8 +33,8 @@ LOBSTR wallet. Only 2 were listed back by that domain's `stellar.toml`. Most rec
 what a payer can see about an address, not how many companies are missing. Rerun it with `npm --prefix be install`, then
 `npm --prefix be run measure` (no key, under a minute; it reads the latest week, so numbers will differ).
 
-**Users:** anyone who pays companies in USDC: finance staff with vendor invoices, people and teams with subscriptions, and AI agents,
-which can call `pay(lei)` instead of copying an address (no agent is included here; `be/demo.ts` makes the same call from a script). The payer needs only a wallet; the payee needs an LEI, so this is not for paying friends or
+**Users:** first, finance teams that pay vendor invoices in USDC: they check one new address, or the whole vendor list before a payment
+run. The same call works for anyone who pays companies, such as teams with subscriptions, and for AI agents, which can call `pay(lei)` instead of copying an address (no agent is included here; `be/demo.ts` makes the same call from a script). The payer needs only a wallet; the payee needs an LEI, so this is not for paying friends or
 shops without one.
 
 **Any amount, any industry.** The contract sets no minimum, and payments are never delayed: only a change of payout address waits. The payee can be any company with an LEI: a factory, an agency, a software vendor. The demo uses a shipping
@@ -60,8 +65,8 @@ More checks, none of which need keys (after `npm --prefix be install` and `npm -
 
 ```sh
 npm --prefix be run health         # is the live demo up? CI runs it daily (.github/workflows/daily.yml)
-npm --prefix fe test               # LEI check digits, USDC amounts, rate limit
-npm --prefix fe run test:phone     # nothing is cut off at 320 and 390 px. Needs Chrome and the app running (npm --prefix fe run build, then start)
+npm --prefix fe test               # LEI check digits, USDC amounts, rate limit, vendor lists
+npm --prefix fe run test:phone     # nothing is cut off at 320, 360 and 390 px. Needs Chrome and the app running (npm --prefix fe run build, then start)
 npm --prefix fe run test:buttons   # plays the /app story and all four attacks on the live site, as a laptop and as a phone. Needs Chrome
 ```
 
@@ -106,7 +111,7 @@ sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 19 uni
       Example contract account for a payee: sc/contracts/treasury/src/lib.rs, 5 unit tests
 be/   verifier (verify.ts), demo script (demo.ts), mainnet measurement (measure.ts), real GLEIF records (data/gleif/*.json),
       the two deployed contracts (wasm/)
-fe/   Next.js app: landing, /app (paste an address or an LEI, then pay), "Try to break it" attacks (server keys in fe/.env.local)
+fe/   Next.js app: landing, /app (check an address or an LEI, pay, check a vendor list), "Try to break it" attacks (server keys in fe/.env.local)
 ```
 
 The registry binds one LEI to one payout address:
@@ -205,7 +210,7 @@ Windows (job `wasm-hash`) and fails if either contract differs from the deployed
 - **The domain evidence check is optional.** `bind` does not require it, and we found no company that passes all five checks today.
 - **The treasury contract is an example**: fixed officers, no key rotation or recovery.
 - **The change delay is 300 s here** so the demo can show it; production would use 72 h.
-- **Not built:** national registries (Indonesia's sit behind a CAPTCHA or login), fuzzy name matching, owner alerts, mainnet.
+- **Not built:** national registries (Indonesia's sit behind a CAPTCHA or login), fuzzy name matching (the vendor list only flags a name whose words are not in the registered one), owner alerts, mainnet.
 
 ## FAQ
 
