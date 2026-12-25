@@ -6,6 +6,8 @@ address cannot be swapped quietly.
 
 **Live app (testnet, no wallet or keys needed):** https://drawee-weld.vercel.app
 
+**Demo video (94 seconds):** https://youtu.be/cyxuP0ZLVZA
+
 ![The app: the address from the email is not registered, so there is no pay button](docs/app.png)
 
 **Try it in a minute**
