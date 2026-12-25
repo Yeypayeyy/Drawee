@@ -16,8 +16,10 @@ const cutOff = () =>
     .filter((el) => {
       const r = el.getBoundingClientRect();
       const outside = r.width > 1 && r.height > 1 && (r.left < -1 || r.right > innerWidth + 1);
+      const card = el.closest("[aria-live=polite]")?.getBoundingClientRect(); // The coloured answer.
+      const leaves = card && r.right > card.right + 1;
       const spills = el.matches("p,h1,h2,h3,dd") && el.scrollWidth > el.clientWidth + 1;
-      return outside || spills;
+      return outside || leaves || spills;
     })
     .map((el) => `<${el.tagName.toLowerCase()}> ${(el.textContent || el.id).trim().slice(0, 60)}`);
 
@@ -30,7 +32,7 @@ const CHECKS = {
   "a treasury contract": [DEMO.treasury.address, "Verified"],
 };
 
-for (const width of [320, 390])
+for (const width of [320, 360, 390])
   describe(`${width}px`, { concurrency: 4 }, () => {
     const phone = { ...PHONE, viewport: { width, height: 740 } };
 
@@ -48,12 +50,25 @@ for (const width of [320, 390])
       await page.close();
     });
 
+    test("/app: the sample vendor list", async () => {
+      const page = await browser.newPage(phone);
+      await page.goto(`${SITE}/app`);
+      await page.click("text=Check a list");
+      await page.click("text=Check the list");
+      await page.getByText("2 of 5 match the registry.").waitFor();
+      const text = await page.locator("main ul").innerText();
+      for (const label of ["Different address", "Match", "Not renewed", "Not registered"]) assert.ok(text.includes(label), label);
+      assert.deepEqual(await page.evaluate(cutOff), []);
+      await page.close();
+    });
+
     // Reads the live contract, like the app does, so this needs Stellar testnet.
     for (const [what, [query, status]] of Object.entries(CHECKS))
       test(`/app: ${what}`, async () => {
         const page = await browser.newPage(phone);
         await page.goto(`${SITE}/app`);
         await page.fill("#addr", query);
+        if (query.length === 20) assert.ok(await page.$eval("#addr", (el) => el.scrollWidth <= el.clientWidth), "the field must show the whole LEI");
         await page.waitForTimeout(500);
         assert.equal(await page.getAttribute("#addr", "data-check"), null, "nothing may be looked up before Check is pressed");
         await page.click("form button[type=submit]");
