@@ -41,12 +41,22 @@ for (const width of [320, 390])
       await page.close();
     });
 
+    test("/app: before any check", async () => {
+      const page = await browser.newPage(phone);
+      await page.goto(`${SITE}/app`);
+      assert.deepEqual(await page.evaluate(cutOff), []);
+      await page.close();
+    });
+
     // Reads the live contract, like the app does, so this needs Stellar testnet.
     for (const [what, [query, status]] of Object.entries(CHECKS))
       test(`/app: ${what}`, async () => {
         const page = await browser.newPage(phone);
         await page.goto(`${SITE}/app`);
         await page.fill("#addr", query);
+        await page.waitForTimeout(500);
+        assert.equal(await page.getAttribute("#addr", "data-check"), null, "nothing may be looked up before Check is pressed");
+        await page.click("form button[type=submit]");
         await page.waitForSelector(`#addr[data-check=${status}]`);
         assert.deepEqual(await page.evaluate(cutOff), []);
         await page.close();

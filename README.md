@@ -7,11 +7,12 @@ invoice, Drawee shows the verified legal company behind the address, and that ad
 
 **Try it in a minute**
 
-1. Open [/app](https://drawee-weld.vercel.app/app) and click "The one from the email". The cheque is stamped "Not registered" and there is no pay button.
-2. Click "The vendor's address". It names OSPREY SHIPPING LIMITED. Press "Pay from the demo account": 0.1 testnet USDC goes to the bound
-   address, with a link to the transaction.
-   Pasting the company's LEI, `648800H9FY4X3GLNAR55`, works too.
-3. On the [home page](https://drawee-weld.vercel.app/#break), under "Try to break it", press "Swap it". The attacker's transaction fails on-chain because the owner did not sign.
+1. Open [/app](https://drawee-weld.vercel.app/app). An email asks you to pay a vendor at a new address. Press "Check this address": it is
+   "Not registered" and there is no pay button.
+2. Press "Check the LEI from your contract". It names OSPREY SHIPPING LIMITED. Press "Pay from the demo account": 0.1 testnet USDC goes to
+   the bound address, with a link to the transaction.
+3. Press "Swap it" to move the company's payout to the scammer's address. The transaction fails on-chain because the owner did not sign.
+   Three more attacks are on the [home page](https://drawee-weld.vercel.app/#break).
 
 The shared demo account is limited to about 5 payments an hour and 20 actions per 10 minutes per network; `npm run demo` has no limit.
 
@@ -61,7 +62,7 @@ More checks, none of which need keys (after `npm --prefix be install` and `npm -
 npm --prefix be run health         # is the live demo up? CI runs it daily (.github/workflows/daily.yml)
 npm --prefix fe test               # LEI check digits, USDC amounts, rate limit
 npm --prefix fe run test:phone     # nothing is cut off at 320 and 390 px. Needs Chrome and the app running (npm --prefix fe run build, then start)
-npm --prefix fe run test:buttons   # presses pay and all four attacks on the live site, as a laptop and as a phone. Needs Chrome
+npm --prefix fe run test:buttons   # plays the /app story and all four attacks on the live site, as a laptop and as a phone. Needs Chrome
 ```
 
 In a fresh clone the web app checks addresses and pays from your own wallet. The "Try to break it" attacks and the demo account need

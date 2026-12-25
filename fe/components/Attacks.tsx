@@ -8,7 +8,7 @@ import { DEMO } from "@/lib/demo";
 // contract; when the contract refuses, the red line is struck out, the stamp lands and the answer prints below.
 // Below xl there is no bench: the record opens inside the picked attack, right under its button.
 
-type Answer = { hash?: string; refused?: string; result?: string; error?: string };
+export type Answer = { hash?: string; refused?: string; result?: string; error?: string };
 type Field = "payout" | "renewal";
 
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -68,14 +68,24 @@ const ATTACKS: {
 ];
 
 /** The registry stopped the attack. A refusal by the USDC token (empty demo balance) proves nothing, so it does not count. */
-const stopped = (a?: Answer) => (a?.result === "Frozen" ? "Frozen" : a?.refused && !a.refused.startsWith("USDC token") ? "Refused" : null);
+export const stopped = (a?: Answer) => (a?.result === "Frozen" ? "Frozen" : a?.refused && !a.refused.startsWith("USDC token") ? "Refused" : null);
 
-const says = (a: Answer) => {
+export const says = (a: Answer) => {
   if (a.error) return a.error;
   if (a.result === "Frozen") return "LEI frozen. The bound address was not overwritten.";
   if (a.refused) return a.refused.startsWith("#") ? `Error ${a.refused}` : a.refused[0].toUpperCase() + a.refused.slice(1);
   return `Accepted: ${a.result ?? "no reason given"}`;
 };
+
+/** Runs one attack on the live contract, with the demo keys on the server. */
+export async function send(action: string): Promise<Answer> {
+  try {
+    const r = await fetch("/api/demo", { method: "POST", body: JSON.stringify({ action }) });
+    return await r.json();
+  } catch (e) {
+    return { error: String(e) };
+  }
+}
 
 export function Attacks() {
   const [picked, setPicked] = useState(0);
@@ -126,13 +136,7 @@ export function Attacks() {
   async function run(action: string, address: string) {
     setBusy(action);
     setAnswers(({ [action]: _, ...rest }) => rest);
-    let a: Answer;
-    try {
-      const r = await fetch("/api/demo", { method: "POST", body: JSON.stringify({ action }) });
-      a = await r.json();
-    } catch (e) {
-      a = { error: String(e) };
-    }
+    const a = await send(action);
     await read(address); // The stamp lands on what the contract holds after the attack.
     setAnswers((s) => ({ ...s, [action]: a }));
     setBusy("");

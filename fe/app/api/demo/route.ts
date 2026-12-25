@@ -73,6 +73,21 @@ async function submitUnsigned(tx: contract.AssembledTransaction<unknown>, kp: Ke
   return { hash: r.hash, onChain: done.status };
 }
 
+/** The account each action sends from. `lapsed` sends nothing. */
+const SENDER: Record<string, string> = { pay: "payer", swap: "attacker", claim: "verifier", finalize: "verifier" };
+const lines = new Map<string, Promise<unknown>>();
+/**
+ * One transaction at a time per shared account. Two sent together carry the same sequence number: the network answers
+ * PENDING to both, then silently drops one, and that visitor waits half a minute for an error.
+ * ponytail: a line per server instance, like the limits above. Two instances can still clash; "Try again" works then.
+ */
+function inLine<T>(account: string | undefined, run: () => Promise<T>): Promise<T> {
+  if (!account) return run();
+  const mine = (lines.get(account) ?? Promise.resolve()).then(run);
+  lines.set(account, mine.catch(() => {})); // One failed action must not stop the ones behind it.
+  return mine;
+}
+
 type Body = { action: string; lei?: string; amount?: string };
 const unexpected = () => Response.json({ error: "Expected a refusal but the contract accepted it" }, { status: 500 });
 
@@ -111,7 +126,7 @@ async function claim() {
   // ponytail: best effort, and only this instance's claims are counted. If it is lost, the next claim lifts the freeze first.
   after(async () => {
     await new Promise((r) => setTimeout(r, SHOW_FREEZE_MS));
-    if (mine === lastClaim) await liftFreeze(lei).catch(logLift);
+    if (mine === lastClaim) await inLine("verifier", () => liftFreeze(lei)).catch(logLift);
   });
   return Response.json({ ...s, result: (s.result as { tag: string }).tag });
 }
@@ -177,7 +192,7 @@ export async function POST(req: Request) {
   const run = ACTIONS.get(body?.action ?? "");
   if (!body || !run) return Response.json({ error: "Unknown action" }, { status: 400 });
   try {
-    return tooMany(req, body.action) ?? (await run(body));
+    return tooMany(req, body.action) ?? (await inLine(SENDER[body.action], () => run(body)));
   } catch (e) {
     return failed(body.action, e);
   }

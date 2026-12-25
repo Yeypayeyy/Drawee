@@ -1,7 +1,7 @@
 // Demo bindings on testnet. The addresses are the team's demo keys, not addresses owned by these companies.
 // The server looks the LEI up from the address, so the chain stays the source of truth for names and LEIs.
 export const DEMO = {
-  vendor: { name: "Osprey Shipping Limited", address: "GB3SODHFOHR6RA5GZA6H5WEFQFTYMWDB3SQOES7IYZCVZ7643LMWTN7E" },
+  vendor: { name: "Osprey Shipping Limited", lei: "648800H9FY4X3GLNAR55", address: "GB3SODHFOHR6RA5GZA6H5WEFQFTYMWDB3SQOES7IYZCVZ7643LMWTN7E" },
   claimed: { name: "PT Gedung Konstruksi Indonesia", address: "GA4SUW3NDSHTNNLC4JT4M7AER3KXD7KIKHMC4M72YNZV3V43C4KEEL6O" },
   // GLEIF renewal due 21 Dec 2026; bound while ISSUED. Spares if it renews: ETMABOUTIQUE LTD
   // GAZIWOBDDECO2XCA2CAAJ7FA2WEADNY52D4GWQ2PCU3W2XRGFNG5SKPY, SPACE RACE PROJECT LIMITED GAIKFDSQSERLIPCMQAJCR2FCRMOUMK7EQZOVFEPYBP3NKSOH227MY2XF.

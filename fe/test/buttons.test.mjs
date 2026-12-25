@@ -18,12 +18,21 @@ before(async () => (browser = await launch()));
 after(() => browser?.close());
 
 for (const [device, options] of Object.entries({ laptop: LAPTOP, phone: PHONE })) {
-  test(`${device}: pay from the demo account`, async () => {
+  test(`${device}: the scam email, from first check to the refused swap`, async () => {
     const page = await browser.newPage(options);
     await page.goto(`${SITE}/app`);
+    await page.click("text=Check this address");
+    await page.waitForSelector("#addr[data-check=Unknown]");
+    assert.equal(await page.locator("button", { hasText: /^Pay / }).count(), 0, "a scam address must not be payable");
+    await page.click("text=Check the LEI from your contract");
+    await page.waitForSelector("#addr[data-check=Verified]");
     await page.click("text=Pay from the demo account");
     const tx = await page.locator("a", { hasText: /^tx / }).getAttribute("href", { timeout: 60_000 });
     console.log(device, "paid:", tx);
+    await page.click("text=Swap it");
+    const said = page.locator("main [role=status] p, main p[role=status]", { hasText: "Owner did not sign" });
+    await said.waitFor({ timeout: 60_000 });
+    console.log(device, "swap:", await said.locator("a", { hasText: /^tx / }).getAttribute("href"));
     await page.close();
   });
 
