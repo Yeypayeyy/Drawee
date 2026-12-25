@@ -22,7 +22,7 @@ export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;
 /** The registry the web app uses (real Circle testnet USDC). */
 export const SHARED_CONTRACT = process.env.DRAWEE_CONTRACT ?? "CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY";
-/** sha256 of sc/target/wasm32v1-none/release/drawee_registry.wasm, as built by `stellar contract build`. */
+/** sha256 of wasm/drawee_registry.wasm, as built by `stellar contract build` on Windows (CI rebuilds and compares). */
 export const WASM_HASH = "9a834e5e40565d5eb859b85b048483dd290a3b45a2ba953e06becf816ebbf32d";
 /** Same for sc/contracts/treasury: a company account (C...) where every officer must sign. */
 export const TREASURY_WASM_HASH = "08a8b9cecffc1851f52d1e1d69be2e8e118d3bcdd3059ffbf10219920791ed8e";

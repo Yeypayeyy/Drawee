@@ -1,1 +1,2 @@
 be/data/gleif/*.json -text
+*.wasm binary

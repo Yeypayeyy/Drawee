@@ -4,7 +4,7 @@
 // same wasm as the shared one (WASM_HASH), and issues a DEMO token in place of USDC so payments work
 // without the Circle faucet. The GLEIF records are real, from data/gleif (fetched from api.gleif.org when missing).
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import {
   Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, contract, rpc, type Transaction,
 } from "@stellar/stellar-sdk";
@@ -51,16 +51,14 @@ async function submit(tx: Transaction, ...signers: Keypair[]) {
 const builder = async (source: Keypair) =>
   new TransactionBuilder(await server.getAccount(source.publicKey()), { fee: BASE_FEE, networkPassphrase: PASSPHRASE }).setTimeout(60);
 
-/** Each wasm is installed on testnet once; a testnet reset wipes it, so upload the local build then. */
+/** Each wasm is installed on testnet once; a testnet reset wipes it, so upload the copy in be/wasm then. */
 async function ensureWasm(funder: Keypair, name: "registry" | "treasury", hash: string) {
   try {
     await server.getContractWasmByHash(hash, "hex");
     return;
   } catch {}
-  const path = new URL(`../sc/target/wasm32v1-none/release/drawee_${name}.wasm`, import.meta.url);
-  if (!existsSync(path)) throw new Error(`The ${name} wasm is not on testnet. Build it first: cd sc && stellar contract build`);
-  const wasm = readFileSync(path);
-  if (createHash("sha256").update(wasm).digest("hex") !== hash) throw new Error(`Local ${name} wasm differs from its hash in be/chain.ts`);
+  const wasm = readFileSync(new URL(`wasm/drawee_${name}.wasm`, import.meta.url));
+  if (createHash("sha256").update(wasm).digest("hex") !== hash) throw new Error(`be/wasm/drawee_${name}.wasm differs from its hash in be/chain.ts`);
   const tx = await server.prepareTransaction((await builder(funder)).addOperation(Operation.uploadContractWasm({ wasm })).build());
   console.log(`  (${name} wasm uploaded: ${txUrl(await submit(tx, funder))})`);
 }
