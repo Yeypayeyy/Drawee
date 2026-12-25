@@ -297,7 +297,7 @@ export function Rules() {
                 Even a signed change waits.
               </h3>
               <p className="mt-3 text-xl text-ink-2 max-lg:hidden">
-                A stolen key can sign. It still cannot be paid tomorrow.
+                With both signatures, the new address still gets nothing until the wait is over.
               </p>
               <div className="mt-4 grid items-stretch gap-6 *:max-lg:col-start-1 *:max-lg:row-start-1 lg:mt-10 lg:flex">
                 <Glass

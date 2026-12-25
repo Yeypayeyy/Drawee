@@ -212,6 +212,9 @@ Windows (job `wasm-hash`) and fails if either contract differs from the deployed
   it can stop them, by recording a status other than ISSUED or by signing a second claim. Production needs a quorum of independent verifiers.
 - **A hostile first owner can stall a correction.** A second claim freezes payments, but the old address can still cancel the change, and
   lifting the freeze pays that address again until the change is final. Next version: stay frozen until then, with a quorum able to overrule.
+- **A stolen payout key is a stolen wallet.** Payments keep going to that address until the verifier freezes the company, and the thief can also
+  cancel the owner's move. The delay guards against a new address, not against losing the current one. A contract account with several signers,
+  like the example treasury, lowers that risk.
 - **The domain evidence check is optional.** `bind` does not require it, and we found no company that passes all five checks today.
 - **The treasury contract is an example**: fixed officers, no key rotation or recovery.
 - **The change delay is 300 s here** so the demo can show it; production would use 72 h.
