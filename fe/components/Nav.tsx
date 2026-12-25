@@ -51,7 +51,7 @@ export function Nav() {
           ))}
         </div>
         <div className="flex items-center gap-5 text-sm">
-          <a href={REPO_URL} className={`text-ink-2 decoration-2 underline-offset-8 hover:text-ink hover:underline ${inApp ? "" : "hidden sm:block"}`}>
+          <a href={REPO_URL} className={`py-3 text-ink-2 decoration-2 underline-offset-8 hover:text-ink hover:underline ${inApp ? "" : "hidden sm:block"}`}>
             GitHub
           </a>
           {!inApp && (

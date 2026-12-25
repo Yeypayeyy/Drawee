@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { StrKey } from "@stellar/stellar-sdk";
 import { says, send, stopped, type Answer } from "@/components/Attacks";
-import { PayBox } from "@/components/PayBox";
-import { getLei, isLei, resolve, short, txUrl, type View } from "@/lib/drawee";
+import { Icon } from "@/components/Icon";
+import { PayBox, TxLink } from "@/components/PayBox";
+import { getLei, isLei, resolve, short, type View } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 
 const valid = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
@@ -14,7 +15,21 @@ const EXAMPLES = [
   ["A company treasury", DEMO.treasury.address],
 ];
 
-const CARD = "light rounded-2xl bg-[var(--sheet)] text-ink shadow-[0_18px_40px_rgb(0_0_0/0.35)]";
+const CARD = "rounded-3xl bg-white p-5 sm:rounded-[1.75rem] sm:p-6";
+
+/** The top of a document on the desk: what it is, and whose. */
+const Head = ({ icon, title, from }: { icon: "mail" | "file-text"; title: string; from: string }) => (
+  <div className="flex items-center gap-3">
+    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-(--grey)">
+      <Icon name={icon} />
+    </span>
+    <div className="min-w-0">
+      <h2 className="text-[1.25rem] font-semibold leading-snug tracking-tight">{title}</h2>
+      <p className="break-words text-sm text-ink-3">{from}</p>
+    </div>
+  </div>
+);
+const CODE = "mt-4 break-all rounded-2xl bg-(--grey) px-4 py-3.5 font-mono text-sm leading-relaxed";
 
 /** What a finance team has on the desk (the email, the contract) next to the form: an address or an LEI, the company the
  *  registry has for it, an amount, pay. */
@@ -43,51 +58,56 @@ export function Resolve() {
   }, [a, lei, ok, asked]);
 
   const form = useRef<HTMLDivElement>(null);
-  const check = (v: string) => {
-    // Below 1024 px the form sits under the two documents, so the answer would land off screen.
+  const submit = useRef<HTMLButtonElement>(null);
+  const waiting = !!draft.trim() && !address; // Something is in the field, and Check has not been pressed for it.
+  /** Puts an address or LEI in the field, and the focus on Check. Nothing is looked up yet. */
+  const fill = (v: string) => {
+    setDraft(v);
+    setAddress(""); // The last answer was about another address.
+    requestAnimationFrame(() => submit.current?.focus({ preventScroll: true })); // It is disabled until the field has a value.
+    // Below 1024 px the form sits under the two documents, off screen.
     if (innerWidth < 1024)
       form.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    setDraft(v);
-    setAddress(v);
-    setAsked((n) => n + 1);
   };
   const problem = error || (a && !ok && "That is not a Stellar address (G… or C…, 56 characters) or a valid LEI (20 characters). Check for a typo.");
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div className="grid gap-5">
-        <section className={`${CARD} p-5`}>
-          <h2 className="font-semibold">Email: our wallet has changed</h2>
-          <p className="break-words text-sm text-ink-3">accounts@osprey-shiping.co</p>
-          <p className="mt-3 text-sm leading-relaxed text-ink-2">Hi, please pay our open invoice to our new address:</p>
-          <p className={`mt-1.5 break-all font-mono text-[13px] ${view === null && a === DEMO.attacker ? "text-danger line-through" : ""}`}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,43fr)_minmax(0,63fr)] lg:gap-5">
+      <div className="grid content-start gap-4 lg:gap-5">
+        <section className={CARD}>
+          <Head icon="mail" title="Our wallet has changed" from="accounts@osprey-shiping.co" />
+          <p className="mt-4 text-ink-2">Hi, please pay our open invoice to our new address:</p>
+          <p className={`${CODE} ${view === null && a === DEMO.attacker ? "text-danger" : ""}`}>
             {DEMO.attacker}
           </p>
-          <button className="btn btn-ink mt-4" onClick={() => check(DEMO.attacker)}>
-            Check this address
+          {/* One dark button at a time: it is always the next step. */}
+          <button className={`btn mt-4 w-full ${asked || draft ? "btn-line" : "btn-ink"}`} onClick={() => fill(DEMO.attacker)}>
+            Use this address
           </button>
         </section>
-        <section className={`${CARD} p-5`}>
-          <h2 className="font-semibold">Your contract with Osprey Shipping Limited</h2>
-          <p className="mt-3 text-sm leading-relaxed text-ink-2">Company LEI, the ID a company holds in the global GLEIF register:</p>
-          <p className="mt-1.5 font-mono text-[13px]">{DEMO.vendor.lei}</p>
-          <button className="btn btn-line mt-4" onClick={() => check(DEMO.vendor.lei)}>
-            Check this LEI
+        <section className={CARD}>
+          <Head icon="file-text" title="Your contract" from={DEMO.vendor.name} />
+          <p className="mt-4 text-ink-2">Company LEI, its ID in the global GLEIF register:</p>
+          <p className={CODE}>{DEMO.vendor.lei}</p>
+          <button className="btn btn-line mt-4 w-full" onClick={() => fill(DEMO.vendor.lei)}>
+            Use this LEI
           </button>
         </section>
       </div>
-      <div ref={form} className={`${CARD} scroll-mt-20 p-5 sm:p-7`}>
+      <div ref={form} className={`${CARD} flex scroll-mt-20 flex-col`}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             (document.activeElement as HTMLElement | null)?.blur(); // Closes the phone keyboard, which would cover the answer.
-            check(draft);
+            setAddress(draft);
+            setAsked((n) => n + 1);
           }}
         >
-          <label className="block text-sm font-semibold" htmlFor="addr">
+          <label className="block font-semibold" htmlFor="addr">
             Address or company LEI
           </label>
-          <div className="mt-2 flex gap-2">
+          {/* On narrow phones Check drops below, so a whole LEI stays readable in the field. */}
+          <div className="mt-2.5 flex flex-wrap gap-2.5">
             <input
               id="addr"
               data-check={view === undefined ? undefined : (view?.status ?? "Unknown")}
@@ -99,29 +119,29 @@ export function Resolve() {
               aria-invalid={!!problem}
               spellCheck={false}
               autoComplete="off"
-              placeholder="G…, C… or 20-character LEI"
-              className="min-w-0 flex-1 rounded-lg border border-ink/30 bg-white px-4 py-3 font-mono text-base outline-none focus:border-primary aria-invalid:border-danger md:text-sm"
+              placeholder="G…, C… or LEI"
+              className="h-12 min-w-56 flex-[99] rounded-2xl border border-(--field) bg-white px-3 font-mono sm:px-4 text-base outline-none focus:border-primary aria-invalid:border-danger md:text-sm"
             />
-            <button type="submit" className="btn btn-ink px-6!" disabled={!draft.trim()}>
+            <button ref={submit} type="submit" className={`btn grow max-sm:px-4! ${waiting ? "btn-ink" : "btn-line"}`} disabled={!draft.trim()}>
               Check
             </button>
           </div>
-          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-3">
-            Or try:
+          <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-3">
+            Or try
             {EXAMPLES.map(([label, v]) => (
               <button
                 key={v}
                 type="button"
-                aria-pressed={a === v}
-                onClick={() => check(v)}
-                className="text-ink-2 underline underline-offset-2 hover:text-primary aria-pressed:font-semibold aria-pressed:no-underline"
+                aria-pressed={draft === v}
+                onClick={() => fill(v)}
+                className="rounded-xl bg-(--tint) px-3.5 py-2 font-semibold text-ink transition-colors [@media(hover:hover)]:hover:bg-(--tint-2)"
               >
                 {label}
               </button>
             ))}
           </p>
         </form>
-        <p role="alert" className="mt-4 text-sm text-danger empty:hidden">
+        <p role="alert" className="mt-4 text-danger empty:hidden">
           {problem}
         </p>
         <PayBox
@@ -130,8 +150,8 @@ export function Resolve() {
           view={view}
           help={
             a === DEMO.attacker && (
-              <button className="btn btn-line mt-3" onClick={() => check(DEMO.vendor.lei)}>
-                Check the LEI from your contract
+              <button className="btn btn-ink mt-4 max-sm:w-full max-sm:px-2!" onClick={() => fill(DEMO.vendor.lei)}>
+                Use the LEI from your contract
               </button>
             )
           }
@@ -143,7 +163,7 @@ export function Resolve() {
   );
 }
 
-/** After paying the vendor: the scammer asks the contract to move its payout to the address from the email. */
+/** After paying the vendor, or when the demo account could not pay: the scammer asks the contract to move its payout to the address from the email. */
 function SwapAttack() {
   const [answer, setAnswer] = useState<Answer>();
   const [payout, setPayout] = useState<string>();
@@ -156,32 +176,36 @@ function SwapAttack() {
     setAnswer(said);
     setBusy(false);
   }
+  const refused = answer && stopped(answer);
   return (
-    <div className="mt-6 border-t border-line pt-5">
+    <div className="inset mt-5 rounded-[1.25rem] bg-(--grey) p-4 sm:p-5">
       <p className="font-semibold">Can the scammer redirect the next payment?</p>
-      <p className="mt-1 text-sm text-ink-2">Ask the contract to move the vendor&apos;s payout to the address from the email.</p>
-      {answer && (
-        <p role="status" className="mt-3 text-sm">
-          <span className="font-semibold text-danger">{stopped(answer) ? "Refused. " : ""}</span>
-          {says(answer)}.{" "}
-          {answer.hash && (
-            <a className="font-mono underline underline-offset-2 hover:text-primary" href={txUrl(answer.hash)} target="_blank" rel="noreferrer">
-              tx {short(answer.hash, 8, 8)}
-            </a>
+      {answer ? (
+        <div role="status" className="mt-3">
+          {refused ? (
+            <p className="flex items-center gap-3 text-[1.25rem] font-semibold leading-snug tracking-tight text-danger">
+              <Icon name="shield-x" className="size-6.5" />
+              Refused: {answer.refused}
+            </p>
+          ) : (
+            <p className="text-danger">{says(answer)}</p>
           )}
-          {stopped(answer) && (
-            <span className="mt-1 block text-ink-2">
-              {payout === DEMO.vendor.address && "The payout did not move. "}
-              <Link href="/#break" className="underline underline-offset-2 hover:text-primary">
-                Try three more attacks
-              </Link>
-            </span>
-          )}
-        </p>
+          {refused && payout === DEMO.vendor.address && <p className="mt-2.5 text-ink-2">The next payment still goes to {short(payout, 6, 6)}.</p>}
+          {answer.hash && <TxLink hash={answer.hash} className="mt-2" />}
+        </div>
+      ) : (
+        <p className="mt-2.5 text-ink-2">Ask the contract to move the vendor&apos;s payout to the address from the email.</p>
       )}
-      <button className="btn btn-ink mt-4 w-full py-3!" disabled={busy} onClick={swap}>
-        {busy ? "Asking the contract…" : answer ? "Try again" : "Swap it"}
-      </button>
+      <div className="mt-4 grid gap-2.5 sm:auto-cols-fr sm:grid-flow-col">
+        {refused && (
+          <Link href="/#break" className="btn btn-ink">
+            Try three more attacks
+          </Link>
+        )}
+        <button className={`btn ${refused ? "btn-line" : "btn-ink"}`} disabled={busy} onClick={swap}>
+          {busy ? "Asking the contract…" : answer ? "Swap it again" : "Swap the address"}
+        </button>
+      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { contract, rpc } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
+import { Icon } from "@/components/Icon";
 import { CONTRACT_ID, PASSPHRASE, RPC_URL, isLei, payError, short, toUnits, txUrl, type View } from "@/lib/drawee";
 import { onPhone, varialApp } from "@/lib/varial-mobile";
 
@@ -15,11 +16,20 @@ async function varialExtension() {
   return { address, signTransaction: (xdr: string, opts?: object) => signTransaction(xdr, { ...opts, address }) };
 }
 
+const LINK = "items-center whitespace-nowrap py-1.5 gap-1.5 text-sm underline underline-offset-2 hover:text-primary";
+export const TxLink = ({ hash, className = "" }: { hash: string; className?: string }) => (
+  <a className={`flex w-fit font-mono ${LINK} ${className}`} href={txUrl(hash)} target="_blank" rel="noreferrer">
+    tx {short(hash, 6, 6)}
+    <Icon name="external-link" className="size-3.5" />
+  </a>
+);
+
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** The rest of the form: which company is behind `query` (empty before the first check), the amount, and paying it by LEI, so
  *  the contract looks up the bound address itself. `view` is undefined while the contract is still answering.
- *  `help` follows a "Not registered", `children` follow a payment. */
+ *  `help` follows a "Not registered". `children` follow a payment, and a failed one too: the shared demo account has limits,
+ *  and running into them must not hide the attack. */
 export function PayBox({
   query,
   view,
@@ -84,15 +94,24 @@ export function PayBox({
   }
 
   const failed = res?.refused ? `Refused: ${res.refused}` : res?.error;
+  const tone = view ? STATUS[view.status][2] : view === null ? "bg-(--danger-bg)" : "bg-(--grey)";
   return (
     <>
-      <div ref={answer} tabIndex={-1} aria-live="polite" className={query ? `mt-5 rounded-lg px-4 py-3.5 outline-none ${view ? STATUS[view.status][2] : view === null ? "bg-danger/10" : "bg-ink/5"}` : undefined}>
+      {!query && (
+        <div className="mt-5 grid min-h-38 flex-1 place-content-center justify-items-center gap-3 rounded-[1.25rem] bg-(--grey) p-5 text-center text-ink-3">
+          <Icon name="building-2" className="size-7" />
+          <p>The registered company appears here.</p>
+        </div>
+      )}
+      <div ref={answer} tabIndex={-1} aria-live="polite" className={query ? `mt-5 rounded-[1.25rem] p-4 outline-none! sm:p-5 ${tone}` : undefined}>
         {view ? (
           <Company v={view} />
         ) : view === null ? (
           <>
-            <p className="font-semibold text-danger">Not registered</p>
-            <p className="mt-1 text-sm text-ink-2">
+            <Title icon="shield-alert" tone="text-danger">
+              <span className="text-danger">Not registered</span>
+            </Title>
+            <p className="mt-2 text-ink-2">
               {isLei(query)
                 ? "No address is registered for this LEI, so Drawee cannot tell you where to pay this company."
                 : `Drawee cannot tell you who owns ${short(query)}. Confirm it with the company another way before you pay.`}
@@ -100,30 +119,42 @@ export function PayBox({
             {help}
           </>
         ) : (
-          query && <p className="text-sm leading-7 text-ink-3">Reading the contract…</p>
+          query && (
+            // The shape of the answer that replaces it.
+            <>
+              <div className="flex h-7 items-center gap-3" aria-hidden="true">
+                <span className="size-6.5 rounded-full bg-line" />
+                <span className="h-5 w-3/5 rounded-lg bg-line" />
+              </div>
+              <p className="mt-2 text-ink-2">Reading the contract…</p>
+              <span className="mt-3 block h-4 w-32 rounded-lg bg-line" aria-hidden="true" />
+            </>
+          )
         )}
       </div>
 
       {res?.hash ? (
-        <div className="mt-6" role="status">
-          <p className="text-lg font-semibold text-accent">Paid {amount} USDC</p>
-          <p className="mt-1 text-sm text-ink-2">
-            Sent to the address bound to {view?.legalName}.{" "}
-            <a className="font-mono underline underline-offset-2 hover:text-primary" href={txUrl(res.hash)} target="_blank" rel="noreferrer">
-              tx {short(res.hash, 8, 8)}
-            </a>
-          </p>
+        <>
+          <div className="mt-5 flex items-center gap-3.5" role="status">
+            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-white">
+              <Icon name="check" className="size-6" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[1.25rem] font-semibold leading-snug tracking-tight">Paid {amount} USDC</p>
+              <TxLink hash={res.hash} />
+            </div>
+          </div>
           {children}
-          <button className="btn btn-line mt-4 w-full py-3!" onClick={() => setRes(null)}>
+          <button className="btn btn-line mt-5 w-full" onClick={() => setRes(null)}>
             Pay again
           </button>
-        </div>
+        </>
       ) : payable && (
         <>
-          <label htmlFor="amt" className="mt-6 block text-sm font-semibold">
+          <label htmlFor="amt" className="mt-5 block font-semibold">
             Amount
           </label>
-          <div className="mt-2 flex items-center rounded-lg border border-ink/30 bg-white pr-4 focus-within:border-primary has-disabled:bg-transparent has-disabled:text-ink-3">
+          <div className="mt-2.5 flex h-18 items-center rounded-2xl border border-(--field) bg-white pr-5 focus-within:border-primary has-disabled:text-ink-3">
             <input
               id="amt"
               inputMode="decimal"
@@ -135,32 +166,31 @@ export function PayBox({
                 const next = e.target.value.replace(",", ".");
                 if (/^\d*\.?\d{0,7}$/.test(next)) setAmount(next);
               }}
-              className="min-w-0 flex-1 bg-transparent px-4 py-3 text-base outline-none disabled:cursor-not-allowed"
+              className="h-full min-w-0 flex-1 rounded-2xl bg-transparent px-5 text-[2.125rem] font-semibold tracking-tight outline-none disabled:cursor-not-allowed lg:text-[2.75rem]"
             />
-            <span className="text-sm">USDC</span>
+            <span className="font-semibold text-ink-2">USDC</span>
           </div>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <button className="btn btn-ink py-3!" disabled={!ready} onClick={demo}>
+          <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+            <button className={`btn px-2! ${failed && children ? "btn-line" : "btn-ink"}`} disabled={!ready} onClick={demo}>
               {busy === "demo" ? "Paying…" : "Pay from the demo account"}
             </button>
-            <button className="btn btn-line py-3!" disabled={!ready} onClick={wallet}>
+            <button className="btn btn-line px-2!" disabled={!ready} onClick={wallet}>
               {busy === "wallet" ? "Waiting for Varial…" : "Pay with Varial"}
             </button>
           </div>
           {openVarial && (
-            <p className="mt-4 text-sm text-ink-2" role="status">
-              <a href={openVarial} className="btn btn-ink mb-2 block w-full py-3! text-center">
+            <p className="mt-4 text-ink-2" role="status">
+              <a href={openVarial} className="btn btn-ink mb-2 block w-full">
                 Open Varial
               </a>
               Approve it there on Testnet, then come back to this page.
             </p>
           )}
-          <p role="status" className="mt-4 text-sm text-danger empty:hidden">
+          <p role="status" className="mt-4 break-words text-danger empty:hidden">
             {failed}
           </p>
-          <p className="mt-4 text-sm text-ink-3">
-            Testnet USDC. The demo account pays up to 1 at a time. Varial (formerly Freighter) needs a USDC trustline.
-          </p>
+          {failed && children}
+          <p className="mt-4 text-sm text-ink-3">Testnet demo. This address belongs to the Drawee team, not to the company.</p>
         </>
       )}
     </>
@@ -168,15 +198,22 @@ export function PayBox({
 }
 
 const STATUS = {
-  // Label, its colour, the fill of the answer.
-  Verified: ["Verified", "text-accent", "bg-accent/10"],
-  Lapsed: ["Not renewed", "text-warn", "bg-warn/10"],
-  Frozen: ["Frozen", "text-danger", "bg-danger/10"],
+  // Label, its colour, the fill of the answer, its icon.
+  Verified: ["Verified", "text-accent", "bg-(--ok-bg)", "shield-check"],
+  Lapsed: ["Not renewed", "text-warn", "bg-(--warn-bg)", "calendar-x"],
+  Frozen: ["Frozen", "text-danger", "bg-(--danger-bg)", "shield-alert"],
 } as const;
+
+const Title = ({ icon, tone, children }: { icon: "shield-check" | "shield-alert" | "calendar-x"; tone: string; children: React.ReactNode }) => (
+  <div className="flex items-center gap-3">
+    <Icon name={icon} className={`size-6.5 ${tone}`} />
+    <p className="min-w-0 flex-1 break-words text-[1.25rem] font-semibold leading-snug tracking-tight">{children}</p>
+  </div>
+);
 
 /** The company as the registry holds it. */
 function Company({ v }: { v: View }) {
-  const [label, tone] = STATUS[v.status];
+  const [label, tone, , icon] = STATUS[v.status];
   const rows = [
     ["LEI", v.lei],
     ["Bound address", v.payout],
@@ -187,40 +224,51 @@ function Company({ v }: { v: View }) {
   ].filter(([, value]) => value);
   return (
     <>
-      <div className="flex items-baseline justify-between gap-4">
-        <p className="min-w-0 break-words text-lg font-semibold leading-snug">{v.legalName}</p>
-        <p className={`shrink-0 text-sm font-semibold ${tone}`}>{label}</p>
+      <div className="sm:flex sm:items-center sm:justify-between sm:gap-3">
+        <Title icon={icon} tone={tone}>
+          {v.legalName}
+        </Title>
+        <p className={`shrink-0 font-semibold max-sm:pl-9.5 ${tone}`}>{label}</p>
       </div>
       {v.status === "Verified" && (
-        <p className="mt-1 text-sm text-ink-2">
-          Payments go to <span className="font-mono text-[13px] text-ink">{short(v.payout, 6, 6)}</span>, the address registered for this LEI.
+        <p className="mt-2 text-ink-2">
+          Payments go to {short(v.payout, 6, 6)}, the address registered for this LEI.
         </p>
       )}
       {v.status === "Lapsed" && (
-        <p className="mt-1 text-sm text-ink-2">
+        <p className="mt-2 text-ink-2">
           Its GLEIF data was not renewed. That is not proof of fraud: confirm with the company another way. Payment through Drawee is paused.
         </p>
       )}
-      {v.status === "Frozen" && <p className="mt-1 text-sm text-ink-2">A second address claimed this LEI. Payments are refused until the verifier resolves it.</p>}
+      {v.status === "Frozen" && <p className="mt-2 text-ink-2">A second address claimed this LEI. Payments are refused until the verifier resolves it.</p>}
       {v.pendingPayout && v.readyAt && (
-        <p className="mt-1 text-sm text-warn">
+        <p className="mt-2 text-warn">
           {v.readyAt > new Date()
             ? `Moving to ${short(v.pendingPayout)} on ${v.readyAt.toUTCString()}. Until then`
             : `The wait for ${short(v.pendingPayout)} is over, so anyone can now finalize the change. Until someone does,`}{" "}
           every payment still goes to {short(v.payout)}.
         </p>
       )}
-      <details className="mt-1.5 text-sm">
-        <summary className="w-fit text-ink-2 underline underline-offset-2 hover:text-primary">Registry details</summary>
-        <dl className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2.5">
-          {rows.map(([k, value]) => (
-            <div key={k}>
-              <dt className="text-ink-3">{k}</dt>
-              <dd className="break-words font-mono text-[13px]">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
+      <div className="mt-1.5 flex flex-wrap gap-x-5 text-sm">
+        <details className="group open:w-full">
+          <summary className="flex w-fit list-none items-center gap-1.5 py-1.5 font-semibold hover:text-primary [&::-webkit-details-marker]:hidden">
+            Registry details
+            <Icon name="chevron-down" className="size-4 group-open:rotate-180" />
+          </summary>
+          <dl className="my-1.5 grid grid-cols-[minmax(0,1fr)] gap-2.5">
+            {rows.map(([k, value]) => (
+              <div key={k} className="sm:flex sm:justify-between sm:gap-6">
+                <dt className="shrink-0 text-ink-2">{k}</dt>
+                <dd className="min-w-0 break-all font-mono sm:text-right">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+        <a className={`inline-flex font-semibold ${LINK}`} href={`https://search.gleif.org/#/record/${v.lei}`} target="_blank" rel="noreferrer">
+          Compare on GLEIF
+          <Icon name="external-link" className="size-3.5" />
+        </a>
+      </div>
     </>
   );
 }
