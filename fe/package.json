@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --experimental-strip-types --test lib/*.test.mjs",
+    "test:phone": "node --experimental-strip-types --test test/phone.test.mjs",
+    "test:buttons": "node --experimental-strip-types --test test/buttons.test.mjs"
   },
   "dependencies": {
     "@stellar/freighter-api": "^6.0.2",
@@ -23,7 +26,15 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
+    "playwright-core": "^1.66.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "overrides": {
+    "axios": "^1.23.0",
+    "es-toolkit": "^1.54.0",
+    "@stellar/freighter-api": {
+      "semver": "^7.8.6"
+    }
   }
 }

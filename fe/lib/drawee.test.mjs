@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import { test } from "node:test";
+import { isLei, toUnits } from "./drawee.ts";
+
+const OSPREY = "648800H9FY4X3GLNAR55";
+
+test("accepts every LEI the project uses", () => {
+  const files = readdirSync(new URL("../../be/data/gleif/", import.meta.url));
+  assert.ok(files.length > 5);
+  for (const f of files) assert.ok(isLei(f.replace(".json", "")), f);
+});
+
+test("refuses a typo in any position", () => {
+  for (let i = 0; i < OSPREY.length; i++) {
+    const typo = OSPREY[i] === "7" ? "8" : "7";
+    assert.equal(isLei(OSPREY.slice(0, i) + typo + OSPREY.slice(i + 1)), false, `position ${i}`);
+  }
+});
+
+test("refuses other shapes", () => {
+  const address = "GB3SODHFOHR6RA5GZA6H5WEFQFTYMWDB3SQOES7IYZCVZ7643LMWTN7E";
+  for (const s of ["", OSPREY.slice(1), OSPREY + "0", OSPREY.toLowerCase(), ` ${OSPREY}`, address]) assert.equal(isLei(s), false, s);
+});
+
+test("turns a USDC amount into units of 0.0000001", () => {
+  assert.equal(toUnits("0.1"), 1_000_000n);
+  assert.equal(toUnits("1"), 10_000_000n);
+  assert.equal(toUnits(".0000001"), 1n);
+  assert.equal(toUnits(""), 0n);
+});

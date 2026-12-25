@@ -1,0 +1,46 @@
+// Presses every demo button on the live site, as a laptop and as a phone: `npm run test:buttons`. Run it before a release.
+// Sends real testnet transactions and spends 0.2 of the demo account's USDC, so CI does not run it.
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { LAPTOP, PHONE, launch } from "./browser.mjs";
+
+const SITE = process.env.SITE ?? "https://drawee-weld.vercel.app";
+const ATTACKS = {
+  "Swap it": /Owner did not sign[\s\S]*tx /,
+  "Claim it": /LEI frozen[\s\S]*tx /,
+  "Skip the wait": /Error #9 DelayNotOver/,
+  "Pay it": /Error #6 Lapsed/,
+};
+const TITLES = ["Swap the payout address", "Claim the LEI a second time", "Skip the waiting period", "Pay a company that did not renew"];
+
+let browser;
+before(async () => (browser = await launch()));
+after(() => browser?.close());
+
+for (const [device, options] of Object.entries({ laptop: LAPTOP, phone: PHONE })) {
+  test(`${device}: pay from the demo account`, async () => {
+    const page = await browser.newPage(options);
+    await page.goto(`${SITE}/app`);
+    await page.click("text=Pay from the demo account");
+    const tx = await page.locator("a", { hasText: /^tx / }).getAttribute("href", { timeout: 60_000 });
+    console.log(device, "paid:", tx);
+    await page.close();
+  });
+
+  test(`${device}: every attack is stopped`, async () => {
+    const page = await browser.newPage(options);
+    await page.goto(SITE);
+    for (const [i, [button, answer]] of Object.entries(ATTACKS).entries()) {
+      const title = page.locator("#break h3 button", { hasText: TITLES[i] });
+      if ((await title.getAttribute("aria-expanded")) !== "true") await title.click();
+      await page.locator("#break button.btn", { hasText: button }).click();
+      // The record shows on the bench on a laptop and inside the attack on a phone.
+      const said = page.locator("#break [aria-live=polite]:visible .print");
+      await said.waitFor({ timeout: 60_000 });
+      const text = await said.innerText();
+      assert.match(text, answer);
+      console.log(device, button, "->", text.replace(/\s+/g, " "));
+    }
+    await page.close();
+  });
+}

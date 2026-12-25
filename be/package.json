@@ -2,13 +2,19 @@
   "name": "drawee-be",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "demo": "node --experimental-strip-types demo.ts",
     "measure": "node --experimental-strip-types measure.ts",
+    "health": "node --experimental-strip-types health.ts",
     "verify": "node --experimental-strip-types --env-file-if-exists=.env verify.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"
+  },
+  "overrides": {
+    "axios": "^1.23.0"
   }
 }

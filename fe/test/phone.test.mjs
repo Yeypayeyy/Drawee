@@ -1,0 +1,54 @@
+// Nothing may be cut off on a phone. Start the app first (`npm run build && npm start`), then `npm run test:phone`.
+// The page clips what is too wide instead of scrolling, so the page width alone does not show it: measure each text.
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+import { DEMO } from "../lib/demo.ts";
+import { PHONE, SITE, launch } from "./browser.mjs";
+
+let browser;
+before(async () => (browser = await launch()));
+after(() => browser?.close());
+
+/** Visible text and controls that end outside the screen, or text wider than its own box. Decoration (aria-hidden) may. */
+const cutOff = () =>
+  [...document.querySelectorAll("main :is(h1,h2,h3,p,a,button,input,label,dt,dd)")]
+    .filter((el) => !el.closest("[aria-hidden=true],[inert]"))
+    .filter((el) => {
+      const r = el.getBoundingClientRect();
+      const outside = r.width > 1 && r.height > 1 && (r.left < -1 || r.right > innerWidth + 1);
+      const spills = el.matches("p,h1,h2,h3,dd") && el.scrollWidth > el.clientWidth + 1;
+      return outside || spills;
+    })
+    .map((el) => `<${el.tagName.toLowerCase()}> ${(el.textContent || el.id).trim().slice(0, 60)}`);
+
+const CHECKS = {
+  "a vendor's address": [DEMO.vendor.address, "Verified"],
+  "an LEI": ["648800H9FY4X3GLNAR55", "Verified"],
+  "an address nobody registered": [DEMO.attacker, "Unknown"],
+  "an LEI nobody registered": ["529900T8BM49AURSDO55", "Unknown"],
+  "a lapsed company": [DEMO.lapsed.address, "Lapsed"],
+  "a treasury contract": [DEMO.treasury.address, "Verified"],
+};
+
+for (const width of [320, 390])
+  describe(`${width}px`, { concurrency: 4 }, () => {
+    const phone = { ...PHONE, viewport: { width, height: 740 } };
+
+    test("landing", async () => {
+      const page = await browser.newPage(phone);
+      await page.goto(SITE);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "the page scrolls sideways");
+      await page.close();
+    });
+
+    // Reads the live contract, like the app does, so this needs Stellar testnet.
+    for (const [what, [query, status]] of Object.entries(CHECKS))
+      test(`/app: ${what}`, async () => {
+        const page = await browser.newPage(phone);
+        await page.goto(`${SITE}/app`);
+        await page.fill("#addr", query);
+        await page.waitForSelector(`#addr[data-check=${status}]`);
+        assert.deepEqual(await page.evaluate(cutOff), []);
+        await page.close();
+      });
+  });
