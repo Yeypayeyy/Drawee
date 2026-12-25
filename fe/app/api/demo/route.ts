@@ -12,9 +12,9 @@ const waitForAny = limiter(20, TEN_MINUTES);
 const waitForPay = limiter(5, 6 * TEN_MINUTES);
 const server = new rpc.Server(RPC_URL);
 
-/** How long a claimed LEI stays frozen on show before the verifier lifts it for the next visitor. */
-const SHOW_FREEZE_MS = 60_000;
-export const maxDuration = 120; // the claim itself, plus the wait above
+/** How long a frozen LEI or a waiting change stays on show before the verifier clears it for the next visitor. */
+const SHOW_MS = 60_000;
+export const maxDuration = 120; // the action itself, plus the wait above
 let lastClaim = 0;
 
 const key = (name: string) => {
@@ -62,6 +62,13 @@ async function liftFreeze(lei: string) {
   await (await built(c.unfreeze({ lei, keep: v.payout }))).signAndSend();
 }
 const logLift = (e: unknown) => console.error("unfreeze after the claim demo failed:", e);
+
+/** The verifier cancels the waiting change, if there is one. */
+async function cancelPending(lei: string) {
+  if (!(await getLei(lei))?.pendingPayout) return;
+  const verifier = key("DRAWEE_VERIFIER_SECRET");
+  await (await built((await clientFor(verifier)).cancel_change({ lei, by: verifier.publicKey() }))).signAndSend();
+}
 
 /** Submits a transaction that lacks a signature the contract needs, so the refusal is on-chain with a hash. */
 async function submitUnsigned(tx: contract.AssembledTransaction<unknown>, kp: Keypair) {
@@ -125,21 +132,17 @@ async function claim() {
   const s = sent(await tx.signAndSend());
   // ponytail: best effort, and only this instance's claims are counted. If it is lost, the next claim lifts the freeze first.
   after(async () => {
-    await new Promise((r) => setTimeout(r, SHOW_FREEZE_MS));
+    await new Promise((r) => setTimeout(r, SHOW_MS));
     if (mine === lastClaim) await inLine("verifier", () => liftFreeze(lei)).catch(logLift);
   });
   return Response.json({ ...s, result: (s.result as { tag: string }).tag });
 }
 
-/** Keeps one payout change waiting on the demo LEI: owner and new address both sign it, as a real change needs. */
+/** Puts a payout change on the demo LEI: owner and new address both sign it, as a real change needs. */
 async function ensurePendingChange(lei: string) {
   const v = await getLei(lei);
-  if (v?.pendingPayout) {
-    if (!v.readyAt || v.readyAt > new Date()) return;
-    // Its delay is over, so it could be finalized: replace it with a fresh one.
-    const verifier = key("DRAWEE_VERIFIER_SECRET");
-    await (await built((await clientFor(verifier)).cancel_change({ lei, by: verifier.publicKey() }))).signAndSend();
-  }
+  if (v?.pendingPayout && v.readyAt && v.readyAt > new Date()) return;
+  await cancelPending(lei); // Its delay is over, so it could be finalized: replace it with a fresh one.
   const owner = key("DRAWEE_PENDING_OWNER_SECRET");
   const next = key("DRAWEE_PENDING_NEXT_SECRET");
   const tx = await built((await clientFor(owner)).request_change({ lei, new_payout: next.publicKey() }));
@@ -151,6 +154,12 @@ async function ensurePendingChange(lei: string) {
 async function finalize() {
   const lei = await leiOf(DEMO.pending.address);
   await ensurePendingChange(lei);
+  // Once the 300 s delay is over anyone may finalize it, which would move the demo company away from its address. So it is
+  // always cancelled well before that, even if another visitor has just pressed the button: their next press asks for a new one.
+  after(async () => {
+    await new Promise((r) => setTimeout(r, SHOW_MS));
+    await inLine("verifier", () => cancelPending(lei)).catch((e) => console.error("cancel after the finalize demo failed:", e));
+  });
   await built((await clientFor(key("DRAWEE_ATTACKER_SECRET"))).finalize_change({ lei }));
   return unexpected();
 }

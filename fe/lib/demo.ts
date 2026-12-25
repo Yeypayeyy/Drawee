@@ -6,7 +6,7 @@ export const DEMO = {
   // GLEIF renewal due 21 Dec 2026; bound while ISSUED. Spares if it renews: ETMABOUTIQUE LTD
   // GAZIWOBDDECO2XCA2CAAJ7FA2WEADNY52D4GWQ2PCU3W2XRGFNG5SKPY, SPACE RACE PROJECT LIMITED GAIKFDSQSERLIPCMQAJCR2FCRMOUMK7EQZOVFEPYBP3NKSOH227MY2XF.
   lapsed: { name: "Norba Services Ltd", address: "GCVQQEEVBMEXOUKWPGKHH5L3RK4UPWRNHHMX6G3CAJCHOYSURTUD4M4S" },
-  // Kept with a change always pending, for the "finalize early" tile.
+  // For the "finalize early" tile: each press puts a change on it, and the server cancels it a minute later.
   pending: { name: "PT Perdana Lintas Samudra", address: "GDOXUU7MXTHCLOFWSS4PZYEEQVJQHLPI2TX5V3WSVD5ZOWMQAOKH3U23" },
   // A contract account (sc/contracts/treasury): both of its officers signed the binding.
   treasury: { name: "PT Arfadia Digital Indonesia", address: "CCNAAIYEQWFTC5GYTRBZS6KBVV3DJQ7YBNN4QMJUPQKON4OIGK57DHQZ" },

@@ -48,7 +48,7 @@ const ATTACKS: {
   {
     action: "finalize",
     title: "Skip the waiting period",
-    body: `${DEMO.pending.name} has a signed address change waiting. Make it take effect before the public delay ends.`,
+    body: `${DEMO.pending.name} asks for a new address, signed by both sides. Make it take effect before the public delay ends.`,
     button: "Skip the wait",
     call: "finalize_change(lei)",
     target: DEMO.pending,
