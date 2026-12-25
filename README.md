@@ -256,8 +256,7 @@ companies that already hold an LEI. National registries can plug in as more veri
 
 **Is this KYC?** No. It matches public company data to an address, the way bank payee checks match a name to an account.
 
-**When was it built?** All code in this repo was written from 19 Dec 2026, for Stellar Hacks: Full Orbit. The idea and early research
-come from the author's own Stellar Instaward proposal, drafted in November 2026 and never submitted; it had no code.
+**When was it built?** All code in this repo was written from 19 Dec 2026, for Stellar Hacks: Full Orbit.
 
 ## License
 
