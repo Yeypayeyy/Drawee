@@ -1,0 +1,16 @@
+# Is the live demo still up? GitHub emails the repo owner when this fails. Same check by hand: npm --prefix be run health
+name: daily
+on:
+  schedule:
+    - cron: "23 1 * * *" # 08:23 in Jakarta
+  workflow_dispatch:
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12
+      - run: npm --prefix be ci
+      - run: npm --prefix be run health

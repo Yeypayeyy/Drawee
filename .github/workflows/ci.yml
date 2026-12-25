@@ -9,6 +9,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install # version from sc/rust-toolchain.toml
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
       - run: |
           curl -sL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | tar -xz
@@ -28,12 +31,13 @@ jobs:
       - run: |
           curl -sL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-pc-windows-msvc.tar.gz | tar -xz
           ./stellar.exe contract build
-      - name: Same hashes as the deployed contracts (be/chain.ts)
+      - name: Same bytes as be/wasm and same hashes as the deployed contracts (be/chain.ts)
         run: |
           for name in registry treasury; do
             hash=$(sha256sum target/wasm32v1-none/release/drawee_$name.wasm | cut -d' ' -f1)
             echo "$name $hash"
             grep "$hash" ../be/chain.ts
+            cmp target/wasm32v1-none/release/drawee_$name.wasm ../be/wasm/drawee_$name.wasm
           done
   app:
     runs-on: ubuntu-latest
@@ -43,6 +47,11 @@ jobs:
         with:
           node-version: 22.12 # the oldest version the README promises
       - run: node --experimental-strip-types be/evidence.test.ts
-      - run: node --experimental-strip-types --test fe/lib/limit.test.mjs
       - run: npm --prefix fe ci
+      - run: npm --prefix fe test
       - run: npm --prefix fe run build # also type-checks
+      - name: Nothing is cut off on a phone (the runner's Chrome, reading testnet)
+        run: |
+          npm --prefix fe start &
+          curl -s --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:3000
+          npm --prefix fe run test:phone

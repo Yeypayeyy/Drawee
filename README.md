@@ -43,7 +43,7 @@ company, Osprey Shipping, only as one concrete example; nothing in the contract 
 | Working product | `npm run demo` prints a testnet link per step; the [live app](https://drawee-weld.vercel.app) needs no wallet; [transactions](#proof-on-testnet), all 22 in [PROOF.md](PROOF.md) |
 | Innovation | An LEI bound to a Stellar address by contract, with a public change delay, a freeze on a second claim, and automatic lapse. It also works for contract (C...) addresses, which `stellar.toml` cannot identify: [how it works](#how-it-works), [`lib.rs`](sc/contracts/registry/src/lib.rs) |
 | Market fit | The problem, its size, our mainnet measurement (`npm --prefix be run measure`) and the users above; how a [wallet adds the check](#add-the-check-to-a-wallet-or-payout-tool); the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
-| Code quality | A registry contract with 19 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), a small example treasury with 5, [CI](.github/workflows/ci.yml) (contract tests and wasm build, the evidence and rate-limit tests, the web build), and [what is not done](#what-is-not-done-and-what-is-simulated) |
+| Code quality | A registry contract with 19 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), a small example treasury with 5, [CI](.github/workflows/ci.yml) (rustfmt, clippy, contract tests and wasm build, the evidence, LEI and rate-limit tests, the web build, the phone layout), and [what is not done](#what-is-not-done-and-what-is-simulated) |
 
 ## How to run
 
@@ -55,12 +55,21 @@ npm run dev      # the web app on http://localhost:3000 (fe/), reading the share
 npm test         # contract unit tests (Rust, needs the Stellar toolchain)
 ```
 
+More checks, none of which need keys (after `npm --prefix be install` and `npm --prefix fe install`):
+
+```sh
+npm --prefix be run health         # is the live demo up? CI runs it daily (.github/workflows/daily.yml)
+npm --prefix fe test               # LEI check digits, USDC amounts, rate limit
+npm --prefix fe run test:phone     # nothing is cut off at 320 and 390 px. Needs Chrome and the app running (npm --prefix fe run build, then start)
+npm --prefix fe run test:buttons   # presses pay and all four attacks on the live site, as a laptop and as a phone. Needs Chrome
+```
+
 In a fresh clone the web app checks addresses and pays from your own wallet. The "Try to break it" attacks and the demo account need
 this project's testnet keys (`fe/.env.example`), so without them they say "Not run"; `npm run demo` runs the first three
 attacks with no keys, and `npm --prefix be run verify -- check 648810HE41ESD87U4P30` shows the fourth company as `Lapsed`.
 
 `npm run demo` funds fresh accounts with friendbot, deploys its own registry from the same wasm as the shared one, issues a DEMO
-token in place of USDC (so no Circle faucet is needed), then runs the steps below. In its output `✓` is a step done and
+token in place of USDC (so no Circle faucet is needed), then runs the steps below. If a testnet reset has wiped that wasm, it uploads the copy in `be/wasm`, so no Rust is needed. In its output `✓` is a step done and
 `✗` is an attack or a bad payment **refused, as expected**, not a failed test.
 
 | # | Step | Expected |
@@ -94,7 +103,8 @@ Refusals for missing signatures (8, 9) are sent, so they have a failed transacti
 ```
 sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 19 unit tests in src/test.rs
       Example contract account for a payee: sc/contracts/treasury/src/lib.rs, 5 unit tests
-be/   verifier (verify.ts), demo script (demo.ts), mainnet measurement (measure.ts), real GLEIF records (data/gleif/*.json)
+be/   verifier (verify.ts), demo script (demo.ts), mainnet measurement (measure.ts), real GLEIF records (data/gleif/*.json),
+      the two deployed contracts (wasm/)
 fe/   Next.js app: landing, /app (paste an address or an LEI, then pay), "Try to break it" attacks (server keys in fe/.env.local)
 ```
 
@@ -176,7 +186,7 @@ stellar contract fetch --id CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ5
 
 To rebuild that wasm from source, use Windows, Rust `1.100.1-x86_64-pc-windows-gnu` and Stellar CLI 30.0.1: `cd sc && stellar contract build`.
 The same source gives different bytes on Linux or with another Rust version, so [CI](.github/workflows/ci.yml) rebuilds it on
-Windows (job `wasm-hash`) and fails if either contract differs from the deployed one.
+Windows (job `wasm-hash`) and fails if either contract differs from the deployed one or from the copy in `be/wasm`.
 
 ## What is not done, and what is simulated
 
@@ -187,7 +197,8 @@ Windows (job `wasm-hash`) and fails if either contract differs from the deployed
 - **No invoice number on the payment.** [Soroban transactions cannot carry a memo](https://developers.stellar.org/docs/learn/fundamentals/contract-development/contract-interactions/stellar-transaction),
   so a payment is matched by its hash or the `Paid` event (LEI, payer, payee, amount). Next version: a muxed payout address, so each invoice has its own ID.
 - **One payout address per company, and one token (USDC) per registry.**
-- **One verifier**, with a key fixed at deploy and no contract upgrade. Production needs a quorum of independent verifiers.
+- **One verifier**, with a key fixed at deploy and no contract upgrade. It cannot quietly redirect a bound company's payments, but on its own
+  it can stop them, by recording a status other than ISSUED or by signing a second claim. Production needs a quorum of independent verifiers.
 - **A hostile first owner can stall a correction.** A second claim freezes payments, but the old address can still cancel the change, and
   lifting the freeze pays that address again until the change is final. Next version: stay frozen until then, with a quorum able to overrule.
 - **The domain evidence check is optional.** `bind` does not require it, and we found no company that passes all five checks today.
