@@ -113,8 +113,8 @@ export function PayBox({
             </Title>
             <p className="mt-2 text-ink-2">
               {isLei(query)
-                ? "No address is registered for this LEI, so Drawee cannot tell you where to pay this company."
-                : `Drawee cannot tell you who owns ${short(query)}. Confirm it with the company another way before you pay.`}
+                ? "No address is registered for this LEI yet, so Drawee cannot tell you where to pay this company. That is not a sign of fraud: confirm the address with the company another way."
+                : `Drawee cannot tell you who owns ${short(query)}. It could be a scam, or a real company that has not registered. Confirm it with the company another way before you pay.`}
             </p>
             {help}
           </>

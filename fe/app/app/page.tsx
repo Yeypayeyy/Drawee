@@ -1,3 +1,4 @@
+import { Faq } from "@/components/Faq";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { Resolve } from "@/components/Resolve";
@@ -22,6 +23,10 @@ export default function App() {
         </p>
         <Resolve />
         <VendorList />
+        <section id="faq" className="mt-4 scroll-mt-20 rounded-3xl bg-white p-5 sm:rounded-[1.75rem] sm:p-6 lg:mt-5">
+          <h2 className="mb-2 text-[1.25rem] font-semibold leading-snug tracking-tight">New to LEI and GLEIF?</h2>
+          <Faq />
+        </section>
       </main>
       <Footer />
     </div>

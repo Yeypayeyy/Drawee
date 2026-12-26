@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Nav } from "@/components/Nav";
 import { Reveal } from "@/components/Reveal";
 import { Attacks } from "@/components/Attacks";
+import { Faq } from "@/components/Faq";
 import { Footer } from "@/components/Footer";
 import { HowItWorks } from "@/components/HowItWorks";
 import { LampButton } from "@/components/LampButton";
@@ -76,6 +77,13 @@ export default function Home() {
           <Reveal>
             <Attacks />
           </Reveal>
+        </div>
+      </section>
+
+      <section id="faq" className="light relative bg-[var(--sand)] px-5 pb-28 pt-16 text-ink md:px-16 lg:pb-32 lg:pt-20">
+        <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <h2 className="max-w-md font-display text-5xl leading-[1.05] tracking-tight">New to LEI and GLEIF?</h2>
+          <Faq />
         </div>
       </section>
 

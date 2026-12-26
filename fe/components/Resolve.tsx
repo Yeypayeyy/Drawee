@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { StrKey } from "@stellar/stellar-sdk";
 import { says, send, stopped, type Answer } from "@/components/Attacks";
+import { CompanySearch } from "@/components/CompanySearch";
 import { Icon } from "@/components/Icon";
 import { PayBox, TxLink } from "@/components/PayBox";
 import { getLei, isLei, resolve, short, type View } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
+import { isName } from "@/lib/gleif";
 
 const valid = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
 
@@ -72,8 +74,8 @@ export function Resolve() {
     if (innerWidth < 1024)
       form.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
-  const name = !!a && !ok && (/\s/.test(a) || !/\d/.test(a)); // Somebody typed a company name.
-  const problem = error || (a && !ok && "That is not a Stellar address (G… or C…, 56 characters) or a valid LEI (20 characters). Check for a typo.");
+  const name = !ok && isName(address);
+  const problem = error || (a && !ok && !name && "That is not a Stellar address (G… or C…, 56 characters) or a valid LEI (20 characters). Check for a typo.");
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,43fr)_minmax(0,63fr)] lg:gap-5">
@@ -107,7 +109,7 @@ export function Resolve() {
           }}
         >
           <label className="block font-semibold" htmlFor="addr">
-            Address or company LEI
+            Address, LEI or company name
           </label>
           {/* On narrow phones Check drops below, so a whole LEI stays readable in the field. */}
           <div className="mt-2.5 flex flex-wrap gap-2.5">
@@ -122,7 +124,7 @@ export function Resolve() {
               aria-invalid={!!problem}
               spellCheck={false}
               autoComplete="off"
-              placeholder="G…, C… or LEI"
+              placeholder="G…, C…, LEI or name"
               className="h-12 min-w-56 flex-[99] rounded-2xl border border-(--field) bg-white px-3 font-mono sm:px-4 text-base outline-none focus:border-primary aria-invalid:border-danger md:text-sm"
             />
             <button type="submit" className={`btn grow max-sm:px-4! ${waiting ? "btn-ink" : "btn-line"}`} disabled={!draft.trim()}>
@@ -145,32 +147,26 @@ export function Resolve() {
           </p>
         </form>
         <p role="alert" className="mt-4 text-danger empty:hidden">
-          {name && !error ? (
-            <>
-              Drawee looks companies up by LEI, their 20-character ID, because names can look alike. Take it from your contract, or{" "}
-              <a className="underline underline-offset-2" href="https://search.gleif.org/" target="_blank" rel="noreferrer">
-                find it on GLEIF
-              </a>
-              .
-            </>
-          ) : (
-            problem
-          )}
+          {problem}
         </p>
-        <PayBox
-          key={ok ? asked : ""}
-          query={ok && !error ? a : ""}
-          view={view}
-          help={
-            a === DEMO.attacker && (
-              <button className="btn btn-ink mt-4 max-sm:w-full max-sm:px-2!" onClick={() => use(DEMO.vendor.lei)}>
-                Use the LEI from your contract
-              </button>
-            )
-          }
-        >
-          {view?.lei === DEMO.vendor.lei && <SwapAttack />}
-        </PayBox>
+        {name ? (
+          <CompanySearch key={asked} name={address} onPick={use} />
+        ) : (
+          <PayBox
+            key={ok ? asked : ""}
+            query={ok && !error ? a : ""}
+            view={view}
+            help={
+              a === DEMO.attacker && (
+                <button className="btn btn-ink mt-4 max-sm:w-full max-sm:px-2!" onClick={() => use(DEMO.vendor.lei)}>
+                  Use the LEI from your contract
+                </button>
+              )
+            }
+          >
+            {view?.lei === DEMO.vendor.lei && <SwapAttack />}
+          </PayBox>
+        )}
       </div>
     </div>
   );

@@ -50,12 +50,27 @@ for (const width of [320, 360, 390])
       await page.close();
     });
 
-    test("/app: a company name gets help, not a typo warning", async () => {
+    test("/app: a company found by its name", async () => {
       const page = await browser.newPage(phone);
       await page.goto(`${SITE}/app`);
       await page.fill("#addr", "Osprey Shipping");
       await page.click("form button[type=submit]");
-      await page.getByRole("link", { name: "find it on GLEIF" }).waitFor();
+      const osprey = page.getByRole("button", { name: /OSPREY SHIPPING LIMITED.*01440983.*has an address in Drawee/ });
+      await osprey.waitFor();
+      assert.deepEqual(await page.evaluate(cutOff), []);
+      await osprey.click();
+      await page.waitForSelector("#addr[data-check=Verified]");
+      assert.equal(await page.inputValue("#addr"), "648800H9FY4X3GLNAR55");
+      await page.close();
+    });
+
+    test("/app: a name without an LEI is not called fake", async () => {
+      const page = await browser.newPage(phone);
+      await page.goto(`${SITE}/app`);
+      await page.fill("#addr", "Zzqqxx Trading");
+      await page.click("form button[type=submit]");
+      await page.getByText("many real companies have no LEI").waitFor();
+      for (const q of await page.locator("#faq summary").all()) await q.click();
       assert.deepEqual(await page.evaluate(cutOff), []);
       await page.close();
     });

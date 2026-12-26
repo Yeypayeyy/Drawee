@@ -62,7 +62,7 @@ export async function checkVendor({ vendor, lei, address }: Row, getLei: Lookup,
     const other = lei && address ? await resolve(address) : null;
     return other
       ? { tone: "danger", label: "Different company", note: `The address is registered to ${other.legalName}, LEI ${other.lei}.` }
-      : { tone: "danger", label: "Not registered", note: `No ${lei ? "address is registered for this LEI" : "company is registered for this address"}.` };
+      : { tone: "danger", label: "Not registered", note: `No ${lei ? "address is registered for this LEI" : "company is registered for this address"}. Not proof of fraud: confirm it another way.` };
   }
   const { legalName } = v;
   if (address && v.payout !== address)

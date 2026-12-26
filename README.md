@@ -69,7 +69,7 @@ More checks, none of which need keys (after `npm --prefix be install` and `npm -
 
 ```sh
 npm --prefix be run health         # is the live demo up? CI runs it daily (.github/workflows/daily.yml)
-npm --prefix fe test               # LEI check digits, USDC amounts, rate limit, vendor lists
+npm --prefix fe test               # LEI check digits, company names, USDC amounts, rate limit, vendor lists
 npm --prefix fe run test:phone     # nothing is cut off at 320, 360 and 390 px. Needs Chrome and the app running (npm --prefix fe run build, then start)
 npm --prefix fe run test:buttons   # plays the /app story and all four attacks on the live site, as a laptop and as a phone. Needs Chrome
 ```
@@ -115,7 +115,7 @@ sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 19 uni
       Example contract account for a payee: sc/contracts/treasury/src/lib.rs, 5 unit tests
 be/   verifier (verify.ts), demo script (demo.ts), mainnet measurement (measure.ts), real GLEIF records (data/gleif/*.json),
       the two deployed contracts (wasm/)
-fe/   Next.js app: landing, /app (check an address or an LEI, pay, check a vendor list), "Try to break it" attacks (server keys in fe/.env.local)
+fe/   Next.js app: landing, /app (check an address or an LEI, find a company by name, pay, check a vendor list), "Try to break it" attacks (server keys in fe/.env.local)
 ```
 
 The registry binds one LEI to one payout address:
@@ -218,7 +218,7 @@ Windows (job `wasm-hash`) and fails if either contract differs from the deployed
 - **The domain evidence check is optional.** `bind` does not require it, and we found no company that passes all five checks today.
 - **The treasury contract is an example**: fixed officers, no key rotation or recovery.
 - **The change delay is 300 s here** so the demo can show it; production would use 72 h.
-- **Not built:** national registries (Indonesia's sit behind a CAPTCHA or login), fuzzy name matching (the vendor list only flags a name whose words are not in the registered one), owner alerts, mainnet.
+- **Not built:** national registries (Indonesia's sit behind a CAPTCHA or login), fuzzy name matching (the name search is GLEIF's own, and the vendor list only flags a name whose words are not in the registered one), owner alerts, mainnet.
 
 ## FAQ
 
@@ -251,11 +251,19 @@ the change delay and the freeze in a Soroban contract, with the legal identity f
 known attackers. A "we changed our wallet" email can bring a fresh address that matches neither. Drawee answers a different question:
 which legal company is bound to this address.
 
+**How is this different from a vault or escrow that holds a payment when a supplier's address changes?** Those protect one payer's money, and
+start from an address that someone already entered. Drawee answers the question before that: which legal company is behind this address, even
+the first time you pay it. The answer comes from a public register, and every payer and wallet reads the same record.
+
 **Do enough companies have an LEI?** Not everywhere yet: about 2.03 million are active worldwide, and 1,053 in Indonesia (GLEIF API, 24 Dec
 2026). It is already the company identifier EU law names for crypto transfers: under
 [Regulation (EU) 2023/1113](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32023R1113), Art. 14(2)(d), the payer's provider
 passes on the payee's LEI when the payer gives one and the message has a field for it. So the first users are likely businesses paying
-companies that already hold an LEI. National registries can plug in as more verifiers where their data is open.
+companies that already hold an LEI. National registries can plug in as more verifiers where their data is open. Until then, "Not registered" does not mean fake, and the app says so.
+
+**I do not know the vendor's LEI. What now?** Type the company's legal name in [/app](https://drawee-weld.vercel.app/app). It searches GLEIF's
+register from your browser; pick the company whose country and registration number match your contract. Many real companies have no LEI, and
+Drawee cannot check those yet.
 
 **Is this KYC?** No. It matches public company data to an address, the way bank payee checks match a name to an account.
 
