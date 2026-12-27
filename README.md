@@ -1,8 +1,9 @@
 # Drawee
 
-**"We changed our wallet, please pay here."** The email looks real. The address is a scammer's. With Drawee, a finance team pays the
-company, not the address: a Soroban contract sends the USDC only to the address bound to that company's legal ID (its LEI), and that
-address cannot be swapped quietly.
+**Which company is behind this Stellar address?** Drawee is a public Soroban registry that answers that, even for an address you have never
+paid. It binds a company's LEI, its ID number in a public worldwide register, to one payout address. So when an email says "we changed our wallet,
+please pay here", a finance team pays the company, not the address: the contract sends the USDC only to the bound address, and that address
+cannot be swapped quietly.
 
 **Live app (testnet, no wallet or keys needed):** https://drawee-weld.vercel.app
 
@@ -19,7 +20,8 @@ address cannot be swapped quietly.
 2. Press "Use the LEI from your contract". It names OSPREY SHIPPING LIMITED. Press "Pay from the demo account": 0.1 testnet USDC goes to
    the bound address, with a link to the transaction.
 3. Press "Swap the address" to move the company's payout to the scammer's address. The transaction fails on-chain because the owner did not sign.
-   Three more attacks are on the [home page](https://drawee-weld.vercel.app/#break).
+   Three more attacks are on the [home page](https://drawee-weld.vercel.app/#break), and `npm run demo` makes seven bad moves that the contracts
+   stop (steps 8, 9, 11, 15, 16, 18 and 20 [below](#how-to-run)).
 4. Below the form, press "Check a list", then "Check the list". It compares a sample vendor list with the registry, line by line: 2 of 5 match, and the
    scammer's address saved for Osprey is flagged. Paste your own list or open a CSV file.
 
@@ -44,7 +46,8 @@ shops without one.
 **Any amount, any industry.** The contract sets no minimum, and payments are never delayed: only a change of payout address waits. The payee can be any company with an LEI: a factory, an agency, a software vendor. The demo uses a shipping
 company, Osprey Shipping, only as one concrete example; nothing in the contract is specific to shipping.
 
-> Testnet only. The demo bindings are **testnet bindings made by this project, not addresses owned by these companies.**
+> Testnet only, on purpose. The demo bindings are **testnet bindings made by this project, not addresses owned by these companies.** On mainnet
+> they would tell payers that real companies own our keys. Mainnet needs the companies' own signatures and several independent verifiers.
 
 ## Where to check each criterion
 
