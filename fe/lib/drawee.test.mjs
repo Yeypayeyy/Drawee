@@ -28,4 +28,9 @@ test("turns a USDC amount into units of 0.0000001", () => {
   assert.equal(toUnits("1"), 10_000_000n);
   assert.equal(toUnits(".0000001"), 1n);
   assert.equal(toUnits(""), 0n);
+  assert.equal(toUnits("."), 0n);
+});
+
+test("an amount that is not a plain number is 0, never a payment", () => {
+  for (const s of ["-0.5", "-1", "+1", "0x1", "1e3", "0.1.9", "0,5", "0.12345678", "abc"]) assert.equal(toUnits(s), 0n, s);
 });

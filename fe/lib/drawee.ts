@@ -111,11 +111,14 @@ async function read(method: "resolve" | "get", args: object, tries = 3): Promise
 export const resolve = (address: string) => read("resolve", { address });
 export const getLei = (lei: string) => read("get", { lei });
 
-/** 20 characters with valid ISO 17442 check digits (letters count as 10 to 35, mod 97), as the contract checks them. */
+/** 20 characters with valid ISO 17442 check digits (letters count as 10 to 35, mod 97). The contract does the same sum, but
+ *  does not insist that the last two are digits; a real LEI always ends in two. */
 export const isLei = (s: string) =>
   /^[0-9A-Z]{18}[0-9]{2}$/.test(s) && BigInt(s.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55))) % 97n === 1n;
 
+/** Anything but a plain amount with at most 7 decimals is 0, which nothing accepts as a payment: "-0.5" must not become 0.5. */
 export const toUnits = (usdc: string) => {
+  if (!/^\d*\.?\d{0,7}$/.test(usdc.trim())) return 0n;
   const [i, f = ""] = usdc.trim().split(".");
   return BigInt(i || "0") * 10n ** BigInt(USDC_DECIMALS) + BigInt((f + "0".repeat(USDC_DECIMALS)).slice(0, USDC_DECIMALS));
 };
