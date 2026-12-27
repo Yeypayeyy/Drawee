@@ -21,12 +21,18 @@ export function CompanySearch({ name, onPick }: { name: string; onPick: (lei: st
   useEffect(() => {
     const stop = new AbortController();
     findCompanies(name, stop.signal)
-      .then((f) => {
-        setFound(f);
-        for (const { lei } of f.companies)
+      .then(async ({ total, companies }) => {
+        const known: Record<string, boolean> = {};
+        const asked = companies.map(({ lei }) =>
           getLei(lei)
-            .then((v) => !stop.signal.aborted && setBound((b) => ({ ...b, [lei]: !!v })))
-            .catch(() => {}); // Only a hint. Picking the company asks the contract again.
+            .then((v) => void (known[lei] = !!v))
+            .catch(() => {}), // Only a hint. Picking the company asks the contract again.
+        );
+        // Companies you can pay come first. Sorted before they show, so no row moves under a finger; a slow testnet does not hold them up.
+        await Promise.race([Promise.all(asked), new Promise((r) => setTimeout(r, 3000))]);
+        if (stop.signal.aborted) return;
+        setBound({ ...known });
+        setFound({ total, companies: companies.toSorted((a, b) => +!!known[b.lei] - +!!known[a.lei]).slice(0, 5) });
       })
       .catch(() => !stop.signal.aborted && setFailed(true));
     return () => stop.abort();

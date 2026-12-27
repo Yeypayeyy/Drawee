@@ -25,7 +25,7 @@ export const searchWords = (s: string) => s.replace(/[^\p{L}\p{N}&'’-]+/gu, " 
 
 /** Asks GLEIF from the browser: public, free, no key. */
 export async function findCompanies(name: string, signal?: AbortSignal): Promise<{ total: number; companies: Company[] }> {
-  const query = new URLSearchParams({ "filter[entity.legalName]": searchWords(name), "page[size]": "5" });
+  const query = new URLSearchParams({ "filter[entity.legalName]": searchWords(name), "page[size]": "20" });
   const r = await fetch(`https://api.gleif.org/api/v1/lei-records?${query}`, { signal });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const { meta, data } = (await r.json()) as { meta: { pagination: { total: number } }; data: LeiRecord[] };

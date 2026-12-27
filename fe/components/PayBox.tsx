@@ -178,6 +178,7 @@ export function PayBox({
               {busy === "wallet" ? "Waiting for Varial…" : "Pay with Varial"}
             </button>
           </div>
+          <p className="mt-3 text-sm text-ink-3">Varial (formerly Freighter) is a Stellar wallet. Without one, use the demo account.</p>
           {openVarial && (
             <p className="mt-4 text-ink-2" role="status">
               <a href={openVarial} className="btn btn-ink mb-2 block w-full">

@@ -59,6 +59,12 @@ export function Resolve() {
     };
   }, [a, lei, ok, asked]);
 
+  // Where the company in the contract is really paid, read from the registry, to compare with the address from the email.
+  const [registered, setRegistered] = useState<string>();
+  useEffect(() => {
+    getLei(DEMO.vendor.lei).then((v) => setRegistered(v?.payout), () => {});
+  }, []);
+
   const form = useRef<HTMLDivElement>(null);
   const waiting = !!draft.trim() && !address; // Something is in the field, and Check has not been pressed for it.
   const check = (v: string) => {
@@ -93,7 +99,13 @@ export function Resolve() {
         </section>
         <section className={CARD}>
           <Head icon="file-text" title="Your contract" from={DEMO.vendor.name} />
-          <p className="mt-4 text-ink-2">Company LEI, its ID in the global GLEIF register:</p>
+          <p className="mt-4 text-ink-2">
+            Company LEI, its ID in the global GLEIF register (
+            <a className="underline underline-offset-2 hover:text-primary" href="#faq">
+              what is that?
+            </a>
+            ):
+          </p>
           <p className={CODE}>{DEMO.vendor.lei}</p>
           <button className="btn btn-line mt-4 w-full" onClick={() => use(DEMO.vendor.lei)}>
             Use this LEI
@@ -158,9 +170,16 @@ export function Resolve() {
             view={view}
             help={
               a === DEMO.attacker && (
-                <button className="btn btn-ink mt-4 max-sm:w-full max-sm:px-2!" onClick={() => use(DEMO.vendor.lei)}>
-                  Use the LEI from your contract
-                </button>
+                <>
+                  {registered && registered !== a && (
+                    <p className="mt-2 font-semibold">
+                      It is not the address of {DEMO.vendor.name}, the company in your contract. That one is registered at {short(registered, 6, 6)}.
+                    </p>
+                  )}
+                  <button className="btn btn-ink mt-4 max-sm:w-full max-sm:px-2!" onClick={() => use(DEMO.vendor.lei)}>
+                    Use the LEI from your contract
+                  </button>
+                </>
               )
             }
           >

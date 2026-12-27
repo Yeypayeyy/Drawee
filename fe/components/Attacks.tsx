@@ -70,10 +70,17 @@ const ATTACKS: {
 /** The registry stopped the attack. A refusal by the USDC token (empty demo balance) proves nothing, so it does not count. */
 export const stopped = (a?: Answer) => (a?.result === "Frozen" ? "Frozen" : a?.refused && !a.refused.startsWith("USDC token") ? "Refused" : null);
 
+/** What the contract's refusals mean, for people who do not read error codes. */
+const PLAIN: Record<string, string> = {
+  "#5 Frozen": "Two addresses claim this company, so it cannot be paid.",
+  "#6 Lapsed": "The company did not renew its LEI, so the contract will not pay it.",
+  "#9 DelayNotOver": "The waiting period is not over, so the old address stays.",
+};
+
 export const says = (a: Answer) => {
   if (a.error) return a.error;
   if (a.result === "Frozen") return "LEI frozen. The bound address was not overwritten.";
-  if (a.refused) return a.refused.startsWith("#") ? `Error ${a.refused}` : a.refused[0].toUpperCase() + a.refused.slice(1);
+  if (a.refused) return a.refused.startsWith("#") ? `${PLAIN[a.refused] ?? "The contract refused."} (Error ${a.refused})` : a.refused[0].toUpperCase() + a.refused.slice(1);
   return `Accepted: ${a.result ?? "no reason given"}`;
 };
 

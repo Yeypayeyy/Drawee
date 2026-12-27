@@ -199,6 +199,24 @@ To rebuild that wasm from source, use Windows, Rust `1.100.1-x86_64-pc-windows-g
 The same source gives different bytes on Linux or with another Rust version, so [CI](.github/workflows/ci.yml) rebuilds it on
 Windows (job `wasm-hash`) and fails if either contract differs from the deployed one or from the copy in `be/wasm`.
 
+## What a tester found
+
+One person who did not build Drawee tried every step on the live app on 27 Dec 2026: a web3 developer and a friend of the author, not finance staff. They
+[paid Osprey by its LEI](https://stellar.expert/explorer/testnet/tx/ddf9fe70ad94d7a1c7576bd7fecb7bebc7dda1421eeab7a2645eb549b22ca543) and saw the
+[address swap refused](https://stellar.expert/explorer/testnet/tx/bd6c3623742b87bd691d6b4c0d543341e389b0f1bbf9161e8e5aa82cbf698c50). Nothing got stuck, and they said
+it would be useful to finance teams that regularly pay vendors in stablecoins, above all the vendor list check. What confused them, and what changed:
+
+| They said | Now |
+|---|---|
+| LEI and GLEIF appear at the top, but are explained at the bottom | The contract card links to the explanation |
+| "Not registered" is less clear than the vendor list's "Different address" | The app also says it is not the address registered for the company in your contract |
+| Searching "osprey" lists companies without an address first | Among the 20 closest names, companies with an address in Drawee come first |
+| "Pay with Varial" is not explained | A line says it is a Stellar wallet, and that the demo account needs none |
+| "Error #9 DelayNotOver" is too technical | The reason comes first in plain words, then the code |
+
+The limit they saw: the vendor needs an LEI and a binding in Drawee, and someone who pays by bank transfer has no use for it. We have not yet
+tested with people who pay vendors for a living.
+
 ## What is not done, and what is simulated
 
 - **Testnet only.** The CLI demo pays with its own DEMO token; the web app uses Circle's testnet USDC.
@@ -228,6 +246,13 @@ the person. A verifier can ask for the company's own word first (`verify -- evid
 role are verified. If a wrong address does get bound first, the real company's claim (also signed by the verifier) freezes the LEI, so
 payments stop. This version can keep the LEI frozen, but cannot force it over to the real company if the wrong owner keeps cancelling
 ([limits](#what-is-not-done-and-what-is-simulated)).
+
+**What if the verifier makes a mistake or is hacked?** It can block a real company from being paid for as long as it likes, because in this
+version only the verifier can lift a freeze. It can also bind a company that is not registered yet to a wrong address, and payments to
+that LEI would go there. It cannot quietly redirect a company that is already bound: that move waits in public, where the current owner can
+cancel, and the contract itself never holds money. A blocked
+company can still be paid by an ordinary transfer, once the payer has confirmed the address another way. Production needs several
+independent verifiers, so that one alone cannot bind or freeze.
 
 **What if a scammer registers a company with a similar name?** They can get their own LEI, and once a verifier binds it Drawee shows it as
 Verified, because it is a real company. So take the LEI from your contract or purchase order, not from the email, and pay by that LEI. The

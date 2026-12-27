@@ -64,6 +64,20 @@ for (const width of [320, 360, 390])
       await page.close();
     });
 
+    test("/app: the scam address is compared with the vendor's, and a company you can pay is listed first", async () => {
+      const page = await browser.newPage(phone);
+      await page.goto(`${SITE}/app`);
+      await page.click("text=Use this address");
+      await page.getByText("It is not the address of Osprey Shipping Limited").waitFor();
+      assert.deepEqual(await page.evaluate(cutOff), []);
+      await page.fill("#addr", "osprey");
+      await page.click("form button[type=submit]");
+      const first = page.locator("main [role=status] li button").first();
+      await first.waitFor();
+      assert.match(await first.innerText(), /OSPREY SHIPPING LIMITED[\s\S]*has an address in Drawee/);
+      await page.close();
+    });
+
     test("/app: a name without an LEI is not called fake", async () => {
       const page = await browser.newPage(phone);
       await page.goto(`${SITE}/app`);
