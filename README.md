@@ -7,9 +7,9 @@ cannot be swapped quietly.
 
 **Live app (testnet, no wallet or keys needed):** https://drawee-weld.vercel.app
 
-**Demo video (94 seconds):** https://youtu.be/cyxuP0ZLVZA
+**Demo video (94 seconds):** https://youtu.be/g1MyZGp8fB4
 
-**Contract (testnet):** [`CAJCKFSP…L4AD7S`](https://stellar.expert/explorer/testnet/contract/CAJCKFSPJP2SEPZVTMW7GHGJU4Y2FKDEPVIWTDS7WUKN3BHWYDL4AD7S), [18 transactions](PROOF.md). `npm run demo` runs every rule with no keys.
+**Contract (testnet):** [`CAJCKFSP…L4AD7S`](https://stellar.expert/explorer/testnet/contract/CAJCKFSPJP2SEPZVTMW7GHGJU4Y2FKDEPVIWTDS7WUKN3BHWYDL4AD7S), [19 transactions](PROOF.md). `npm run demo` runs every rule with no keys.
 
 ![The app: the address from the email is not registered, so there is no pay button](docs/app.png)
 
@@ -193,13 +193,13 @@ Shared registry (used by the web app, real Circle testnet USDC `CBIELTK6YBZJU5UP
 | Bind ONE BIT PICTURES LTD (984500EFDE76B364C278) while ISSUED, renewal due 28 Dec 2026, 12:24:10 UTC | [cd4e82eb…](https://stellar.expert/explorer/testnet/tx/cd4e82eb3e6b6b88892e134990ee6eb96cbfe2035ac54f04f128c7ec71945559) |
 | Pay PT Soci Mas (9845001C4E7DD5D2EA27) after a signed change and the 300 s delay → the new address receives | [fa4f59ee…](https://stellar.expert/explorer/testnet/tx/fa4f59ee3d8f31a49317b9322b51e0863f97640a2f914fa26dae94610901d247) |
 | Pay PT Arfadia Digital Indonesia (984500D3BAB6EC508B98) 0.1 USDC by LEI → received by its two-officer treasury contract | [451e2148…](https://stellar.expert/explorer/testnet/tx/451e214804c67704276f428bccf54df32c107be6f02a03db9a28c33ec03e1c17) |
-| On the first version: pay Osprey 1 USDC by LEI from `/app`, signed by a user's own wallet (Varial browser extension, formerly Freighter) | [d149d2a0…](https://stellar.expert/explorer/testnet/tx/d149d2a04c567d652a752a5a42cbf5ec09d44bb5c66c8a63d2c24b7e2fdccfac) |
+| Pay Osprey 0.1 USDC by LEI from `/app`, signed by a user's own wallet (Varial, formerly Freighter) | [330ab2c7…](https://stellar.expert/explorer/testnet/tx/330ab2c7eeadfacdb46ed4634ac4a53e7fb6e6253a146b5e3e016884bc63f3d6) |
 
-All 18 transactions, including each binding and the change step by step, plus 22 on the first version: [PROOF.md](PROOF.md).
+All 19 transactions, including each binding and the change step by step, plus 22 on the first version: [PROOF.md](PROOF.md).
 
 **Why there are two contracts.** Until 28 Dec the app used [`CDDR3H4K…Z55OZY`](https://stellar.expert/explorer/testnet/contract/CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY).
-The contract cannot be upgraded, so adding the invoice hash to `pay` meant deploying a new one. The rules are the same. The demo video and the
-tester's payment below are on the first.
+The contract cannot be upgraded, so adding the invoice hash to `pay` meant deploying a new one. The rules are the same. The demo video shows the new one;
+the tester's payment below is on the first.
 
 **A real lapse, with no transaction from us.** On 28 Dec 2026 we bound three UK companies (One Bit Pictures, Takehot and Hit Space, in
 [PROOF.md](PROOF.md)) with their real ISSUED records, a few hours before the renewal time in those records. Once ledger time passes it

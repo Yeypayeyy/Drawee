@@ -28,11 +28,12 @@ It differs from the first version in one thing: `pay` can publish an invoice has
 | Pay it during the delay → the old address still receives | [70c4e55d…](https://stellar.expert/explorer/testnet/tx/70c4e55d7e6584a6e6ae2dc5c0fe9c5acb6bfca830e52b39d14b5aa901ad19d0) |
 | `finalize_change` after the 300 s delay | [3c8aca3e…](https://stellar.expert/explorer/testnet/tx/3c8aca3e6d3e47df5f279196a6919bd292d931dcc5964c49a52f1d455583ea21) |
 | Pay it again → the new address receives, with no change on the payer's side | [fa4f59ee…](https://stellar.expert/explorer/testnet/tx/fa4f59ee3d8f31a49317b9322b51e0863f97640a2f914fa26dae94610901d247) |
+| Pay Osprey 0.1 USDC by LEI from `/app`, signed by a user's own wallet (Varial, formerly Freighter) | [330ab2c7…](https://stellar.expert/explorer/testnet/tx/330ab2c7eeadfacdb46ed4634ac4a53e7fb6e6253a146b5e3e016884bc63f3d6) |
 
 ## First version (19 to 28 Dec 2026)
 
 [`CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY`](https://stellar.expert/explorer/testnet/contract/CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY).
-The contract cannot be upgraded, so the invoice hash needed a new one. This one still runs, and the demo video shows it.
+The contract cannot be upgraded, so the invoice hash needed a new one. This one still runs; the demo video shows the new one.
 
 | What | Transaction |
 |---|---|
