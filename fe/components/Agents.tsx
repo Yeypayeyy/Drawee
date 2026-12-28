@@ -29,7 +29,8 @@ const LIGHT = r(0.16, 0.42);
 const CODE = `registry.pay(
   agent,
   "648800H9FY4X3GLNAR55",   // ${DEMO.vendor.name}
-  124_000_000_000          // 12,400 USDC
+  124_000_000_000,         // 12,400 USDC
+  sha256("INV-2026-118")
 )`;
 /** On phones the notes sit above their line instead of beside it. */
 const CODE_NARROW = CODE.replace(/^( *)(\S+) +(\/\/ .*)$/gm, "$1$3\n$1$2");

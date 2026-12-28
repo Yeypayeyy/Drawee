@@ -1,7 +1,7 @@
 // Server side of the demo: the shared demo payer and the attack tiles. Keys come from env (see .env.example).
 import { after } from "next/server";
 import { contract, Keypair, rpc } from "@stellar/stellar-sdk";
-import { CONTRACT_ID, PASSPHRASE, RPC_URL, contractError, getLei, payError, resolve, toUnits } from "@/lib/drawee";
+import { CONTRACT_ID, PASSPHRASE, RPC_URL, contractError, getLei, invoiceHash, payError, resolve, toUnits } from "@/lib/drawee";
 import { DEMO } from "@/lib/demo";
 import { limiter } from "@/lib/limit";
 
@@ -95,15 +95,16 @@ function inLine<T>(account: string | undefined, run: () => Promise<T>): Promise<
   return mine;
 }
 
-type Body = { action: string; lei?: string; amount?: string };
+type Body = { action: string; lei?: string; amount?: string; invoice?: string };
 const unexpected = () => Response.json({ error: "Expected a refusal but the contract accepted it" }, { status: 500 });
 
 /** Pays from the shared demo account. */
-async function pay({ lei, amount }: Body) {
+async function pay({ lei, amount, invoice = "" }: Body) {
   const units = toUnits(amount ?? "0");
   if (units <= 0n || units > MAX_DEMO_PAY) return Response.json({ error: "Demo payments are 0 to 1 USDC" }, { status: 400 });
+  if (typeof invoice !== "string" || invoice.length > 64) return Response.json({ error: "An invoice number has at most 64 characters" }, { status: 400 });
   const payer = key("DRAWEE_PAYER_SECRET");
-  const tx = await built((await clientFor(payer)).pay({ from: payer.publicKey(), lei, amount: units }));
+  const tx = await built((await clientFor(payer)).pay({ from: payer.publicKey(), lei, amount: units, invoice: invoiceHash(invoice) }));
   return Response.json(sent(await tx.signAndSend()));
 }
 
@@ -168,7 +169,7 @@ async function finalize() {
 async function lapsed() {
   const payer = key("DRAWEE_PAYER_SECRET");
   const lei = await leiOf(DEMO.lapsed.address);
-  await built((await clientFor(payer)).pay({ from: payer.publicKey(), lei, amount: 1n }));
+  await built((await clientFor(payer)).pay({ from: payer.publicKey(), lei, amount: 1n, invoice: undefined }));
   return unexpected();
 }
 

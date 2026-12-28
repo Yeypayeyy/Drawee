@@ -168,6 +168,8 @@ pub struct Paid {
     pub from: Address,
     pub to: Address,
     pub amount: i128,
+    /// The `invoice` given to `pay`.
+    pub invoice: Option<BytesN<32>>,
 }
 
 #[contract]
@@ -343,7 +345,15 @@ impl Registry {
 
     /// `from` pays `amount` USDC to the LEI's current payout. Refused if frozen or lapsed. Returns the payee.
     /// While a change is pending, money still goes to the current payout.
-    pub fn pay(env: Env, from: Address, lei: String, amount: i128) -> Result<Address, Error> {
+    /// `invoice` is the sha256 of the invoice number or file. It is only published in `Paid`, so the payee can match the
+    /// payment: the contract does not check it, and does not stop the same invoice from being paid twice.
+    pub fn pay(
+        env: Env,
+        from: Address,
+        lei: String,
+        amount: i128,
+        invoice: Option<BytesN<32>>,
+    ) -> Result<Address, Error> {
         if amount <= 0 {
             return Err(Error::BadAmount);
         }
@@ -356,7 +366,7 @@ impl Registry {
         }
         let usdc: Address = env.storage().instance().get(&Key::Usdc).unwrap();
         token::Client::new(&env, &usdc).transfer(&from, &b.payout, &amount);
-        Paid { lei, from, to: b.payout.clone(), amount }.publish(&env);
+        Paid { lei, from, to: b.payout.clone(), amount, invoice }.publish(&env);
         Ok(b.payout)
     }
 }
@@ -401,7 +411,7 @@ fn index(env: &Env, payout: &Address, lei: &String) {
     bump(env, &key);
 }
 
-// ponytail: TTL is only extended on writes; a read-heavy registry would also need a public `bump`.
+// ponytail: TTL is only extended on writes. Anyone can extend it for a read-only binding with ExtendFootprintTTLOp.
 fn bump(env: &Env, key: &Key) {
     let max = env.storage().max_ttl();
     env.storage().persistent().extend_ttl(key, max - DAY_LEDGERS, max);

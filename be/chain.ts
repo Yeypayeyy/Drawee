@@ -1,5 +1,5 @@
 // Testnet plumbing shared by the verifier and the demo.
-import { authorizeEntry, contract, Keypair, Networks, rpc, xdr } from "@stellar/stellar-sdk";
+import { authorizeEntry, contract, hash, Keypair, Networks, rpc, xdr } from "@stellar/stellar-sdk";
 
 // One dropped connection must not end a two-minute demo: try a request that got no answer up to 4 times in all.
 // A transaction is only sent again when the connection was never made, so it cannot be submitted twice.
@@ -21,9 +21,9 @@ globalThis.fetch = async (input, init) => {
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;
 /** The registry the web app uses (real Circle testnet USDC). */
-export const SHARED_CONTRACT = process.env.DRAWEE_CONTRACT ?? "CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY";
+export const SHARED_CONTRACT = process.env.DRAWEE_CONTRACT ?? "CAJCKFSPJP2SEPZVTMW7GHGJU4Y2FKDEPVIWTDS7WUKN3BHWYDL4AD7S";
 /** sha256 of wasm/drawee_registry.wasm, as built by `stellar contract build` on Windows (CI rebuilds and compares). */
-export const WASM_HASH = "9a834e5e40565d5eb859b85b048483dd290a3b45a2ba953e06becf816ebbf32d";
+export const WASM_HASH = "8588c25cf6dc82fca3366906d3502a5173b1d9897316c46e52dc5b224cc88b24";
 /** Same for sc/contracts/treasury: a company account (C...) where every officer must sign. */
 export const TREASURY_WASM_HASH = "08a8b9cecffc1851f52d1e1d69be2e8e118d3bcdd3059ffbf10219920791ed8e";
 
@@ -71,6 +71,9 @@ export async function built(p: Promise<Tx>) {
 /** Adds the signature of a non-source address the call needs (e.g. the payout in `register`). */
 export const cosign = (tx: Tx, kp: Keypair) =>
   tx.signAuthEntries({ address: kp.publicKey(), ...contract.basicNodeSigner(kp, PASSPHRASE) });
+
+/** What `pay` publishes for an invoice number: its sha256. */
+export const invoiceHash = (number: string) => hash(number);
 
 /** Deploys a treasury contract account whose officers are `officers`. `payer` only pays the fee. */
 export async function deployTreasury(payer: Keypair, officers: Keypair[]) {

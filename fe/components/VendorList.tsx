@@ -10,7 +10,7 @@ const SAMPLE = `Vendor,LEI,Address
 ${DEMO.vendor.name},${DEMO.vendor.lei},${DEMO.attacker}
 ${DEMO.treasury.name},984500D3BAB6EC508B98,${DEMO.treasury.address}
 ${DEMO.pending.name},926900B3A5F7650E3741,${DEMO.pending.address}
-${DEMO.lapsed.name},648810HE41ESD87U4P30,${DEMO.lapsed.address}
+${DEMO.lapsed.name},${DEMO.lapsed.lei},${DEMO.lapsed.address}
 Ubisecure Oy,529900T8BM49AURSDO55,`;
 
 const MAX = 200; // Each line is one read from a public Stellar server.

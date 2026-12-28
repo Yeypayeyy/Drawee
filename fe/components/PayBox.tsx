@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { contract, rpc } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { Icon } from "@/components/Icon";
-import { CONTRACT_ID, PASSPHRASE, RPC_URL, isLei, payError, short, toUnits, txUrl, type View } from "@/lib/drawee";
+import { CONTRACT_ID, PASSPHRASE, RPC_URL, invoiceHash, isLei, payError, short, toUnits, txUrl, type View } from "@/lib/drawee";
 import { onPhone, varialApp } from "@/lib/varial-mobile";
 
 type Result = { hash?: string; refused?: string; error?: string };
@@ -42,6 +42,7 @@ export function PayBox({
   children?: React.ReactNode;
 }) {
   const [amount, setAmount] = useState("0.1");
+  const [invoice, setInvoice] = useState("");
   const [busy, setBusy] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const [openVarial, setOpenVarial] = useState(""); // Link into the Varial app while it waits for the user.
@@ -60,7 +61,7 @@ export function PayBox({
     setBusy("demo");
     setRes(null);
     try {
-      const r = await fetch("/api/demo", { method: "POST", body: JSON.stringify({ action: "pay", lei: view.lei, amount }) });
+      const r = await fetch("/api/demo", { method: "POST", body: JSON.stringify({ action: "pay", lei: view.lei, amount, invoice }) });
       setRes(await r.json());
     } catch (e) {
       setRes({ error: String(e) });
@@ -81,7 +82,7 @@ export function PayBox({
         publicKey: address,
         signTransaction: signTransaction as never,
       })) as unknown as Record<string, (a: object) => Promise<contract.AssembledTransaction<unknown>>>;
-      const tx = await c.pay({ from: address, lei: view.lei, amount: toUnits(amount) });
+      const tx = await c.pay({ from: address, lei: view.lei, amount: toUnits(amount), invoice: invoiceHash(invoice) });
       if (tx.simulation && rpc.Api.isSimulationError(tx.simulation)) throw new Error(tx.simulation.error);
       const sent = await tx.signAndSend();
       setRes({ hash: sent.sendTransactionResponse?.hash });
@@ -93,6 +94,8 @@ export function PayBox({
     setBusy("");
   }
 
+  const paid = invoiceHash(invoice);
+  const paidFor = paid && Array.from(paid, (b) => b.toString(16).padStart(2, "0")).join("");
   const failed = res?.refused ? `Refused: ${res.refused}` : res?.error;
   const tone = view ? STATUS[view.status][2] : view === null ? "bg-(--danger-bg)" : "bg-(--grey)";
   return (
@@ -142,6 +145,11 @@ export function PayBox({
             <div className="min-w-0">
               <p className="text-[1.25rem] font-semibold leading-snug tracking-tight">Paid {amount} USDC</p>
               <TxLink hash={res.hash} />
+              {paidFor && (
+                <p className="break-words text-sm text-ink-2">
+                  Invoice {invoice.trim()} is in the payment event as {short(paidFor, 6, 6)}.
+                </p>
+              )}
             </div>
           </div>
           {children}
@@ -170,6 +178,23 @@ export function PayBox({
             />
             <span className="font-semibold text-ink-2">USDC</span>
           </div>
+          <label htmlFor="inv" className="mt-4 block font-semibold">
+            Invoice number <span className="font-normal text-ink-3">(optional)</span>
+          </label>
+          <input
+            id="inv"
+            autoComplete="off"
+            maxLength={64}
+            placeholder="INV-2026-118"
+            value={invoice}
+            disabled={!!busy}
+            onChange={(e) => setInvoice(e.target.value)}
+            aria-describedby="inv-help"
+            className="mt-2.5 h-12 w-full rounded-2xl border border-(--field) bg-white px-5 outline-none focus:border-primary disabled:cursor-not-allowed disabled:text-ink-3"
+          />
+          <p id="inv-help" className="mt-2 text-sm text-ink-3">
+            Its hash is published with the payment, so the vendor can match the two.
+          </p>
           <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
             <button className={`btn px-2! ${failed && children ? "btn-line" : "btn-ink"}`} disabled={!ready} onClick={demo}>
               {busy === "demo" ? "Paying…" : "Pay from the demo account"}

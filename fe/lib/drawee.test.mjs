@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ERRORS, isLei, toUnits } from "./drawee.ts";
+import { ERRORS, invoiceHash, isLei, toUnits } from "./drawee.ts";
 
 const OSPREY = "648800H9FY4X3GLNAR55";
 
@@ -33,6 +33,12 @@ test("turns a USDC amount into units of 0.0000001", () => {
 
 test("an amount that is not a plain number is 0, never a payment", () => {
   for (const s of ["-0.5", "-1", "+1", "0x1", "1e3", "0.1.9", "0,5", "0.12345678", "abc"]) assert.equal(toUnits(s), 0n, s);
+});
+
+test("an invoice number becomes its sha256, and an empty one is left out", () => {
+  const hex = Buffer.from(invoiceHash(" INV-2026-118 ")).toString("hex"); // printf INV-2026-118 | sha256sum
+  assert.equal(hex, "966472bec6e0c9ddbe7480968cff3a2689763c3c689cbf5adb6eede8845d2368");
+  assert.equal(invoiceHash("  "), undefined);
 });
 
 test("names every contract error as the contract does", () => {

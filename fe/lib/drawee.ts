@@ -1,12 +1,12 @@
-import { contract } from "@stellar/stellar-sdk";
+import { contract, hash } from "@stellar/stellar-sdk";
 
 export const CONTRACT_ID =
-  process.env.NEXT_PUBLIC_DRAWEE_CONTRACT ?? "CDDR3H4KTWU7GWP3PUJABQ5FQALOCGUHWLW6R2EPNIEVAKWQVIZ55OZY";
+  process.env.NEXT_PUBLIC_DRAWEE_CONTRACT ?? "CAJCKFSPJP2SEPZVTMW7GHGJU4Y2FKDEPVIWTDS7WUKN3BHWYDL4AD7S";
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = "Test SDF Network ; September 2015";
 export const USDC_DECIMALS = 7;
-export const DEPLOY_TX = "5ec3982151a9c17b8e2ca8eb379837d7f98ab91fc7d02f650c53e744c749daf5";
-export const FIRST_BIND_TX = "55e1b4fa99cfc14ff87d182c7e2e5ae799b438d107c4db320683f25deef97d57";
+export const DEPLOY_TX = "a41dd29f61e26916eb0b50329f8e77aac186c5c162a2d9288d865df522f1064d";
+export const FIRST_BIND_TX = "f0d867ab5a966823a80d83a26c0d16a30e5762736344de2db3d89f986aae6d92";
 
 export const REPO_URL = "https://github.com/Yeypayeyy/Drawee";
 
@@ -115,6 +115,9 @@ export const getLei = (lei: string) => read("get", { lei });
  *  does not insist that the last two are digits; a real LEI always ends in two. */
 export const isLei = (s: string) =>
   /^[0-9A-Z]{18}[0-9]{2}$/.test(s) && BigInt(s.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55))) % 97n === 1n;
+
+/** What `pay` publishes for an invoice number: its sha256, or nothing when the field is empty. */
+export const invoiceHash = (number: string) => (number.trim() ? hash(number.trim()) : undefined);
 
 /** Anything but a plain amount with at most 7 decimals is 0, which nothing accepts as a payment: "-0.5" must not become 0.5. */
 export const toUnits = (usdc: string) => {

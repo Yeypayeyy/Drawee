@@ -58,9 +58,9 @@ const ATTACKS: {
   {
     action: "lapsed",
     title: "Pay a company that did not renew",
-    body: `${DEMO.lapsed.name} let its GLEIF record lapse. Pay it anyway.`,
+    body: `The renewal date on the GLEIF record of ${DEMO.lapsed.name} has passed. Pay it anyway.`,
     button: "Pay it",
-    call: "pay(payer, lei, 0.0000001)",
+    call: "pay(payer, lei, 0.0000001, none)",
     target: DEMO.lapsed,
     field: "renewal",
     attempt: "pay it anyway",
@@ -73,7 +73,7 @@ export const stopped = (a?: Answer) => (a?.result === "Frozen" ? "Frozen" : a?.r
 /** What the contract's refusals mean, for people who do not read error codes. */
 const PLAIN: Record<string, string> = {
   "#5 Frozen": "Two addresses claim this company, so it cannot be paid.",
-  "#6 Lapsed": "The company did not renew its LEI, so the contract will not pay it.",
+  "#6 Lapsed": "The renewal date on its GLEIF record has passed, so the contract will not pay it.",
   "#9 DelayNotOver": "The waiting period is not over, so the old address stays.",
 };
 

@@ -1,16 +1,26 @@
 extern crate std;
 
 use super::*;
+use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
     testutils::{Address as _, Events, Ledger, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
-    Event, IntoVal,
+    vec,
+    xdr::{
+        Hash, HashIdPreimage, HashIdPreimageSorobanAuthorization, InvokeContractArgs, Limits, ScVal,
+        SorobanAddressCredentials, SorobanAuthorizationEntry, SorobanAuthorizedFunction, SorobanAuthorizedInvocation,
+        SorobanCredentials, WriteXdr,
+    },
+    Event, IntoVal, TryFromVal, Val, Vec,
 };
 
 // Real GLEIF LEIs (see data/gleif/). Addresses in tests are random, not the companies'.
 const VENDOR: &str = "926900B3A5F7650E3741";
 const VICTIM: &str = "926900DD8E2DBB318852";
 const LAPSED: &str = "254900E2Z4Y5NUC2YG31";
+
+/// The deployed treasury (sc/contracts/treasury), a contract account where every officer must sign.
+const TREASURY: &[u8] = include_bytes!("../../../../be/wasm/drawee_treasury.wasm");
 
 const NOW: u64 = 1_766_000_000; // Dec 2025
 const YEAR: u64 = 365 * 24 * 3600;
@@ -161,7 +171,7 @@ fn second_claim_freezes_instead_of_overwriting() {
     assert_eq!(v.payout, real);
     assert_eq!(v.status, Status::Frozen);
     assert_eq!(t.c.resolve(&attacker), None);
-    assert_eq!(t.c.try_pay(&t.payer, &lei, &10), Err(Ok(Error::Frozen)));
+    assert_eq!(t.c.try_pay(&t.payer, &lei, &10, &None), Err(Ok(Error::Frozen)));
     assert_eq!(t.c.try_request_change(&lei, &attacker), Err(Ok(Error::Frozen)));
 }
 
@@ -178,11 +188,11 @@ fn same_owner_reregistering_refreshes_record() {
 fn pay_goes_to_bound_address() {
     let t = setup();
     let a = bind(&t, VENDOR);
-    assert_eq!(t.c.pay(&t.payer, &s(&t.env, VENDOR), &250), a);
+    assert_eq!(t.c.pay(&t.payer, &s(&t.env, VENDOR), &250, &None), a);
     assert_eq!(t.usdc.balance(&a), 250);
     assert_eq!(t.usdc.balance(&t.payer), 750);
-    assert_eq!(t.c.try_pay(&t.payer, &s(&t.env, VENDOR), &0), Err(Ok(Error::BadAmount)));
-    assert_eq!(t.c.try_pay(&t.payer, &s(&t.env, VICTIM), &1), Err(Ok(Error::NotBound)));
+    assert_eq!(t.c.try_pay(&t.payer, &s(&t.env, VENDOR), &0, &None), Err(Ok(Error::BadAmount)));
+    assert_eq!(t.c.try_pay(&t.payer, &s(&t.env, VICTIM), &1, &None), Err(Ok(Error::NotBound)));
 }
 
 /// Payers match a payment to its invoice by this event, so its content is part of the contract's promise.
@@ -191,9 +201,11 @@ fn pay_publishes_the_payment() {
     let t = setup();
     let lei = s(&t.env, VENDOR);
     let to = bind(&t, VENDOR);
-    t.c.pay(&t.payer, &lei, &250);
-    let paid = Paid { lei, from: t.payer.clone(), to, amount: 250 };
-    assert_eq!(t.env.events().all().filter_by_contract(&t.c.address), [paid.to_xdr(&t.env, &t.c.address)]);
+    for invoice in [None, Some(BytesN::from_array(&t.env, &[5; 32]))] {
+        t.c.pay(&t.payer, &lei, &250, &invoice);
+        let paid = Paid { lei: lei.clone(), from: t.payer.clone(), to: to.clone(), amount: 250, invoice };
+        assert_eq!(t.env.events().all().filter_by_contract(&t.c.address), [paid.to_xdr(&t.env, &t.c.address)]);
+    }
 }
 
 #[test]
@@ -202,7 +214,7 @@ fn pay_needs_the_payer_signature() {
     let lei = s(&t.env, VENDOR);
     let to = bind(&t, VENDOR);
     t.env.set_auths(&[]);
-    assert!(t.c.try_pay(&t.payer, &lei, &250).is_err());
+    assert!(t.c.try_pay(&t.payer, &lei, &250, &None).is_err());
     assert_eq!(t.usdc.balance(&to), 0);
 }
 
@@ -230,7 +242,7 @@ fn change_waits_for_delay_and_money_stays_with_old_address() {
     assert_eq!(t.c.try_request_change(&lei, &Address::generate(&t.env)), Err(Ok(Error::ChangeAlreadyPending)));
     assert_eq!(t.c.try_finalize_change(&lei), Err(Ok(Error::DelayNotOver)));
 
-    t.c.pay(&t.payer, &lei, &100);
+    t.c.pay(&t.payer, &lei, &100, &None);
     assert_eq!(t.usdc.balance(&old), 100);
     assert_eq!(t.c.get(&lei).unwrap().pending_payout, Some(new.clone()));
 
@@ -238,7 +250,7 @@ fn change_waits_for_delay_and_money_stays_with_old_address() {
     t.c.finalize_change(&lei);
     assert_eq!(t.c.resolve(&new).unwrap().lei, lei);
     assert_eq!(t.c.resolve(&old), None);
-    t.c.pay(&t.payer, &lei, &100);
+    t.c.pay(&t.payer, &lei, &100, &None);
     assert_eq!(t.usdc.balance(&new), 100);
 }
 
@@ -297,7 +309,7 @@ fn lapses_when_ledger_time_passes_renewal() {
     let a = bind(&t, VENDOR);
     t.env.ledger().set_timestamp(NOW + YEAR);
     assert_eq!(t.c.resolve(&a).unwrap().status, Status::Lapsed);
-    assert_eq!(t.c.try_pay(&t.payer, &lei, &1), Err(Ok(Error::Lapsed)));
+    assert_eq!(t.c.try_pay(&t.payer, &lei, &1, &None), Err(Ok(Error::Lapsed)));
 
     // Verifier reads the renewed GLEIF record: payable again.
     t.c.update_record(&lei, &rec(&t.env, "ISSUED", NOW + 2 * YEAR));
@@ -311,7 +323,7 @@ fn lapses_when_gleif_status_changes() {
     bind(&t, LAPSED);
     t.c.update_record(&lei, &rec(&t.env, "LAPSED", NOW + YEAR));
     assert_eq!(t.c.get(&lei).unwrap().status, Status::Lapsed);
-    assert_eq!(t.c.try_pay(&t.payer, &lei, &1), Err(Ok(Error::Lapsed)));
+    assert_eq!(t.c.try_pay(&t.payer, &lei, &1, &None), Err(Ok(Error::Lapsed)));
     assert_eq!(t.c.try_update_record(&s(&t.env, VICTIM), &rec(&t.env, "ISSUED", NOW + YEAR)), Err(Ok(Error::NotBound)));
 }
 
@@ -350,7 +362,7 @@ fn unfreeze_keeping_current_address() {
     t.c.register(&lei, &Address::generate(&t.env), &rec(&t.env, "ISSUED", NOW + YEAR));
     t.c.unfreeze(&lei, &real);
     assert_eq!(t.c.get(&lei).unwrap().status, Status::Verified);
-    t.c.pay(&t.payer, &lei, &5);
+    t.c.pay(&t.payer, &lei, &5, &None);
     assert_eq!(t.usdc.balance(&real), 5);
 }
 
@@ -367,7 +379,7 @@ fn unfreeze_to_other_address_still_waits_and_can_be_cancelled() {
     let v = t.c.get(&lei).unwrap();
     assert_eq!(v.payout, real);
     assert_eq!(v.ready_at, NOW + DELAY);
-    t.c.pay(&t.payer, &lei, &5);
+    t.c.pay(&t.payer, &lei, &5, &None);
     assert_eq!(t.usdc.balance(&real), 5);
 
     // The current owner sees it and cancels.
@@ -388,4 +400,65 @@ fn unfreeze_to_other_address_finalizes_after_delay() {
     t.env.ledger().set_timestamp(NOW + DELAY);
     t.c.finalize_change(&lei);
     assert_eq!(t.c.resolve(&claimant).unwrap().status, Status::Verified);
+}
+
+/// `update_record` as authorised by `verifier`, a contract account, with these officers' real signatures.
+fn update_record_signed_by(t: &T, verifier: &Address, officers: &[&SigningKey], lei: &String, r: &Record) -> bool {
+    let env = &t.env;
+    let args: Vec<Val> = (lei.clone(), r.clone()).into_val(env);
+    let root_invocation = SorobanAuthorizedInvocation {
+        function: SorobanAuthorizedFunction::ContractFn(InvokeContractArgs {
+            contract_address: (&t.c.address).into(),
+            function_name: "update_record".try_into().unwrap(),
+            args: args
+                .iter()
+                .map(|v| ScVal::try_from_val(env, &v).unwrap())
+                .collect::<std::vec::Vec<_>>()
+                .try_into()
+                .unwrap(),
+        }),
+        sub_invocations: Default::default(),
+    };
+    let (nonce, signature_expiration_ledger) = (officers.len() as i64, 100);
+    let preimage = HashIdPreimage::SorobanAuthorization(HashIdPreimageSorobanAuthorization {
+        network_id: Hash(env.ledger().network_id().to_array()),
+        nonce,
+        signature_expiration_ledger,
+        invocation: root_invocation.clone(),
+    });
+    let bytes = soroban_sdk::Bytes::from_slice(env, &preimage.to_xdr(Limits::none()).unwrap());
+    let payload = env.crypto().sha256(&bytes).to_array();
+    let mut signatures: Vec<BytesN<64>> = vec![env];
+    for k in officers {
+        signatures.push_back(BytesN::from_array(env, &k.sign(&payload).to_bytes()));
+    }
+    env.set_auths(&[SorobanAuthorizationEntry {
+        credentials: SorobanCredentials::Address(SorobanAddressCredentials {
+            address: verifier.into(),
+            nonce,
+            signature_expiration_ledger,
+            signature: ScVal::try_from_val(env, &signatures.to_val()).unwrap(),
+        }),
+        root_invocation,
+    }]);
+    t.c.try_update_record(lei, r).is_ok()
+}
+
+/// The verifier can be a contract account, so one stolen verifier key is not enough. No mocked signatures here.
+#[test]
+fn verifier_can_be_several_signers() {
+    let mut t = setup();
+    let (one, two) = (SigningKey::from_bytes(&[1; 32]), SigningKey::from_bytes(&[2; 32]));
+    let public = |k: &SigningKey| BytesN::from_array(&t.env, &k.verifying_key().to_bytes());
+    let verifier = t.env.register(TREASURY, (vec![&t.env, public(&one), public(&two)],));
+    let id = t.env.register(Registry, (verifier.clone(), t.usdc.address.clone(), DELAY));
+    t.c = RegistryClient::new(&t.env, &id);
+    let lei = s(&t.env, VENDOR);
+    bind(&t, VENDOR);
+
+    let renewed = rec(&t.env, "ISSUED", NOW + 2 * YEAR);
+    assert!(!update_record_signed_by(&t, &verifier, &[&one], &lei, &renewed));
+    assert_eq!(t.c.get(&lei).unwrap().record.next_renewal, NOW + YEAR);
+    assert!(update_record_signed_by(&t, &verifier, &[&one, &two], &lei, &renewed));
+    assert_eq!(t.c.get(&lei).unwrap().record, renewed);
 }

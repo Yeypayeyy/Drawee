@@ -20,6 +20,12 @@ test("refuses any amount outside 0 to 1 USDC", async () => {
     assert.deepEqual(await post(JSON.stringify({ action: "pay", lei: LEI, amount })), { status: 400, answer: { error: "Demo payments are 0 to 1 USDC" } }, amount);
 });
 
+test("refuses an invoice number that is not a short text", async () => {
+  // Two only: with the three amounts above that is 5, the most payments an hour the endpoint takes.
+  for (const invoice of [7, "x".repeat(65)])
+    assert.deepEqual(await post(JSON.stringify({ action: "pay", lei: LEI, amount: "0.1", invoice })), { status: 400, answer: { error: "An invoice number has at most 64 characters" } }, String(invoice));
+});
+
 test("only the contract's own answer counts as a refusal", async () => {
   const { status, answer } = await post('{"action":"lapsed"}');
   if (status === 200) assert.deepEqual(answer, { refused: "#6 Lapsed" });

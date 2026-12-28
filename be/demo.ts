@@ -9,7 +9,7 @@ import {
   Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, contract, type Transaction,
 } from "@stellar/stellar-sdk";
 import {
-  PASSPHRASE, RPC_URL, TREASURY_WASM_HASH, WASM_HASH, built, clientFor, contractError, contractUrl, cosign, cosignTreasury, deployTreasury, send,
+  PASSPHRASE, RPC_URL, TREASURY_WASM_HASH, WASM_HASH, built, clientFor, contractError, contractUrl, cosign, cosignTreasury, deployTreasury, invoiceHash, send,
   sendUnsigned, server, txUrl,
 } from "./chain.ts";
 import { snapshot, toRecord } from "./gleif.ts";
@@ -83,13 +83,17 @@ ok(`DEMO token contract ${demo.contractId(PASSPHRASE)}`, await submit(sac, funde
 
 // 2. Deploy the registry: verifier, token, 300 s change delay.
 await ensureWasm(funder, "registry", WASM_HASH);
-const deploy = await contract.Client.deploy(
-  { verifier: verifier.publicKey(), usdc: demo.contractId(PASSPHRASE), delay_secs: 300n },
-  { wasmHash: WASM_HASH, networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, publicKey: verifier.publicKey(), ...contract.basicNodeSigner(verifier, PASSPHRASE) },
-);
-const deployed = await deploy.signAndSend();
-const id = deployed.result.options.contractId;
-ok(`Registry deployed ${id}\n       ${contractUrl(id)}`, deployed.sendTransactionResponse!.hash);
+/** `address` is the verifier: an account, or a contract account (step 23). */
+async function deployRegistry(address: string) {
+  const tx = await contract.Client.deploy(
+    { verifier: address, usdc: demo.contractId(PASSPHRASE), delay_secs: 300n },
+    { wasmHash: WASM_HASH, networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, publicKey: verifier.publicKey(), ...contract.basicNodeSigner(verifier, PASSPHRASE) },
+  );
+  const sent = await tx.signAndSend();
+  return { id: sent.result.options.contractId, hash: sent.sendTransactionResponse!.hash };
+}
+const { id, hash: deployHash } = await deployRegistry(verifier.publicKey());
+ok(`Registry deployed ${id}\n       ${contractUrl(id)}`, deployHash);
 const as = (k: Keypair) => clientFor(k, id);
 
 // 3. Verifier binds the vendor's LEI from the real GLEIF record; vendor co-signs.
@@ -103,8 +107,9 @@ ok(`register ${vendorRecord.legal_name} (${VENDOR_LEI}), source_hash ${vendorRec
 const view = (await (await as(payer)).resolve({ address: vendor.publicKey() })).result as { record: { legal_name: string }; status: { tag: string } };
 ok(`resolve(vendor address) → ${view.record.legal_name}, ${view.status.tag}`);
 
-s = await send(await built((await as(payer)).pay({ from: payer.publicKey(), lei: VENDOR_LEI, amount: ONE })));
-ok(`pay(LEI, 1 DEMO) → paid to ${s.result}`, s.hash);
+const invoice = invoiceHash("INV-2026-118");
+s = await send(await built((await as(payer)).pay({ from: payer.publicKey(), lei: VENDOR_LEI, amount: ONE, invoice })));
+ok(`pay(LEI, 1 DEMO, sha256("INV-2026-118") = ${Buffer.from(invoice).toString("hex").slice(0, 12)}…) → paid to ${s.result}`, s.hash);
 
 // 4. Attacks.
 console.log("\nTry to break it");
@@ -129,7 +134,7 @@ await cosign(change, vendorNext);
 s = await send(change);
 ok(`request_change → new address pending until ${new Date(Number(s.result) * 1000).toISOString().slice(11, 19)} UTC`, s.hash);
 await mustRefuse("finalize_change before the delay", built((await as(attacker)).finalize_change({ lei: VENDOR_LEI })));
-s = await send(await built((await as(payer)).pay({ from: payer.publicKey(), lei: VENDOR_LEI, amount: ONE })));
+s = await send(await built((await as(payer)).pay({ from: payer.publicKey(), lei: VENDOR_LEI, amount: ONE, invoice: undefined })));
 if (s.result !== vendor.publicKey()) throw new Error("payment during the delay did not go to the current address");
 ok("pay during the delay → still paid to the current address", s.hash);
 s = await send(await built((await as(vendor)).cancel_change({ lei: VENDOR_LEI, by: vendor.publicKey() })));
@@ -147,7 +152,7 @@ await cosign(claim, attacker);
 s = await send(claim);
 if ((s.result as { tag: string }).tag !== "Frozen") throw new Error("a second claim did not freeze the LEI");
 ok("second address claims it, even with the verifier's signature → LEI Frozen, not overwritten", s.hash);
-await mustRefuse("pay a frozen LEI", built((await as(payer)).pay({ from: payer.publicKey(), lei: SECOND_LEI, amount: ONE })));
+await mustRefuse("pay a frozen LEI", built((await as(payer)).pay({ from: payer.publicKey(), lei: SECOND_LEI, amount: ONE, invoice: undefined })));
 s = await send(await built((await as(verifier)).unfreeze({ lei: SECOND_LEI, keep: second.publicKey() })));
 ok("verifier unfreezes it for the original owner", s.hash);
 
@@ -159,24 +164,49 @@ await mustRefuse(
   built((await as(verifier)).register({ lei: LAPSED_LEI, payout: attacker.publicKey(), record: lapsed })),
 );
 
-// 8. The payout can be a contract account, which has no home domain to say whose it is.
+// 8. The payout can be a contract account, which has no home domain field to say whose it is.
 console.log("\nA company treasury that is a contract (C...) with two officers");
 await ensureWasm(funder, "treasury", TREASURY_WASM_HASH);
 const officers = [Keypair.random(), Keypair.random()];
 const treasury = await deployTreasury(funder, officers);
 ok(`Treasury deployed ${treasury.id}`, treasury.hash);
 const bindTreasury = async () => built((await as(verifier)).register({ lei: OTHER_LEI, payout: treasury.id, record: otherRecord }));
-try {
-  await cosignTreasury(await bindTreasury(), treasury.id, officers.slice(0, 1));
-  throw new Error("one officer was enough to bind the treasury");
-} catch (e) {
-  if (!/Error\(Auth, InvalidAction\)/.test(String(e))) throw e;
-  refused("bind it with one officer's signature", "the treasury contract wants both officers");
+/** One of two signatures is refused by the contract account itself, not by the registry. */
+async function mustNeedBoth(what: string, why: string, p: Promise<unknown>) {
+  try {
+    await p;
+  } catch (e) {
+    if (!/Error\(Auth, InvalidAction\)/.test(String(e))) throw e;
+    return refused(what, why);
+  }
+  throw new Error(`${what} was accepted with one signature`);
 }
+await mustNeedBoth(
+  "bind it with one officer's signature",
+  "the treasury contract wants both officers",
+  cosignTreasury(await bindTreasury(), treasury.id, officers.slice(0, 1)),
+);
 s = await send(await cosignTreasury(await bindTreasury(), treasury.id, officers));
 ok(`bind it with both officers: ${otherRecord.legal_name} ${(s.result as { tag: string }).tag}`, s.hash);
-s = await send(await built((await as(payer)).pay({ from: payer.publicKey(), lei: OTHER_LEI, amount: ONE })));
+s = await send(await built((await as(payer)).pay({ from: payer.publicKey(), lei: OTHER_LEI, amount: ONE, invoice: undefined })));
 if (s.result !== treasury.id) throw new Error("payment did not reach the treasury");
 ok("pay(LEI, 1 DEMO) → paid to the treasury contract", s.hash);
+
+// 9. The verifier can be a contract account too, so one stolen verifier key cannot bind or freeze a company.
+console.log("\nA second registry, whose verifier is two signers");
+const signers = [Keypair.random(), Keypair.random()];
+const quorum = await deployTreasury(funder, signers);
+const strict = await deployRegistry(quorum.id);
+ok(`Registry deployed ${strict.id}, verifier ${quorum.id}`, strict.hash);
+// The vendor sends it, so its own signature is already there.
+const bindStrict = async () =>
+  built((await clientFor(vendor, strict.id)).register({ lei: VENDOR_LEI, payout: vendor.publicKey(), record: vendorRecord }));
+await mustNeedBoth(
+  "register with one verifier key",
+  "the verifier contract wants both signers",
+  cosignTreasury(await bindStrict(), quorum.id, signers.slice(0, 1)),
+);
+s = await send(await cosignTreasury(await bindStrict(), quorum.id, signers));
+ok(`register with both: ${vendorRecord.legal_name} ${(s.result as { tag: string }).tag}`, s.hash);
 
 console.log(`\nDone: ${step} steps, ${proofs.length} transactions. Registry ${id}\n`);

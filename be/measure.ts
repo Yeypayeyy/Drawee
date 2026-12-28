@@ -60,7 +60,7 @@ const count: Record<string, number> = {};
 for (const d of domains.values()) count[d] = (count[d] ?? 0) + 1;
 
 for (const w of windows) console.log(`${w[0]?.ledgerClosedAt} to ${w.at(-1)?.ledgerClosedAt}  ${w.length} transfers`);
-console.log(`\nDistinct receivers: ${to.size} (${accounts.length} accounts, ${contracts.length} contracts, which cannot have a home domain, ${to.size - accounts.length - contracts.length} other)`);
+console.log(`\nDistinct receivers: ${to.size} (${accounts.length} accounts, ${contracts.length} contracts, which have no home domain field, ${to.size - accounts.length - contracts.length} other)`);
 console.log(`Accounts read:                       ${found}`);
 console.log(`  with a home_domain:                ${domains.size} (${pct(domains.size)})`);
 console.log(`  listed back by that domain's toml: ${listed.length} (${pct(listed.length)})`);

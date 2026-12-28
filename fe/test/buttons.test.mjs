@@ -39,9 +39,11 @@ for (const [device, options] of Object.entries({ laptop: LAPTOP, phone: PHONE })
     assert.equal(await page.locator("button", { hasText: /^Pay / }).count(), 0, "a scam address must not be payable");
     await page.click("text=Use the LEI from your contract");
     await page.waitForSelector("#addr[data-check=Verified]");
+    await page.fill("#inv", "INV-2026-118");
     await page.click("text=Pay from the demo account");
     const tx = await page.locator("a", { hasText: /^tx / }).getAttribute("href", { timeout: 60_000 });
     console.log(device, "paid:", tx);
+    await page.getByText("Invoice INV-2026-118 is in the payment event as 966472…5d2368").waitFor();
     await page.click("text=Swap the address");
     const said = page.locator("main [role=status]", { hasText: "Refused: owner did not sign" });
     await said.waitFor({ timeout: 60_000 });
