@@ -37,6 +37,7 @@ const checks: Record<string, () => Promise<readonly [boolean, string]>> = {
   },
   [`demo account holds at least ${LOW_USDC} USDC`]: async () => {
     const r = await fetch(`https://horizon-testnet.stellar.org/accounts/${PAYER}`);
+    if (!r.ok) return [false, `balance not read: Horizon answered HTTP ${r.status}`];
     const { balances = [] } = (await r.json()) as { balances?: { asset_code?: string; balance: string }[] };
     const usdc = balances.find((b) => b.asset_code === "USDC")?.balance ?? "0";
     return [Number(usdc) >= LOW_USDC, `${usdc} USDC`];

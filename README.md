@@ -39,13 +39,26 @@ LOBSTR wallet. Only 2 were listed back by that domain's `stellar.toml`. Most rec
 what a payer can see about an address, not how many companies are missing. Rerun it with `npm --prefix be install`, then
 `npm --prefix be run measure` (no key, under a minute; it reads the latest week, so numbers will differ).
 
-**Where the demand is heading.** BVNK, a stablecoin payments company that by its own figure processes $39 billion a year across all its networks,
+**Why now.** EU law already names the LEI for crypto payments. The payer's provider must pass on the payee's LEI, or an equivalent official
+identifier, when the payer gives one and the message has a field for it
+([Regulation (EU) 2023/1113](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32023R1113), Art. 14(2)(d)). That says who is meant
+to be paid, not whether the address is theirs. Drawee adds that link. Businesses can also pay on this network now: BVNK, a stablecoin payments
+company that by its own figure processes $39 billion a year across all its networks,
 [added Stellar in September 2026](https://stellar.org/press/bvnk-expands-multi-chain-stablecoin-infrastructure-with-stellar-integration).
-That shows businesses can now pay on this network, not that they have asked for Drawee.
+Neither the law nor BVNK asks for Drawee.
 
 **Users:** first, finance teams that pay vendor invoices in USDC: they check one new address, or the whole vendor list before a payment
 run. The same call works for anyone who pays companies, such as teams with subscriptions, and for AI agents, which can call `pay(lei)` instead of copying an address (no agent is included here; `be/demo.ts` makes the same call from a script). The payer needs only a wallet; the payee needs an LEI, so this is not for paying friends or
 shops without one.
+
+**Who would run it, and who pays.** This is our plan; nobody has agreed to it yet.
+
+- **LEI issuers act as the verifier.** They already check each company against its business register and
+  [renew the LEI every year](https://www.gleif.org/en/newsroom/blog/the-power-of-transparency-a-closer-look-at-lei-renewal-rates) for a fee.
+  Binding a payout address would be one more service at that moment, and a binding lapses on the same date as the LEI.
+- **The payee pays**, once a year with the renewal, because it is the one that wants to be paid at the right address.
+- **Payers check for free.** Reading the registry costs nothing, and the contract takes no cut of a payment.
+- **It starts with companies that already hold an LEI and get paid in USDC**, not with every business ([how many have one?](#faq)).
 
 **Any amount, any industry.** The contract sets no minimum, and payments are never delayed: only a change of payout address waits. The payee can be any company with an LEI: a factory, an agency, a software vendor. The demo uses a shipping
 company, Osprey Shipping, only as one concrete example; nothing in the contract is specific to shipping.
@@ -59,7 +72,7 @@ company, Osprey Shipping, only as one concrete example; nothing in the contract 
 |---|---|
 | Working product | `npm run demo` prints a testnet link per step; the [live app](https://drawee-weld.vercel.app) needs no wallet; [transactions](#proof-on-testnet), all of them in [PROOF.md](PROOF.md) |
 | Innovation | An LEI bound to a Stellar address by contract, with a public change delay, a freeze on a second claim, and automatic lapse. It also works for contract (C...) addresses, which have no home domain field: [how it works](#how-it-works), [`lib.rs`](sc/contracts/registry/src/lib.rs) |
-| Market fit | The problem, its size, our mainnet measurement (`npm --prefix be run measure`) and the users above; how a [wallet adds the check](#add-the-check-to-a-wallet-or-payout-tool); the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
+| Market fit | The problem, its size, our mainnet measurement (`npm --prefix be run measure`) and the users above; how a [wallet adds the check](#add-the-check-to-a-wallet-or-payout-tool); who would run it and who pays; the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
 | Code quality | A registry contract with 25 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), a small example treasury with 5, [CI](.github/workflows/ci.yml) (rustfmt, clippy, contract tests and wasm build, the verifier's type check and tests, the web app's tests and build, the demo endpoint, the phone layout), and [what is not done](#what-is-not-done-and-what-is-simulated) |
 
 ## How to run
@@ -309,10 +322,7 @@ start from an address that someone already entered. Drawee answers the question 
 the first time you pay it. The answer comes from a public register, and every payer and wallet reads the same record.
 
 **Do enough companies have an LEI?** Not everywhere yet: about 2.03 million are active worldwide, and 1,053 in Indonesia (GLEIF API, 24 Dec
-2026). It is already the company identifier EU law names for crypto transfers: under
-[Regulation (EU) 2023/1113](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32023R1113), Art. 14(2)(d), the payer's provider
-passes on the payee's LEI when the payer gives one and the message has a field for it. So the first users are likely businesses paying
-companies that already hold an LEI. National registries can plug in as more verifiers where their data is open. Until then, "Not registered" does not mean fake, and the app says so.
+2026). So the first users are likely businesses paying companies that already hold an LEI. National registries can plug in as more verifiers where their data is open. Until then, "Not registered" does not mean fake, and the app says so.
 
 **I do not know the vendor's LEI. What now?** Type the company's legal name in [/app](https://drawee-weld.vercel.app/app). It searches GLEIF's
 register from your browser; pick the company whose country and registration number match your contract. Many real companies have no LEI, and
