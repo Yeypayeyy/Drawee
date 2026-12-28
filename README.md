@@ -56,7 +56,7 @@ company, Osprey Shipping, only as one concrete example; nothing in the contract 
 | Working product | `npm run demo` prints a testnet link per step; the [live app](https://drawee-weld.vercel.app) needs no wallet; [transactions](#proof-on-testnet), all 22 in [PROOF.md](PROOF.md) |
 | Innovation | An LEI bound to a Stellar address by contract, with a public change delay, a freeze on a second claim, and automatic lapse. It also works for contract (C...) addresses, which `stellar.toml` cannot identify: [how it works](#how-it-works), [`lib.rs`](sc/contracts/registry/src/lib.rs) |
 | Market fit | The problem, its size, our mainnet measurement (`npm --prefix be run measure`) and the users above; how a [wallet adds the check](#add-the-check-to-a-wallet-or-payout-tool); the open questions (authority, LEI coverage) are answered in the [FAQ](#faq) |
-| Code quality | A registry contract with 19 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), a small example treasury with 5, [CI](.github/workflows/ci.yml) (rustfmt, clippy, contract tests and wasm build, the evidence, LEI and rate-limit tests, the web build, the phone layout), and [what is not done](#what-is-not-done-and-what-is-simulated) |
+| Code quality | A registry contract with 24 unit tests ([`test.rs`](sc/contracts/registry/src/test.rs)), a small example treasury with 5, [CI](.github/workflows/ci.yml) (rustfmt, clippy, contract tests and wasm build, the verifier's type check and tests, the web app's tests and build, the demo endpoint, the phone layout), and [what is not done](#what-is-not-done-and-what-is-simulated) |
 
 ## How to run
 
@@ -72,7 +72,10 @@ More checks, none of which need keys (after `npm --prefix be install` and `npm -
 
 ```sh
 npm --prefix be run health         # is the live demo up? CI runs it daily (.github/workflows/daily.yml)
+npm --prefix be test               # the GLEIF record the verifier signs, the domain evidence check, error codes same as the contract's
+npm --prefix be run typecheck      # strict TypeScript; the web app is type-checked by its build
 npm --prefix fe test               # LEI check digits, company names, USDC amounts, rate limit, vendor lists
+npm --prefix fe run test:api       # the demo endpoint refuses bad requests. Needs the app running, like the next one
 npm --prefix fe run test:phone     # nothing is cut off at 320, 360 and 390 px. Needs Chrome and the app running (npm --prefix fe run build, then start)
 npm --prefix fe run test:buttons   # plays the /app story and all four attacks on the live site, as a laptop and as a phone. Needs Chrome
 ```
@@ -114,7 +117,7 @@ Refusals for missing signatures (8, 9) are sent, so they have a failed transacti
 ## How it works
 
 ```
-sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 19 unit tests in src/test.rs
+sc/   Soroban registry contract (Rust): sc/contracts/registry/src/lib.rs, 24 unit tests in src/test.rs
       Example contract account for a payee: sc/contracts/treasury/src/lib.rs, 5 unit tests
 be/   verifier (verify.ts), demo script (demo.ts), mainnet measurement (measure.ts), real GLEIF records (data/gleif/*.json),
       the two deployed contracts (wasm/)
@@ -238,6 +241,9 @@ tested with people who pay vendors for a living.
   like the example treasury, lowers that risk.
 - **The domain evidence check is optional.** `bind` does not require it, and we found no company that passes all five checks today.
 - **The treasury contract is an example**: fixed officers, no key rotation or recovery.
+- **A binding that nobody updates for about six months is [archived](https://developers.stellar.org/docs/learn/fundamentals/contract-development/storage/state-archival)**
+  by the network, because only writes extend its lifetime, not reads or payments. It is not lost, but it must be restored for a fee before
+  use. Next version: a public function that extends it.
 - **The change delay is 300 s here** so the demo can show it; production would use 72 h.
 - **Not built:** national registries (Indonesia's sit behind a CAPTCHA or login), fuzzy name matching (the name search is GLEIF's own, and the vendor list only flags a name whose words are not in the registered one), owner alerts, mainnet.
 

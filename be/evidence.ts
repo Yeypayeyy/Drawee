@@ -24,7 +24,7 @@ export function company(gleif: Buffer): Company {
 }
 
 /** The addresses in ACCOUNTS. Comment lines are dropped, so a commented-out address does not count. */
-const accounts = (toml: string) =>
+const accounts = (toml: string): string[] =>
   toml.replace(/^\s*#.*$/gm, "").match(/^\s*ACCOUNTS\s*=\s*\[([^\]]*)\]/m)?.[1].match(/\b[GC][A-Z2-7]{55}\b/g) ?? [];
 
 export const checks = (c: Company, s: Site, address?: string): [string, boolean][] => [

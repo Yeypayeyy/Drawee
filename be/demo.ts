@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
-  Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, contract, rpc, type Transaction,
+  Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, contract, type Transaction,
 } from "@stellar/stellar-sdk";
 import {
   PASSPHRASE, RPC_URL, TREASURY_WASM_HASH, WASM_HASH, built, clientFor, contractError, contractUrl, cosign, cosignTreasury, deployTreasury, send,
@@ -43,7 +43,7 @@ async function mustRefuse(what: string, p: Promise<unknown>) {
 async function submit(tx: Transaction, ...signers: Keypair[]) {
   signers.forEach((k) => tx.sign(k));
   const r = await server.sendTransaction(tx);
-  if (r.status === "ERROR") throw new Error(`${r.errorResult?.result().switch().name}`);
+  if (r.status === "ERROR") throw new Error(`rejected before ledger: ${r.errorResult?.result.type}`);
   const done = await server.pollTransaction(r.hash, { attempts: 30 });
   if (done.status !== "SUCCESS") throw new Error(`transaction ${r.hash} ${done.status}`);
   return r.hash;

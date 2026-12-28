@@ -2,9 +2,9 @@ extern crate std;
 
 use super::*;
 use soroban_sdk::{
-    testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
+    testutils::{Address as _, Events, Ledger, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
-    IntoVal,
+    Event, IntoVal,
 };
 
 // Real GLEIF LEIs (see data/gleif/). Addresses in tests are random, not the companies'.
@@ -57,7 +57,7 @@ fn bind(t: &T, lei: &str) -> Address {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #1)")] // DelayTooShort
 fn constructor_rejects_short_delay() {
     let env = Env::default();
     env.register(Registry, (Address::generate(&env), Address::generate(&env), MIN_CHANGE_DELAY_SECS - 1));
@@ -185,6 +185,40 @@ fn pay_goes_to_bound_address() {
     assert_eq!(t.c.try_pay(&t.payer, &s(&t.env, VICTIM), &1), Err(Ok(Error::NotBound)));
 }
 
+/// Payers match a payment to its invoice by this event, so its content is part of the contract's promise.
+#[test]
+fn pay_publishes_the_payment() {
+    let t = setup();
+    let lei = s(&t.env, VENDOR);
+    let to = bind(&t, VENDOR);
+    t.c.pay(&t.payer, &lei, &250);
+    let paid = Paid { lei, from: t.payer.clone(), to, amount: 250 };
+    assert_eq!(t.env.events().all().filter_by_contract(&t.c.address), [paid.to_xdr(&t.env, &t.c.address)]);
+}
+
+#[test]
+fn pay_needs_the_payer_signature() {
+    let t = setup();
+    let lei = s(&t.env, VENDOR);
+    let to = bind(&t, VENDOR);
+    t.env.set_auths(&[]);
+    assert!(t.c.try_pay(&t.payer, &lei, &250).is_err());
+    assert_eq!(t.usdc.balance(&to), 0);
+}
+
+#[test]
+fn only_the_verifier_updates_records_and_lifts_freezes() {
+    let t = setup();
+    let lei = s(&t.env, VENDOR);
+    let owner = bind(&t, VENDOR);
+    t.c.register(&lei, &Address::generate(&t.env), &rec(&t.env, "ISSUED", NOW + YEAR));
+    let before = t.c.get(&lei);
+    t.env.set_auths(&[]);
+    assert!(t.c.try_update_record(&lei, &rec(&t.env, "ISSUED", NOW + 2 * YEAR)).is_err());
+    assert!(t.c.try_unfreeze(&lei, &owner).is_err());
+    assert_eq!(t.c.get(&lei), before);
+}
+
 #[test]
 fn change_waits_for_delay_and_money_stays_with_old_address() {
     let t = setup();
@@ -279,6 +313,32 @@ fn lapses_when_gleif_status_changes() {
     assert_eq!(t.c.get(&lei).unwrap().status, Status::Lapsed);
     assert_eq!(t.c.try_pay(&t.payer, &lei, &1), Err(Ok(Error::Lapsed)));
     assert_eq!(t.c.try_update_record(&s(&t.env, VICTIM), &rec(&t.env, "ISSUED", NOW + YEAR)), Err(Ok(Error::NotBound)));
+}
+
+#[test]
+fn second_claim_drops_a_pending_change() {
+    let t = setup();
+    let lei = s(&t.env, VICTIM);
+    let real = bind(&t, VICTIM);
+    t.c.request_change(&lei, &Address::generate(&t.env));
+    t.c.register(&lei, &Address::generate(&t.env), &rec(&t.env, "ISSUED", NOW + YEAR));
+    t.env.ledger().set_timestamp(NOW + DELAY);
+    assert_eq!(t.c.try_finalize_change(&lei), Err(Ok(Error::Frozen)));
+
+    // Lifting the freeze does not bring the old request back.
+    t.c.unfreeze(&lei, &real);
+    assert_eq!(t.c.try_finalize_change(&lei), Err(Ok(Error::NoPendingChange)));
+}
+
+#[test]
+fn unfreeze_cannot_take_another_companys_address() {
+    let t = setup();
+    let lei = s(&t.env, VICTIM);
+    bind(&t, VICTIM);
+    let other = bind(&t, VENDOR);
+    t.c.register(&lei, &Address::generate(&t.env), &rec(&t.env, "ISSUED", NOW + YEAR));
+    assert_eq!(t.c.try_unfreeze(&lei, &other), Err(Ok(Error::AddressInUse)));
+    assert_eq!(t.c.get(&lei).unwrap().status, Status::Frozen);
 }
 
 #[test]

@@ -131,7 +131,6 @@ export function HowItWorks() {
   }, []);
   const name = vendor?.name ?? DEMO.vendor.name;
   const lei = vendor?.lei ?? "…";
-  const [el, et, ew, eh] = EMAIL.envelope;
 
   return (
     <section

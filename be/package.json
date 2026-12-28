@@ -9,6 +9,8 @@
     "demo": "node --experimental-strip-types demo.ts",
     "measure": "node --experimental-strip-types measure.ts",
     "health": "node --experimental-strip-types health.ts",
+    "test": "node --experimental-strip-types --test *.test.ts",
+    "typecheck": "tsc",
     "verify": "node --experimental-strip-types --env-file-if-exists=.env verify.ts"
   },
   "dependencies": {
@@ -16,5 +18,9 @@
   },
   "overrides": {
     "axios": "^1.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
   }
 }

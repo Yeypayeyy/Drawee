@@ -32,7 +32,7 @@ export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/
 export const contractUrl = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 
 /** Same order as `Error` in sc/contracts/registry/src/lib.rs. */
-const ERRORS = [
+export const ERRORS = [
   "", "DelayTooShort", "NotBound", "AddressInUse", "NotIssued", "Frozen", "Lapsed", "NoPendingChange",
   "ChangeAlreadyPending", "DelayNotOver", "NotAllowed", "BadAmount", "BadLei", "NotFrozen",
 ];
@@ -114,7 +114,7 @@ export async function sendUnsigned(tx: Tx, kp: Keypair) {
   const t = tx.built!;
   t.sign(kp);
   const r = await server.sendTransaction(t);
-  if (r.status === "ERROR") throw new Error(`rejected before ledger: ${r.errorResult?.result().switch().name}`);
+  if (r.status === "ERROR") throw new Error(`rejected before ledger: ${r.errorResult?.result.type}`);
   const done = await server.pollTransaction(r.hash, { attempts: 30 });
   return { hash: r.hash, status: String(done.status) };
 }

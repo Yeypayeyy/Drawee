@@ -46,12 +46,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.12 # the oldest version the README promises
-      - run: node --experimental-strip-types be/evidence.test.ts
+      - run: npm --prefix be ci
+      - run: npm --prefix be run typecheck
+      - run: npm --prefix be test
       - run: npm --prefix fe ci
       - run: npm --prefix fe test
       - run: npm --prefix fe run build # also type-checks
-      - name: Nothing is cut off on a phone (the runner's Chrome, reading testnet)
+      - name: The demo endpoint refuses bad requests, and nothing is cut off on a phone (the runner's Chrome, reading testnet)
         run: |
           npm --prefix fe start &
           curl -s --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:3000
+          npm --prefix fe run test:api
           npm --prefix fe run test:phone

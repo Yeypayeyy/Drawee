@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { isLei, toUnits } from "./drawee.ts";
+import { ERRORS, isLei, toUnits } from "./drawee.ts";
 
 const OSPREY = "648800H9FY4X3GLNAR55";
 
@@ -33,4 +33,10 @@ test("turns a USDC amount into units of 0.0000001", () => {
 
 test("an amount that is not a plain number is 0, never a payment", () => {
   for (const s of ["-0.5", "-1", "+1", "0x1", "1e3", "0.1.9", "0,5", "0.12345678", "abc"]) assert.equal(toUnits(s), 0n, s);
+});
+
+test("names every contract error as the contract does", () => {
+  const rust = readFileSync(new URL("../../sc/contracts/registry/src/lib.rs", import.meta.url), "utf8");
+  const [, body] = rust.match(/pub enum Error \{([^}]*)\}/);
+  assert.deepEqual(Object.fromEntries([...body.matchAll(/^\s*(\w+) = (\d+),/gm)].map(([, name, code]) => [code, name])), { ...ERRORS });
 });
