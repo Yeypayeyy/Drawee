@@ -49,7 +49,7 @@ async function submit(tx: Transaction, ...signers: Keypair[]) {
   return r.hash;
 }
 const builder = async (source: Keypair) =>
-  new TransactionBuilder(await server.getAccount(source.publicKey()), { fee: BASE_FEE, networkPassphrase: PASSPHRASE }).setTimeout(60);
+  new TransactionBuilder(await server.getAccount(source.publicKey()), { fee: BASE_FEE, networkPassphrase: PASSPHRASE }).setTimeout(300);
 
 /** Each wasm is installed on testnet once; a testnet reset wipes it, so upload the copy in be/wasm then. */
 async function ensureWasm(funder: Keypair, name: "registry" | "treasury", hash: string) {
@@ -68,7 +68,8 @@ console.log("\nDrawee demo on Stellar testnet\n✓ done   ✗ refused, as expect
 // 1. Accounts: one friendbot call, then the funder creates the rest and issues the DEMO token.
 const funder = Keypair.random();
 const fb = await fetch(`https://friendbot.stellar.org?addr=${funder.publicKey()}`);
-if (!fb.ok) throw new Error(`friendbot ${fb.status}: try again in a minute`);
+// 400 = already funded: the key is new, so an earlier try whose answer was lost did it.
+if (!fb.ok && fb.status !== 400) throw new Error(`friendbot ${fb.status}: try again in a minute`);
 const [verifier, vendor, vendorNext, payer, attacker, second] = Array.from({ length: 6 }, () => Keypair.random());
 const demo = new Asset("DEMO", funder.publicKey());
 let b = await builder(funder);

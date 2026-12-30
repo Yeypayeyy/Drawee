@@ -89,7 +89,7 @@ More checks, none of which need keys (after `npm --prefix be install` and `npm -
 
 ```sh
 npm --prefix be run health         # is the live demo up? CI runs it daily (.github/workflows/daily.yml)
-npm --prefix be test               # the GLEIF record the verifier signs, the domain evidence check, error codes same as the contract's
+npm --prefix be test               # the GLEIF record the verifier signs, the domain evidence check, error codes same as the contract's, retries
 npm --prefix be run typecheck      # strict TypeScript; the web app is type-checked by its build
 npm --prefix fe test               # LEI check digits, company names, USDC amounts, rate limit, vendor lists
 npm --prefix fe run test:api       # the demo endpoint refuses bad requests. Needs the app running, like the next one
@@ -102,7 +102,7 @@ this project's testnet keys (`fe/.env.example`), so without them they say "Not r
 attacks with no keys, and `npm --prefix be run verify -- check 984500EFDE76B364C278` shows the fourth company as `Lapsed`.
 
 `npm run demo` funds fresh accounts with friendbot, deploys its own registry from the same wasm as the shared one, issues a DEMO
-token in place of USDC (so no Circle faucet is needed), then runs the steps below. If a testnet reset has wiped that wasm, it uploads the copy in `be/wasm`, so no Rust is needed. In its output `✓` is a step done and
+token in place of USDC (so no Circle faucet is needed), then runs the steps below. If a testnet reset has wiped that wasm, it uploads the copy in `be/wasm`, so no Rust is needed. It keeps trying through a dropped connection, for up to two minutes per request ([`be/retry.ts`](be/retry.ts)). In its output `✓` is a step done and
 `✗` is an attack or a bad payment **refused, as expected**, not a failed test.
 
 | # | Step | Expected |

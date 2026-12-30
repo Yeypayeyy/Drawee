@@ -1,22 +1,8 @@
 // Testnet plumbing shared by the verifier and the demo.
 import { authorizeEntry, contract, hash, Keypair, Networks, rpc, xdr } from "@stellar/stellar-sdk";
+import { retrying } from "./retry.ts";
 
-// One dropped connection must not end a two-minute demo: try a request that got no answer up to 4 times in all.
-// A transaction is only sent again when the connection was never made, so it cannot be submitted twice.
-const once = globalThis.fetch;
-const NEVER_CONNECTED = /UND_ERR_CONNECT_TIMEOUT|ECONNREFUSED|ENOTFOUND|EAI_AGAIN/;
-globalThis.fetch = async (input, init) => {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await once(input, init);
-    } catch (e) {
-      const sending = String(init?.body).includes('"sendTransaction"');
-      const code = String((e as { cause?: { code?: string } }).cause?.code);
-      if (attempt === 4 || init?.signal?.aborted || (sending && !NEVER_CONNECTED.test(code))) throw e;
-      await new Promise((r) => setTimeout(r, attempt * 1000));
-    }
-  }
-};
+globalThis.fetch = retrying(globalThis.fetch);
 
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;
@@ -119,5 +105,6 @@ export async function sendUnsigned(tx: Tx, kp: Keypair) {
   const r = await server.sendTransaction(t);
   if (r.status === "ERROR") throw new Error(`rejected before ledger: ${r.errorResult?.result.type}`);
   const done = await server.pollTransaction(r.hash, { attempts: 30 });
+  if (done.status !== "FAILED") throw new Error(`transaction ${r.hash} should have failed on-chain, but is ${done.status}`);
   return { hash: r.hash, status: String(done.status) };
 }
